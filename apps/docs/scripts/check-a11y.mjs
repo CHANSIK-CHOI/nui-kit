@@ -864,12 +864,26 @@ const TOKEN_PAIRS = [
   ["스위치 꺼짐 트랙", "control-track", "layer-default", 3],
   ["체크박스 테두리", "control-border", "layer-default", 3],
   ["포커스 표시", "focus-color", "layer-default", 3],
+  // 다크 떠 있는 면(gray-3)은 보통 면 중 가장 밝아 3:1 이 가장 빠듯하다. 옛 다크 brand-9 는 default 3.33 은
+  // 지나도 floating 2.99 로 미달이었다 — default 하나만 재면 못 본다 (2026-11-28)
+  ["포커스 표시 (떠 있는 면)", "focus-color", "layer-floating", 3],
+  // 오류 테두리도 입력 테두리라 3:1 (WCAG 1.4.11). 옛 다크 danger-8 은 default 3.19 · floating 2.86 이었다
+  ["입력 오류 테두리", "control-border-error", "layer-default", 3],
+  [
+    "입력 오류 테두리 (떠 있는 면)",
+    "control-border-error",
+    "layer-floating",
+    3,
+  ],
   ["비활성 아이콘 (하한)", "control-icon-disabled", "control-bg-disabled", 2],
   // 반전 표면 위 — 토스트의 접두 아이콘과 액션 라벨. 채움 단계(9·11)는 여기서 3.9~4.6 이라
   // 못 쓴다. 3단계가 테마마다 뒤집혀 반전 표면과 언제나 반대다.
   ["토스트 success 아이콘", "text-success-on-inverse", "layer-inverse", 3],
   ["토스트 error 아이콘", "text-danger-on-inverse", "layer-inverse", 3],
   ["토스트 액션 라벨", "text-brand-on-inverse", "layer-inverse", 4.5],
+  // 토스트 액션 · 닫기의 포커스 링. 다크 focus-color(brand-11)는 반전 표면 위 1.62 로 녹는데, focus-color 를
+  // layer-default 위에서만 재서 통과로 찍혔다(2026-11-23 · 반전 짝 focus-color-on-inverse 로 고침)
+  ["토스트 포커스 표시", "focus-color-on-inverse", "layer-inverse", 3],
   // 반전 표면 위의 hover·active **면** — 알파 토큰이라 표면을 먼저 칠하고 그 위에 얹어 읽는다("over").
   // 그냥 읽으면 rgba 의 rgb 만 남아 흰 7.8% 가 흰색(21:1)으로 **통과해 버린다** — 헛통과다.
   // 하한 1.1 은 AA 가 아니라 「보임」 — 라이트 투명 요소의 hover(a3)가 흰 위 1.15 다. 예전 값
