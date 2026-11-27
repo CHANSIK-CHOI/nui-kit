@@ -226,8 +226,16 @@ console.log("\n■ 설치 안내가 required peer 를 전부 담았나");
 }
 
 console.log("\n■ 도움말·에러 문구가 다음 행동을 지시하나");
-// design-system.md §11-1 · docs-voice.md §3 — 에러는 잘못을 알리는 것이 아니라 다음 행동을 알리는 것이다.
-// 「번호가 잘못됐습니다」✗ 「10-11자리로 입력해 주세요」✓. 도입 전 실측 1건(「필수 입력 항목입니다.」) · 헛짚기 0 (2026-09-11).
+// design.md WR1 · WR2 · WR5 · WR6 (2026-11-19 확정) · design-system.md §11-1 · docs-voice.md §3.
+// 오류 글(errorMessage)은 고칠 길로 끝난다(WR6) — 「~해 주세요」 「~해 보세요」, 띄어 쓴다(WR1).
+//   「번호가 잘못됐습니다」✗ 「8자 이상이어야 해요.」✗ 「입력하세요」✗ 「10-11자리로 입력해 주세요」✓
+//   탓 아닌 오류의 「까닭. 고칠 길.」 두 문장도 끝이 고칠 길이라 지나간다.
+// 도움말(helpText)은 꼴을 묻지 않는다 — 명사형(WR5), 해요체 평서(WR2), 「~해 주세요」 모두 된다.
+//   말리는 끝만 막는다(WR1): 「~하세요」, 「~시오」 「~십시오」, 합니다체 「~니다」.
+// 도입 전 실측 1건(「필수 입력 항목입니다.」) · 헛짚기 0 (2026-09-11). 둘로 가를 때(2026-11-28)
+// 문서 글은 errorMessage 12 모두 지나가고 helpText 는 없다 — 헛짚기 0.
+const ERROR_ENDS_WITH_FIX = /\s(주|보)세요\.?$/;
+const HELP_BANNED_END = /((?<!\s[주보])세요|시오|니다)\.?$/;
 let msgCount = 0;
 for (const p of glob("src/app/**/*.tsx")) {
   const s = stripSamples(read(p));
@@ -235,10 +243,16 @@ for (const p of glob("src/app/**/*.tsx")) {
   for (const m of s.matchAll(/(errorMessage|helpText)="([^"]{2,80})"/g)) {
     checked++;
     msgCount++;
-    if (!/(세요|십시오|시오)\.?$/.test(m[2].trim()))
+    const text = m[2].trim();
+    if (m[1] === "errorMessage" && !ERROR_ENDS_WITH_FIX.test(text))
       fail(
         "문구",
-        `${rel} — ${m[1]}="${m[2]}" 는 행동을 지시하지 않는다 (design-system.md §11-1)`,
+        `${rel} — errorMessage="${m[2]}" 는 고칠 길(~해 주세요, ~해 보세요)로 끝나지 않는다 (design.md WR6, WR1)`,
+      );
+    else if (m[1] === "helpText" && HELP_BANNED_END.test(text))
+      fail(
+        "문구",
+        `${rel} — helpText="${m[2]}" 는 ~하세요, ~시오, ~니다 로 끝난다 (design.md WR1)`,
       );
   }
 }
