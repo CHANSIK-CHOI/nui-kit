@@ -5,10 +5,15 @@
  *
  * 사람이 눈으로 보고 놓치는 종류의 실수(프리픽스 누락, 전역 셀렉터 유입)를
  * 기계가 잡는다. 규칙 문서로 적어두는 대신 여기서 강제한다.
+ *
+ * 7) fallback 없이 참조한 `var(--nui-…)` 는 18 장 어딘가에 정의돼 있어야 한다. scss `v()` 는 이름을
+ *    확인하지 않으므로 오타 하나면 그 속성이 브라우저에서 조용히 초기값이 된다. `--selftest` 로 검출력.
+ *    못 보는 것 — JS 인라인 style 로만 넣는 변수는 CSS 정의나 fallback 이 있어야 이 검사를 지난다.
  */
 import { readdirSync, readFileSync, existsSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import { onExitReceipt } from "../../../.github/scripts/lib/script-kit.mjs";
 
 const PREFIX = "nui";
 // ⚠️ import.meta.url 을 직접 pathname 으로 쓰면 한글 경로가 percent-encoding 되어 깨진다.
@@ -27,14 +32,160 @@ const TAG_SELECTORS =
   "input|button|select|textarea|label|img|svg|h1|h2|h3|h4|h5|h6|main|" +
   "header|footer|section|article|aside|nav|span|div";
 
+const VAR_DEF = /[{;]\s*(--nui-[A-Za-z0-9_-]+)\s*:/g;
+const VAR_REF_NO_FALLBACK = /var\(\s*(--nui-[A-Za-z0-9_-]+)\s*\)/g;
+
+/**
+ * 7) fallback 없는 `var(--nui-…)` 참조 가운데 어느 파일에도 정의가 없는 것.
+ * 정의는 모든 파일을 합친 집합이다 — 컴포넌트 CSS 가 tokens.css 의 정의를 쓴다. 주석은 먼저 걷는다.
+ * @param {{ file: string, css: string }[]} sources
+ * defs · refs(영수증 키도 같다)는 서로 다른 이름의 수다(같은 이름을 여러 번 써도 하나).
+ * @returns {{ problems: string[], defs: number, refs: number }}
+ */
+function undefinedVarProblems(sources) {
+  const stripped = sources.map(({ file, css }) => ({
+    file,
+    css: css.replace(/\/\*[\s\S]*?\*\//g, ""),
+  }));
+  const defined = new Set();
+  for (const { css } of stripped) {
+    for (const m of css.matchAll(VAR_DEF)) defined.add(m[1]);
+  }
+  const out = [];
+  const referenced = new Set();
+  for (const { file, css } of stripped) {
+    const missing = new Set();
+    for (const m of css.matchAll(VAR_REF_NO_FALLBACK)) {
+      referenced.add(m[1]);
+      if (!defined.has(m[1])) missing.add(m[1]);
+    }
+    for (const name of missing) {
+      out.push(
+        `${file}: 정의 없는 CSS 변수 참조 var(${name}) — fallback 이 없어 브라우저에서 초기값이 된다`,
+      );
+    }
+  }
+  return { problems: out, defs: defined.size, refs: referenced.size };
+}
+
+// 검출력 시험 — `--selftest` (scripts.md §4). 위반 3 · 함정 3 · 통과 4 (10 사례). 하나라도 어긋나면 exit 1.
+// 사례 꼴 [label, sources, want] — want 는 문제 수. styles/ 있음 확인보다 먼저 돈다.
+if (process.argv.includes("--selftest")) {
+  const cases = [
+    [
+      "위반 오타",
+      [
+        {
+          file: "a.css",
+          css: ":root{--nui-text-primary:#000}.nui-a{color: var(--nui-text-primay);}",
+        },
+      ],
+      1,
+    ],
+    [
+      "위반 fallback 안쪽 오타",
+      [
+        {
+          file: "a.css",
+          css: ".nui-a{--nui-_button-main:red;background:var(--nui-button-bg, var(--nui-_button-mian))}",
+        },
+      ],
+      1,
+    ],
+    [
+      "위반 괄호 안 공백",
+      [
+        {
+          file: "a.css",
+          css: ":root{--nui-text-primary:#000}.nui-a{color: var( --nui-text-primay );}",
+        },
+      ],
+      1,
+    ],
+    [
+      "함정 주석 속 정의만",
+      [{ file: "a.css", css: "/* --nui-x: red; */.nui-a{color:var(--nui-x)}" }],
+      1,
+    ],
+    [
+      "함정 주석 속 참조",
+      [{ file: "a.css", css: ".nui-a{color:red}/* var(--nui-text-danger) */" }],
+      0,
+    ],
+    [
+      "함정 앞이 같은 이름",
+      [
+        {
+          file: "a.css",
+          css: ":root{--nui-text-primary-hover:#111}.nui-a{color:var(--nui-text-primary)}",
+        },
+      ],
+      1,
+    ],
+    [
+      "통과 같은 파일 정의",
+      [
+        {
+          file: "a.css",
+          css: ":root{--nui-text-primary:#000}.nui-a{color:var(--nui-text-primary)}",
+        },
+      ],
+      0,
+    ],
+    [
+      "통과 다른 파일 정의",
+      [
+        { file: "tokens.css", css: ":root{--nui-text-primary:#000}" },
+        {
+          file: "button.css",
+          css: ".nui-button{color:var(--nui-text-primary)}",
+        },
+      ],
+      0,
+    ],
+    [
+      "통과 공개 훅 fallback",
+      [
+        {
+          file: "a.css",
+          css: ".nui-a{--nui-_button-main:red;background:var(--nui-button-bg, var(--nui-_button-main))}",
+        },
+      ],
+      0,
+    ],
+    [
+      "통과 테마 셀렉터 안 정의",
+      [
+        { file: "tokens.css", css: ".nui-theme-dark{--nui-x:#fff}" },
+        { file: "a.css", css: ".nui-a{color:var(--nui-x)}" },
+      ],
+      0,
+    ],
+  ];
+  let bad = 0;
+  for (const [label, sources, want] of cases) {
+    const got = undefinedVarProblems(sources).problems.length;
+    const ok = got === want;
+    if (!ok) bad += 1;
+    console.log(`  ${ok ? "✅" : "❌"} ${label} — 검출 ${got} (기대 ${want})`);
+  }
+  console.log(
+    `RECEIPT check-css-isolation selftest cases=${cases.length} failed=${bad} exit=${bad ? 1 : 0}`,
+  );
+  process.exit(bad ? 1 : 0);
+}
+
 const problems = [];
 // 영수증 — 어느 길로 끝나든 마지막 줄. 없으면 끝까지 안 돈 것이다 (2026-09-11 · 품질 게이트 규칙)
 let receiptFiles = 0;
-process.on("exit", (code) =>
-  console.log(
-    `RECEIPT check-css-isolation files=${receiptFiles} problems=${problems.length} exit=${code}`,
-  ),
-);
+let varDefs = 0;
+let varRefs = 0;
+onExitReceipt("check-css-isolation", () => ({
+  files: receiptFiles,
+  problems: problems.length,
+  defs: varDefs,
+  refs: varRefs,
+}));
 
 function check(file, css) {
   receiptFiles++;
@@ -112,15 +263,27 @@ if (files.length === 0) {
   process.exit(1);
 }
 
-for (const file of files) {
-  check(file, readFileSync(join(STYLES_DIR, file), "utf8"));
-}
+const sources = files.map((file) => ({
+  file,
+  css: readFileSync(join(STYLES_DIR, file), "utf8"),
+}));
+for (const { file, css } of sources) check(file, css);
+
+// 7) 정의 없는 CSS 변수 참조 — 정의나 참조가 0 이면 정규식이 늙은 것이다 (scripts.md §2)
+const varResult = undefinedVarProblems(sources);
+varDefs = varResult.defs;
+varRefs = varResult.refs;
+problems.push(...varResult.problems);
+if (varDefs === 0)
+  problems.push("7) CSS 변수 정의를 0 개 셌다 — 정규식이 늙었다");
+if (varRefs === 0)
+  problems.push("7) fallback 없는 CSS 변수 참조를 0 개 셌다 — 정규식이 늙었다");
 
 if (problems.length > 0) {
   console.error("❌ CSS 격리 검사 실패\n");
   for (const p of problems) console.error("  - " + p);
   console.error(
-    `\n총 ${problems.length}건. 격리 원칙 — 클래스는 nui- 프리픽스 · CSS 는 @layer nui.* 안 · 전역 셀렉터 금지.`,
+    `\n총 ${problems.length}건. 격리 원칙 — 클래스는 nui- 프리픽스 · CSS 는 @layer nui.* 안 · 전역 셀렉터 금지 · fallback 없는 var() 는 정의가 있어야 한다.`,
   );
   process.exit(1);
 }
