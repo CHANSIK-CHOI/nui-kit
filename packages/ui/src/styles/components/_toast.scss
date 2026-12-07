@@ -51,8 +51,14 @@
       flex-shrink: 0;
       width: var(#{v("size-icon-3xl")});
       height: var(#{v("size-icon-3xl")});
-      // 첫 줄 글자(14px · 행간 21px)의 세로 중앙에 맞춘다: (21 - 24) / 2 ≈ -1.5px
-      margin-top: -0.09375rem;
+      // 첫 줄 글자(typo 2)의 줄 높이와 아이콘 크기의 차의 절반 — 기본 토큰에서 (21 - 24) / 2 = -1.5px
+      margin-top: calc(
+        (
+            var(#{v("font-size-2")}) *
+              var(#{v("line-height-2")}) - var(#{v("size-icon-3xl")})
+          ) /
+          2
+      );
 
       #{cls("icon")} {
         width: 100%;

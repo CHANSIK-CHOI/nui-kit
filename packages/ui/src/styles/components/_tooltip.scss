@@ -109,23 +109,23 @@
       right: 0;
     }
 
-    // ── 화살표 위치
+    // ── 화살표 위치 — 화살표(size-dot-md)의 절반만큼 밖으로
     &--top-center &__arrow,
     &--top-left &__arrow,
     &--top-right &__arrow {
-      bottom: -0.3125rem;
+      bottom: calc(var(#{v("size-dot-md")}) / -2);
     }
 
     &--bottom-center &__arrow,
     &--bottom-left &__arrow,
     &--bottom-right &__arrow {
-      top: -0.3125rem;
+      top: calc(var(#{v("size-dot-md")}) / -2);
     }
 
     &--top-center &__arrow,
     &--bottom-center &__arrow {
       left: 50%;
-      margin-left: -0.3125rem;
+      margin-left: calc(var(#{v("size-dot-md")}) / -2);
     }
 
     &--top-left &__arrow,
