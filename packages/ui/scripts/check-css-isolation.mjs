@@ -33,7 +33,8 @@ const TAG_SELECTORS =
   "header|footer|section|article|aside|nav|span|div";
 
 const VAR_DEF = /[{;]\s*(--nui-[A-Za-z0-9_-]+)\s*:/g;
-const VAR_REF_NO_FALLBACK = /var\(\s*(--nui-[A-Za-z0-9_-]+)\s*\)/g;
+// CSS 함수 이름(var)은 대소문자를 가리지 않고, 사용자 정의 속성 이름(--nui-…)은 가린다 — 그래서 i 플래그 없이 함수 이름 자리만 넓힌다.
+const VAR_REF_NO_FALLBACK = /[vV][aA][rR]\(\s*(--nui-[A-Za-z0-9_-]+)\s*\)/g;
 
 /**
  * 7) fallback 없는 `var(--nui-…)` 참조 가운데 어느 파일에도 정의가 없는 것.
@@ -68,7 +69,7 @@ function undefinedVarProblems(sources) {
   return { problems: out, defs: defined.size, refs: referenced.size };
 }
 
-// 검출력 시험 — `--selftest` (scripts.md §4). 위반 3 · 함정 3 · 통과 4 (10 사례). 하나라도 어긋나면 exit 1.
+// 검출력 시험 — `--selftest` (scripts.md §4). 위반 5 · 함정 3 · 통과 4 (12 사례). 하나라도 어긋나면 exit 1.
 // 사례 꼴 [label, sources, want] — want 는 문제 수. styles/ 있음 확인보다 먼저 돈다.
 if (process.argv.includes("--selftest")) {
   const cases = [
@@ -98,6 +99,26 @@ if (process.argv.includes("--selftest")) {
         {
           file: "a.css",
           css: ":root{--nui-text-primary:#000}.nui-a{color: var( --nui-text-primay );}",
+        },
+      ],
+      1,
+    ],
+    [
+      "위반 대문자 함수 이름",
+      [
+        {
+          file: "a.css",
+          css: ":root{--nui-text-primary:#000}.nui-a{color: VAR(--nui-text-primay);}",
+        },
+      ],
+      1,
+    ],
+    [
+      "위반 fallback 안쪽 섞인 대소문자",
+      [
+        {
+          file: "a.css",
+          css: ".nui-a{--nui-_button-main:red;background:var(--nui-button-bg, Var(--nui-_button-mian))}",
         },
       ],
       1,
@@ -207,7 +228,8 @@ function check(file, css) {
   const vars = new Set();
   for (const m of css.matchAll(/[{;]\s*(--[a-zA-Z0-9_-]+)\s*:/g))
     vars.add(m[1]);
-  for (const m of css.matchAll(/var\(\s*(--[a-zA-Z0-9_-]+)/g)) vars.add(m[1]);
+  for (const m of css.matchAll(/[vV][aA][rR]\(\s*(--[a-zA-Z0-9_-]+)/g))
+    vars.add(m[1]);
   for (const name of vars) {
     if (!name.startsWith(`--${PREFIX}-`)) {
       problems.push(`${file}: 프리픽스 없는 CSS 변수 ${name}`);
