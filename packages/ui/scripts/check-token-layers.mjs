@@ -389,7 +389,47 @@ function infiniteProblems(code) {
   return out;
 }
 
-// 검출력 시험 — `--selftest` (scripts.md §4). 위반 9 · 함정 5 · 통과 11 (25 사례). 하나라도 어긋나면 exit 1.
+/**
+ * 6-k) 컴포넌트 SCSS 의 색 hex 리터럴과 간격 px 리터럴 금지 — 색은 semantic 토큰(design-system.md §1),
+ * 간격은 space 토큰(tokens.md §3-1). 막는다(경고가 아니다).
+ * 색은 속성과 상관없이 `#` 뒤 hex 3 · 4 · 6 · 8 자리를 모두 잡는다 — Sass 변수 · 내부 변수에 숨기는 길도 막는다.
+ * `#{` 보간은 hex 가 아니다. 간격은 선언 머리(줄 머리 · `{` · `;` 뒤)의 padding · margin · scroll-padding ·
+ * scroll-margin · gap 계열 값에서 숫자 + px 를 잡는다. 0 인 px(`max(0px, …)` 바닥값)는 허락, 음수는 잡는다.
+ * `--` · `$` · `#{` 로 시작하는 선언은 간격 규칙의 대상이 아니다. rem · em 리터럴은 범위 밖(따로 판단한다).
+ * `tokens/` 로 시작하는 파일은 토큰 정의라 보지 않는다. 주석(블록 · 줄 머리 · 선언 뒤 꼬리)은 스스로 걷는다.
+ * 도입 전에 재 봤다: 2026-12-07 컴포넌트 SCSS 18 파일, hex 진짜 0(주석 속 1 — `_toast.scss` 151행),
+ * 간격 px 진짜 0(`0px` 바닥값 1 — `_switch.scss` 40행).
+ */
+const HEX_LITERAL = /#([0-9a-fA-F]{3,8})(?![\w])/g;
+const HEX_LENGTHS = new Set([3, 4, 6, 8]);
+const SPACE_DECLARATION =
+  /(?:^|[{;])\s*(padding(?:-[a-z-]+)?|margin(?:-[a-z-]+)?|scroll-padding(?:-[a-z-]+)?|scroll-margin(?:-[a-z-]+)?|gap|row-gap|column-gap)\s*:([^;]*);/gm;
+const PX_LITERAL = /(?<![\w.])(-?\d*\.?\d+)px(?![\w-])/g;
+
+function literalProblems(css, file = "components/_x.scss") {
+  if (file.startsWith("tokens/")) return [];
+  const code = css
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .replace(/(^|\s)\/\/.*$/gm, "$1");
+  const out = [];
+  for (const m of code.matchAll(HEX_LITERAL)) {
+    if (!HEX_LENGTHS.has(m[1].length)) continue;
+    out.push(
+      `색 리터럴 '${m[0]}' — semantic 색 토큰을 쓴다 (design-system.md §1)`,
+    );
+  }
+  for (const m of code.matchAll(SPACE_DECLARATION)) {
+    for (const px of m[2].matchAll(PX_LITERAL)) {
+      if (Number.parseFloat(px[1]) === 0) continue;
+      out.push(
+        `'${m[1]}' 에 px 리터럴 '${px[0]}' — space 토큰을 쓴다 (tokens.md §3-1)`,
+      );
+    }
+  }
+  return out;
+}
+
+// 검출력 시험 — `--selftest` (scripts.md §4). 위반 16 · 함정 10 · 통과 15 (41 사례). 하나라도 어긋나면 exit 1.
 // 사례 꼴 [label, fn, input, want] — want 는 검출 수(배열이면 길이, 문자열이면 1, null 이면 0).
 if (process.argv.includes("--selftest")) {
   const cases = [
@@ -521,6 +561,78 @@ if (process.argv.includes("--selftest")) {
       'a { animation: #{kf("spin-fade")} 0.5s cubic-bezier(0.4, 0, 0.2, 1) infinite alternate; }',
       0,
     ],
+    // literalProblems — 6-k 색 hex · 간격 px 리터럴
+    ["위반 색 hex 3자리", literalProblems, "a { color: #333; }", 1],
+    ["위반 padding px", literalProblems, "a { padding: 12px; }", 1],
+    ["위반 gap px", literalProblems, "a { gap: 8px; }", 1],
+    ["위반 음수 margin-top px", literalProblems, "a { margin-top: -2px; }", 1],
+    [
+      "위반 여러 줄 padding 의 calc 안 px",
+      literalProblems,
+      "a {\n  padding: 0\n    calc(var(--x) - 4px);\n}",
+      1,
+    ],
+    [
+      "위반 hex 3자리 · 6자리 둘",
+      literalProblems,
+      "a { background: #fff; border-color: #000000; }",
+      2,
+    ],
+    [
+      "위반 정의 꼴이지만 컴포넌트 파일",
+      (c) => literalProblems(c, "components/_x.scss"),
+      'a { #{v("color-brand-1")}: #0b1312; }',
+      1,
+    ],
+    [
+      "함정 주석 속 hex · px (블록 · 줄 머리 · 꼬리)",
+      literalProblems,
+      "a {\n  // `#000` 위에서 사라진다\n  /* padding: 12px; */\n  color: var(--nui-text-primary); // #fff 대신\n}",
+      0,
+    ],
+    [
+      "함정 토큰 정의 파일은 보지 않음",
+      (c) => literalProblems(c, "tokens/_seed.scss"),
+      'a { #{v("color-brand-1")}: #0b1312; }',
+      0,
+    ],
+    [
+      "함정 여러 줄 max 의 0px 바닥값",
+      literalProblems,
+      "a {\n  padding: 0\n    max(\n      0px,\n      calc(var(--h) - 2 * var(--t))\n    );\n}",
+      0,
+    ],
+    [
+      "함정 간격 밖 속성의 px",
+      literalProblems,
+      "a { border-width: 1px; width: 12px; }",
+      0,
+    ],
+    [
+      "함정 보간 #{ 은 hex 아님",
+      literalProblems,
+      'a { padding: var(#{v("space-3")}); }',
+      0,
+    ],
+    [
+      "통과 semantic 색 변수",
+      literalProblems,
+      "a { color: var(--nui-text-primary); }",
+      0,
+    ],
+    [
+      "통과 space 변수",
+      literalProblems,
+      "a { padding: var(--nui-space-3); }",
+      0,
+    ],
+    [
+      "통과 v() 보간 · hook() 간격",
+      literalProblems,
+      'a { padding: var(#{v("space-3")}) var(#{v("space-4")}); gap: #{hook("x--gap", var(#{v("space-2")}))}; }',
+      0,
+    ],
+    ["통과 0 · auto", literalProblems, "a { padding: 0; margin: 0 auto; }", 0],
   ];
   let bad = 0;
   for (const [label, fn, input, want] of cases) {
@@ -703,6 +815,13 @@ for (const file of readdirSync(COMPONENTS_DIR).filter((f) =>
     problems.push(
       `${file}: '${value}' — infinite 반복은 스피너(kf("spin…"))만. 2초 넘게 이어지는 움직임은 없다 (design.md MO1)`,
     );
+  }
+
+  // 6-k) 색 hex · 간격 px 리터럴 금지 (design-system.md §1 · tokens.md §3-1) — 위 literalProblems() 와 --selftest.
+  //      주석은 함수가 걷으므로 원문 css 를 넘긴다
+  ruleChecks += 1;
+  for (const problem of literalProblems(css, `components/${file}`)) {
+    problems.push(`${file}: ${problem}`);
   }
 }
 
