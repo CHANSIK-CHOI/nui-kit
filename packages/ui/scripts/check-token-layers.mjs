@@ -395,6 +395,9 @@ function infiniteProblems(code) {
  * 색은 속성과 상관없이 `#` 뒤 hex 3 · 4 · 6 · 8 자리를 모두 잡는다 — Sass 변수 · 내부 변수에 숨기는 길도 막는다.
  * `#{` 보간은 hex 가 아니다. 간격은 선언 머리(줄 머리 · `{` · `;` 뒤)의 padding · margin · scroll-padding ·
  * scroll-margin · gap 계열 값에서 숫자 + px 를 잡는다. 0 인 px(`max(0px, …)` 바닥값)는 허락, 음수는 잡는다.
+ * 값은 `;` 나 블록 닫기 `}` 에서 끝난다(블록 끝 선언은 세미콜론을 빼도 된다). `#{…}` 보간은 한 겹 중첩까지 값 안으로 친다.
+ * Sass 중첩 속성(`padding: { top: 12px }` · `margin: 0 { top: 4px }`)은 padding · margin · scroll-padding ·
+ * scroll-margin 에서 줄임 값과 블록 안 값을 함께 본다 — 선택자 콜론(`a:hover {`)은 대상 속성 이름이 아니라 걸리지 않는다.
  * `--` · `$` · `#{` 로 시작하는 선언은 간격 규칙의 대상이 아니다. rem · em 리터럴은 범위 밖(따로 판단한다).
  * `tokens/` 로 시작하는 파일은 토큰 정의라 보지 않는다. 주석(블록 · 줄 머리 · 선언 뒤 꼬리)은 스스로 걷는다.
  * 도입 전에 재 봤다: 2026-12-07 컴포넌트 SCSS 18 파일, hex 진짜 0(주석 속 1 — `_toast.scss` 151행),
@@ -403,7 +406,9 @@ function infiniteProblems(code) {
 const HEX_LITERAL = /#([0-9a-fA-F]{3,8})(?![\w])/g;
 const HEX_LENGTHS = new Set([3, 4, 6, 8]);
 const SPACE_DECLARATION =
-  /(?:^|[{;])\s*(padding(?:-[a-z-]+)?|margin(?:-[a-z-]+)?|scroll-padding(?:-[a-z-]+)?|scroll-margin(?:-[a-z-]+)?|gap|row-gap|column-gap)\s*:([^;]*);/gm;
+  /(?:^|[{;])\s*(padding(?:-[a-z-]+)?|margin(?:-[a-z-]+)?|scroll-padding(?:-[a-z-]+)?|scroll-margin(?:-[a-z-]+)?|gap|row-gap|column-gap)\s*:((?:#\{(?:#\{[^{}]*\}|[^{}])*\}|[^;{}])*)(?=[;}])/gm;
+const SPACE_NESTED_PROPERTY =
+  /(?:^|[{;])\s*(padding|margin|scroll-padding|scroll-margin)\s*:((?:#\{(?:#\{[^{}]*\}|[^{}])*\}|[^;{}])*)\{((?:#\{(?:#\{[^{}]*\}|[^{}])*\}|[^{}])*)\}/gm;
 const PX_LITERAL = /(?<![\w.])(-?\d*\.?\d+)px(?![\w-])/g;
 
 function literalProblems(css, file = "components/_x.scss") {
@@ -426,10 +431,20 @@ function literalProblems(css, file = "components/_x.scss") {
       );
     }
   }
+  for (const m of code.matchAll(SPACE_NESTED_PROPERTY)) {
+    for (const value of [m[2], m[3]]) {
+      for (const px of value.matchAll(PX_LITERAL)) {
+        if (Number.parseFloat(px[1]) === 0) continue;
+        out.push(
+          `'${m[1]}' 중첩 블록에 px 리터럴 '${px[0]}' — space 토큰을 쓴다 (tokens.md §3-1)`,
+        );
+      }
+    }
+  }
   return out;
 }
 
-// 검출력 시험 — `--selftest` (scripts.md §4). 위반 16 · 함정 10 · 통과 15 (41 사례). 하나라도 어긋나면 exit 1.
+// 검출력 시험 — `--selftest` (scripts.md §4). 위반 23 · 함정 12 · 통과 17 (52 사례). 하나라도 어긋나면 exit 1.
 // 사례 꼴 [label, fn, input, want] — want 는 검출 수(배열이면 길이, 문자열이면 1, null 이면 0).
 if (process.argv.includes("--selftest")) {
   const cases = [
@@ -633,6 +648,67 @@ if (process.argv.includes("--selftest")) {
       0,
     ],
     ["통과 0 · auto", literalProblems, "a { padding: 0; margin: 0 auto; }", 0],
+    [
+      "위반 블록 끝 선언 세미콜론 없음",
+      literalProblems,
+      "a { padding: 12px }",
+      1,
+    ],
+    [
+      "위반 한 줄 두 선언",
+      literalProblems,
+      "a { padding: 12px; margin: 4px; }",
+      2,
+    ],
+    [
+      "위반 중첩 블록 끝 선언",
+      literalProblems,
+      "a {\n  &:hover { margin-top: 2px }\n}",
+      1,
+    ],
+    ["위반 보간 뒤 px", literalProblems, 'a { padding: #{v("x")} 12px; }', 1],
+    [
+      "함정 뒤 블록으로 넘지 않음",
+      literalProblems,
+      "a { padding: 0 }\nb { width: 12px; }",
+      0,
+    ],
+    [
+      "위반 Sass 중첩 속성 padding",
+      literalProblems,
+      "padding: { top: 12px; }",
+      1,
+    ],
+    [
+      "위반 중첩 속성 앞 줄임 값 px",
+      literalProblems,
+      "margin: 4px { top: 0; }",
+      1,
+    ],
+    [
+      "위반 중첩 속성 안 두 선언",
+      literalProblems,
+      "a { margin: { top: 12px; bottom: 8px } }",
+      2,
+    ],
+    [
+      "통과 중첩 속성 안 v() 보간",
+      literalProblems,
+      'a { padding: { top: var(#{v("space-2")}); } }',
+      0,
+    ],
+    [
+      "통과 중첩 속성 안 0px",
+      literalProblems,
+      "a { margin: { top: 0px; } }",
+      0,
+    ],
+    [
+      "함정 선택자 콜론은 중첩 속성 아님",
+      literalProblems,
+      "a:hover { color: red; } b { padding: 0; }",
+      0,
+    ],
   ];
   let bad = 0;
   for (const [label, fn, input, want] of cases) {
