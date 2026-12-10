@@ -182,7 +182,7 @@ function hookProblem(name) {
     );
   }
   const bad = checkHookName(name);
-  return bad ? `훅 이름 '${name}' — ${bad} (design-plan 2-3)` : null;
+  return bad ? `훅 이름 '${name}' — ${bad} (tokens.md §1-3)` : null;
 }
 
 /**
@@ -523,7 +523,7 @@ if (process.argv.includes("--selftest")) {
       'a { @include motion((background-color, border-color, color), "3"); }',
       0,
     ],
-    // hookProblem — design.md OV5 · CP4 · EL6
+    // hookProblem — tokens.md §1-3 · §6-1 (굵기 · 그림자 · 흐림 통과 사례는 design.md OV5 · CP4 · EL6)
     ["위반 색 훅", hookProblem, "popup--backdrop-color", 1],
     ["위반 옵션이 대시 둘 앞", hookProblem, "button-medium--height", 1],
     [
