@@ -54,7 +54,7 @@ const crlf = (src) => src.replaceAll("\n", "\r\n");
 const ACCENT = ["--accent", "#1d4ed8"];
 const NO_APPLY = ["--preset", "7", "--no-apply"];
 const NOTICE =
-  "  preset-42.css import 는 이제 쓰이지 않는다. 뒤에 오는 nui-theme.css 가 이긴다. 지워도 된다.";
+  "  preset-42.css import 줄은 이제 지워도 된다. 뒤에 오는 nui-theme.css 의 색이 쓰인다.";
 const PLACE_HINT = "패키지 프리셋을 import 하고 있으면";
 
 /** 고친 뒤의 layout 이 기대와 다른 점들. 빈 배열이면 통과 */
@@ -155,9 +155,9 @@ const SCENARIOS = [
     after: layoutOf(INDEX, PRESET, HOOKS),
     stdout: [
       `  ${INDEX}\n  ${PRESET}\n  ${THEME}\n`,
-      "  위 줄을 넣으면 preset-42.css import 는 쓰이지 않는다. 뒤에 오는 nui-theme.css 가 이긴다. 지워도 된다.",
+      "  nui-theme.css import 줄을 넣은 다음에는 preset-42.css import 줄을 지워도 된다. 뒤에 오는 nui-theme.css 의 색이 쓰인다.",
     ],
-    noStdout: ["이제 쓰이지 않는다"],
+    noStdout: ["이제 지워도 된다"],
   },
   {
     name: "D 주석 달린 테마 줄은 주석째 옮긴다",
@@ -203,7 +203,7 @@ const SCENARIOS = [
     args: ACCENT,
     after: layoutOf(INDEX, THEME, HOOKS),
     stdout: ["import 를 넣었다"],
-    noStdout: ["쓰이지 않는다", PLACE_HINT],
+    noStdout: ["지워도 된다", PLACE_HINT],
   },
   {
     name: "I layout 이 없으면 넣을 줄과 자리를 stderr 로 알린다",

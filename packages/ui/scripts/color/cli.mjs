@@ -285,8 +285,8 @@ if (noApply) {
 }
 for (const preset of layoutSrc === undefined ? [] : presetFiles(layoutSrc)) {
   // `--no-apply` 는 아직 넣지 않았다. 넣기 전에 프리셋을 지우면 색이 사라진다
-  const unused = noApply
-    ? `위 줄을 넣으면 ${preset} import 는 쓰이지 않는다.`
-    : `${preset} import 는 이제 쓰이지 않는다.`;
-  console.log(`  ${unused} 뒤에 오는 ${basename(out)} 가 이긴다. 지워도 된다.`);
+  const removable = noApply
+    ? `${basename(out)} import 줄을 넣은 다음에는 ${preset} import 줄을 지워도 된다.`
+    : `${preset} import 줄은 이제 지워도 된다.`;
+  console.log(`  ${removable} 뒤에 오는 ${basename(out)} 의 색이 쓰인다.`);
 }
