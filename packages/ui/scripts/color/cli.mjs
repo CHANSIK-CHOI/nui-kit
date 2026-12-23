@@ -7,7 +7,8 @@
  *   옵션  --out <경로>   기본 ./nui-theme.css   ·   --no-apply   layout 에 import 를 넣지 않는다
  *
  * 성공 — 파일을 만들고(있으면 덮어쓴다. 자동 생성 파일이다) 루트 layout 에 import 한 줄을
- *        넣는다. 9번이 입력과 다르면 전후 hex 를 함께 찍는다 — 실패가 아니라 정보다.
+ *        넣는다. 자리는 마지막 `@nui-kit/react/styles/` import(프리셋 포함) 뒤, 내 CSS 앞이다.
+ *        9번이 입력과 다르면 전후 hex 를 함께 찍는다 — 실패가 아니라 정보다.
  * 실패 — `gates.mjs` 의 기준(프리셋 검사와 같은 것)을 하나라도 못 넘으면 이유와 수치를 찍고
  *        exit 1. **파일도 layout 도 손대지 않는다.** 이전에 성공한 상태가 그대로 남는다.
  *
@@ -35,6 +36,13 @@ import { basename, dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { generate, themeFileName, toCss } from "./generate.mjs";
 import { checkTheme } from "./gates.mjs";
+import {
+  INDEX_IMPORT,
+  kitImportLines,
+  placeThemeImport,
+  presetFiles,
+  themeImport,
+} from "./layout-import.mjs";
 import { hexToOklch } from "./oklch.mjs";
 
 /** 프리셋을 거른 기준과 같다 — presets.json 의 `rule`. 이 아래는 회색이라 색깔 값이 우연한 숫자다. */
@@ -178,11 +186,10 @@ if (presetArg) {
 }
 
 // ── 2. layout 계획 — 쓰기 전에 읽고, 쓸 수 있는지까지 본다. 여기서 실패하면 아무것도 쓰지 않는다 ──
-const INDEX_IMPORT = `import "@nui-kit/react/styles/index.css";`;
-const importLine = (from) => {
-  let rel = relative(dirname(from), out).split("\\").join("/");
-  if (!rel.startsWith(".")) rel = `./${rel}`;
-  return `import "${rel}";`;
+/** layout(`from`) 기준의 테마 파일 경로 */
+const themePathFrom = (from) => {
+  const rel = relative(dirname(from), out).split("\\").join("/");
+  return rel.startsWith(".") ? rel : `./${rel}`;
 };
 
 function findRootLayouts() {
@@ -199,35 +206,30 @@ function findRootLayouts() {
 const layouts = findRootLayouts();
 const noApply = flag("no-apply");
 const layout = layouts.length === 1 ? layouts[0] : undefined;
-const line = layout ? importLine(layout) : `import "./${basename(out)}";`;
+const themePath = layout ? themePathFrom(layout) : `./${basename(out)}`;
+const line = themeImport(themePath);
 const shown = layout ? relative(process.cwd(), layout) : "";
-/** layout 에 쓸 새 내용. 넣지 않거나 이미 있으면 undefined */
-let layoutNext;
-if (!noApply && layout) {
-  let src;
+/** layout 원문. layout 이 하나가 아니거나, `--no-apply` 인데 읽지 못했으면 undefined */
+let layoutSrc;
+if (layout) {
   try {
-    src = readFileSync(layout, "utf8");
-    accessSync(layout, constants.W_OK);
+    layoutSrc = readFileSync(layout, "utf8");
+    if (!noApply) accessSync(layout, constants.W_OK);
   } catch (error) {
-    failFile(
-      `${shown} 을 읽거나 쓸 수 없어 멈췄다. 아무것도 바꾸지 않았다. --no-apply 로 부르면 테마 파일만 만든다.`,
-      error,
-    );
-  }
-  if (!src.includes(line)) {
-    if (src.includes(INDEX_IMPORT)) {
-      layoutNext = src.replace(INDEX_IMPORT, `${INDEX_IMPORT}\n${line}`);
-    } else {
-      // 라이브러리 CSS import 가 없으면 둘 다 마지막 import 뒤에 둔다
-      const imports = [...src.matchAll(/^import[^\n]*\n/gm)];
-      const at = imports.length
-        ? imports[imports.length - 1].index +
-          imports[imports.length - 1][0].length
-        : 0;
-      layoutNext = `${src.slice(0, at)}${INDEX_IMPORT}\n${line}\n${src.slice(at)}`;
+    // `--no-apply` 는 layout 을 안내에만 쓴다. 못 읽으면 일반 안내로 간다
+    if (!noApply) {
+      failFile(
+        `${shown} 을 읽거나 쓸 수 없어 멈췄다. 아무것도 바꾸지 않았다. --no-apply 로 부르면 테마 파일만 만든다.`,
+        error,
+      );
     }
   }
 }
+/** layout 에 할 일. 넣지 않을 때는 undefined */
+const plan =
+  !noApply && layoutSrc !== undefined
+    ? placeThemeImport(layoutSrc, themePath)
+    : undefined;
 
 // ── 3. 쓴다 ────────────────────────────────────────────────────────────────────
 const existed = existsSync(out);
@@ -239,9 +241,9 @@ try {
     error,
   );
 }
-if (layoutNext !== undefined) {
+if (plan && plan.action !== "kept") {
   try {
-    writeFileSync(layout, layoutNext, "utf8");
+    writeFileSync(layout, plan.next, "utf8");
   } catch (error) {
     // 2 에서 쓸 수 있음을 봤으니 그 사이에 바뀐 경우뿐이다. 테마 파일은 이미 썼다
     failFile(
@@ -254,20 +256,37 @@ if (layoutNext !== undefined) {
 // ── 4. 알린다 — 한 일과 넣을 줄은 stdout, 하려다 못 한 일은 stderr(경고, exit 0) ──────────
 console.log(`✅ ${summary} → ${out}${existed ? " (덮어썼다)" : ""}`);
 for (const note of notes) console.log(note);
+const PLACE_HINT =
+  "  패키지 프리셋을 import 하고 있으면 테마 줄은 그 줄 뒤, 내 CSS 앞에 둔다.";
 if (noApply) {
-  // 넣지는 않되 경로는 정확히 — layout 이 하나면 그 파일 기준의 상대 경로다
+  // 넣지는 않되 경로와 자리는 정확히 — layout 을 읽었으면 그 파일의 킷 import 들 뒤에 보인다
+  const kitLines = layoutSrc === undefined ? [] : kitImportLines(layoutSrc);
+  const before = kitLines.length > 0 ? kitLines : [INDEX_IMPORT];
   console.log(
-    `\n루트 layout 에서 라이브러리 CSS 뒤에 불러온다${layout ? ` (${shown} 기준)` : ""}.\n  ${INDEX_IMPORT}\n  ${line}`,
+    `\n루트 layout 에서 라이브러리 CSS 뒤에 불러온다${layout ? ` (${shown} 기준)` : ""}.`,
   );
-} else if (!layout) {
+  for (const l of [...before, line]) console.log(`  ${l}`);
+  if (layoutSrc === undefined) console.log(PLACE_HINT);
+} else if (!plan) {
   console.error(
     layouts.length === 0
       ? "\n루트 layout(app/layout.tsx · src/app/layout.tsx)을 찾지 못해 import 를 넣지 않았다. 직접 넣는다."
       : `\n루트 layout 이 ${layouts.length}개라 어느 것인지 몰라 넣지 않았다 (${layouts.map((l) => relative(process.cwd(), l)).join(", ")}). 직접 넣는다.`,
   );
-  console.error(`  ${INDEX_IMPORT}\n  ${line}`);
-} else if (layoutNext === undefined) {
+  console.error(`  ${INDEX_IMPORT}\n  ${line}\n${PLACE_HINT}`);
+} else if (plan.action === "kept") {
   console.log(`\n${shown} 에 import 가 이미 있다. 그대로 둔다.`);
+} else if (plan.action === "moved") {
+  console.log(
+    `\n${shown} 의 테마 import 를 마지막 @nui-kit/react/styles/ import 뒤로 옮겼다.\n  ${line}`,
+  );
 } else {
   console.log(`\n${shown} 에 import 를 넣었다.\n  ${line}`);
+}
+for (const preset of layoutSrc === undefined ? [] : presetFiles(layoutSrc)) {
+  // `--no-apply` 는 아직 넣지 않았다. 넣기 전에 프리셋을 지우면 색이 사라진다
+  const unused = noApply
+    ? `위 줄을 넣으면 ${preset} import 는 쓰이지 않는다.`
+    : `${preset} import 는 이제 쓰이지 않는다.`;
+  console.log(`  ${unused} 뒤에 오는 ${basename(out)} 가 이긴다. 지워도 된다.`);
 }
