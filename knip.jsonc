@@ -12,6 +12,7 @@
         "src/internal/dropdownPlacement.tsx",
         // 손으로 돌리는 자기 시험(package.json 에 없음)
         "scripts/color/gates-selftest.mjs",
+        "scripts/color/cli-apply-test.mjs",
         // m1/run.mjs 가 esbuild entryPoints · alias 로 경로를 넘긴다
         "scripts/m1/fixture.jsx",
         "scripts/m1/next-link-shim.jsx",
