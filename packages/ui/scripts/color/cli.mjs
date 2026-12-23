@@ -8,6 +8,8 @@
  *
  * 성공 — 파일을 만들고(있으면 덮어쓴다. 자동 생성 파일이다) 루트 layout 에 import 한 줄을
  *        넣는다. 자리는 마지막 `@nui-kit/react/styles/` import(프리셋 포함) 뒤, 내 CSS 앞이다.
+ *        layout 이 이 명령이 앞서 다른 이름으로 만든 테마도 부르면 그 줄보다도 뒤에 둔다. 옛 줄은
+ *        지우지 않고 지워도 된다고 알린다.
  *        9번이 입력과 다르면 전후 hex 를 함께 찍는다 — 실패가 아니라 정보다.
  * 실패 — `gates.mjs` 의 기준(프리셋 검사와 같은 것)을 하나라도 못 넘으면 이유와 수치를 찍고
  *        exit 1. **파일도 layout 도 손대지 않는다.** 이전에 성공한 상태가 그대로 남는다.
@@ -34,13 +36,15 @@ import {
 } from "node:fs";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { generate, themeFileName, toCss } from "./generate.mjs";
+import { generate, isThemeCss, themeFileName, toCss } from "./generate.mjs";
 import { checkTheme } from "./gates.mjs";
 import {
   INDEX_IMPORT,
-  kitImportLines,
+  anchorImportLines,
+  hasKitImport,
   placeThemeImport,
   presetFiles,
+  relativeCssPaths,
   themeImport,
 } from "./layout-import.mjs";
 import { hexToOklch } from "./oklch.mjs";
@@ -225,11 +229,28 @@ if (layout) {
     }
   }
 }
+
+/** layout 이 부르는 이 CSS 가 이름을 바꾸기 전에 만든 테마인가. 읽지 못하는 파일은 아닌 것으로 본다 */
+function isOldTheme(path) {
+  const file = resolve(dirname(layout), path);
+  if (file === out) return false;
+  try {
+    return isThemeCss(readFileSync(file, "utf8"));
+  } catch {
+    return false;
+  }
+}
+
+/** layout 이 부르는 옛 테마의 경로들, layout 에 적힌 글자 그대로 */
+const oldThemes =
+  layoutSrc === undefined ? [] : relativeCssPaths(layoutSrc).filter(isOldTheme);
+/** 테마 import 를 제자리에 둔 layout. layout 을 읽지 않았으면 undefined */
+const placed =
+  layoutSrc === undefined
+    ? undefined
+    : placeThemeImport(layoutSrc, themePath, oldThemes);
 /** layout 에 할 일. 넣지 않을 때는 undefined */
-const plan =
-  !noApply && layoutSrc !== undefined
-    ? placeThemeImport(layoutSrc, themePath)
-    : undefined;
+const plan = noApply ? undefined : placed;
 
 // ── 3. 쓴다 ────────────────────────────────────────────────────────────────────
 const existed = existsSync(out);
@@ -259,9 +280,10 @@ for (const note of notes) console.log(note);
 const PLACE_HINT =
   "  패키지 프리셋을 import 하고 있으면 테마 줄은 그 줄 뒤, 내 CSS 앞에 둔다.";
 if (noApply) {
-  // 넣지는 않되 경로와 자리는 정확히 — layout 을 읽었으면 그 파일의 킷 import 들 뒤에 보인다
-  const kitLines = layoutSrc === undefined ? [] : kitImportLines(layoutSrc);
-  const before = kitLines.length > 0 ? kitLines : [INDEX_IMPORT];
+  // 넣지는 않되 경로와 자리는 정확히 — layout 을 읽었으면 그 파일의 킷 import 와 옛 테마 import 들 뒤에 보인다.
+  // 제자리에 둔 글에서 뽑아야 프리셋과 한 줄이던 테마가 프리셋 앞에 한 번 더 보이지 않는다
+  const anchorLines = placed ? anchorImportLines(placed.next, oldThemes) : [];
+  const before = anchorLines.length > 0 ? anchorLines : [INDEX_IMPORT];
   console.log(
     `\n루트 layout 에서 라이브러리 CSS 뒤에 불러온다${layout ? ` (${shown} 기준)` : ""}.`,
   );
@@ -277,16 +299,27 @@ if (noApply) {
 } else if (plan.action === "kept") {
   console.log(`\n${shown} 에 import 가 이미 있다. 그대로 둔다.`);
 } else if (plan.action === "moved") {
+  const passed = [
+    ...(hasKitImport(layoutSrc)
+      ? ["마지막 @nui-kit/react/styles/ import"]
+      : []),
+    ...oldThemes.map((path) => `${basename(path)} import`),
+  ];
   console.log(
-    `\n${shown} 의 테마 import 를 마지막 @nui-kit/react/styles/ import 뒤로 옮겼다.\n  ${line}`,
+    `\n${shown} 의 테마 import 를 ${passed.join(" 와 ")} 뒤로 옮겼다.\n  ${line}`,
   );
 } else {
   console.log(`\n${shown} 에 import 를 넣었다.\n  ${line}`);
 }
-for (const preset of layoutSrc === undefined ? [] : presetFiles(layoutSrc)) {
-  // `--no-apply` 는 아직 넣지 않았다. 넣기 전에 프리셋을 지우면 색이 사라진다
+/** 이 테마가 뒤에 와서 색이 더 쓰이지 않는 파일들 — 프리셋과 옛 테마 */
+const overridden =
+  layoutSrc === undefined
+    ? []
+    : [...presetFiles(layoutSrc), ...oldThemes.map((path) => basename(path))];
+for (const file of overridden) {
+  // `--no-apply` 는 아직 넣지 않았다. 넣기 전에 지우면 색이 사라진다
   const removable = noApply
-    ? `${basename(out)} import 줄을 넣은 다음에는 ${preset} import 줄을 지워도 된다.`
-    : `${preset} import 줄은 이제 지워도 된다.`;
+    ? `${basename(out)} import 줄을 넣은 다음에는 ${file} import 줄을 지워도 된다.`
+    : `${file} import 줄은 이제 지워도 된다.`;
   console.log(`  ${removable} 뒤에 오는 ${basename(out)} 의 색이 쓰인다.`);
 }
