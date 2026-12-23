@@ -285,6 +285,56 @@ function docOf(symbol) {
     .trim();
 }
 
+/** 문자열 · 숫자 리터럴 타입 노드의 표기. 그 밖의 노드면 null */
+function literalTextOf(node) {
+  if (!ts.isLiteralTypeNode(node)) return null;
+  if (ts.isStringLiteral(node.literal)) return `"${node.literal.text}"`;
+  if (ts.isNumericLiteral(node.literal)) return node.literal.text;
+  return null;
+}
+
+/**
+ * prop 선언에 적힌 유니온의 리터럴을 **적힌 차례로** 돌려준다. 별칭은 한 번만 따라간다.
+ * 별칭 안의 별칭 · `Exclude` · `Pick` 처럼 노드에 값이 다 적혀 있지 않으면 null.
+ */
+function declaredLiteralsOf(declaration) {
+  let node = ts.isPropertySignature(declaration) ? declaration.type : null;
+  if (node && ts.isTypeReferenceNode(node)) {
+    let symbol = checker.getSymbolAtLocation(node.typeName);
+    if (symbol && symbol.flags & ts.SymbolFlags.Alias) {
+      symbol = checker.getAliasedSymbol(symbol);
+    }
+    node = symbol?.getDeclarations()?.find(ts.isTypeAliasDeclaration)?.type;
+  }
+  if (!node || !ts.isUnionTypeNode(node)) return null;
+
+  const literals = node.types
+    .filter((member) => member.kind !== ts.SyntaxKind.UndefinedKeyword)
+    .map(literalTextOf);
+  return literals.includes(null) ? null : literals;
+}
+
+/**
+ * checker 가 준 값을 소스에 적힌 차례로 바꾼다. 값의 집합이 똑같은 선언이 없으면 받은 그대로다.
+ *
+ * ⚠️ 왜 필요한가 — checker 의 `type.types` 는 적힌 차례가 아니라 **그 글자가
+ *    프로그램에서 처음 만들어진 차례**다. `PopupSize` 는 `small · medium · large` 로
+ *    적었는데 표에 `large · medium · small` 로 나왔고, 상관없는 파일에 글자가 하나
+ *    늘어도 차례가 바뀐다. 값은 checker 가 정하고 여기서는 차례만 정한다.
+ */
+function inDeclaredOrder(literals, symbol) {
+  for (const declaration of symbol.getDeclarations() ?? []) {
+    const declared = declaredLiteralsOf(declaration);
+    if (
+      declared?.length === literals.length &&
+      literals.every((literal) => declared.includes(literal))
+    ) {
+      return declared;
+    }
+  }
+  return literals;
+}
+
 /**
  * 리터럴 유니온이면 값을 **전부 펼친 문자열**을, 아니면 null 을 돌려준다.
  *
@@ -311,7 +361,7 @@ function docOf(symbol) {
  * ⚠️ `undefined` 는 맨 뒤로 보낸다. checker 가 앞에 두는데, 손으로 쓴 표기
  *    (`"a" | "b" | undefined`)와 순서가 어긋나면 같은 뜻이 두 꼴로 보인다.
  */
-function expandLiteralUnion(type) {
+function expandLiteralUnion(type, symbol) {
   if (!type.isUnion()) return null;
 
   const literals = [];
@@ -332,7 +382,10 @@ function expandLiteralUnion(type) {
     return null;
   }
   if (literals.length === 0) return null;
-  return [...literals, ...(hasUndefined ? ["undefined"] : [])].join(" | ");
+  return [
+    ...inDeclaredOrder(literals, symbol),
+    ...(hasUndefined ? ["undefined"] : []),
+  ].join(" | ");
 }
 
 /**
@@ -343,7 +396,7 @@ function expandLiteralUnion(type) {
  * 리터럴 유니온은 **별칭 이름 대신 값**을 보여준다 (`expandLiteralUnion`).
  */
 function typeTextOf(symbol, fallbackType) {
-  const expanded = expandLiteralUnion(fallbackType);
+  const expanded = expandLiteralUnion(fallbackType, symbol);
   if (expanded) return expanded;
 
   const decls = symbol.getDeclarations() ?? [];
