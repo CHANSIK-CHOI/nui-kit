@@ -8,7 +8,8 @@
     "apps/*"
   ],
   "engines": {
-    "node": ">=20.11"
+    "node": ">=20.11",
+    "npm": ">=11.10.0"
   },
   "scripts": {
     "dev": "npm run dev -w docs",
