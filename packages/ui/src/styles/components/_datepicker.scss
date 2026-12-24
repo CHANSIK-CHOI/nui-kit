@@ -421,7 +421,7 @@
     &__range-end &__day-button {
       background-color: var(#{v("control-accent")});
       border-color: var(#{v("control-accent")});
-      color: var(#{v("text-on-accent")});
+      color: var(#{v("control-accent-fg")});
     }
 
     &__range-middle {
