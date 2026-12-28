@@ -203,9 +203,9 @@ export default function IconPage() {
       <h2>회전</h2>
       <p>
         <code>SpinnerIcon</code> 은 1초에 한 바퀴 돈다.{" "}
-        <code>prefers-reduced-motion</code> 에서는 멈춘다. 이 라이브러리에서 2초
-        넘게 이어지는 유일한 움직임이라 상태는 아이콘이 아니라 옆의 글자가
-        전한다.
+        <code>prefers-reduced-motion</code> 에서는 돌지 않고 1초에 한 번
+        옅어졌다 짙어진다. 이 라이브러리에서 2초 넘게 이어지는 유일한 움직임이라
+        상태는 아이콘이 아니라 옆의 글자가 전한다.
       </p>
       <IconRow
         code={`<SpinnerIcon size={20} />`}

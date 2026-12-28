@@ -602,6 +602,24 @@ function ratio(a, b) {
 const parse = (css) =>
   (css.match(/\d+(\.\d+)?/g) ?? []).slice(0, 3).map(Number);
 
+const DATE_INPUT = ".nui-textfield__input";
+const CALENDAR = ".nui-datepicker__dropdown";
+/** 이번 달 안에서 고를 수 있는 날짜만 — 오늘이 며칠이든 같은 자리를 고른다 */
+const SELECTABLE_DAY =
+  ".nui-daypicker__day:not(.nui-daypicker__outside):not(.nui-daypicker__disabled) .nui-daypicker__day-button:not(:disabled)";
+const SELECTED_DAY = ".nui-daypicker__selected .nui-daypicker__day-button";
+const RANGE_START_DAY =
+  ".nui-daypicker__range-start .nui-daypicker__day-button";
+
+/** 날짜 버튼은 색과 면이 전환으로 바뀐다. 도중 값을 재지 않게 끝까지 기다린다 (scripts.md §10) */
+async function waitForTransitionEnd(page, selector) {
+  const element = page.locator(selector).filter({ visible: true }).first();
+  await element.waitFor({ state: "visible", timeout: 3000 });
+  await element.evaluate((node) =>
+    Promise.allSettled(node.getAnimations().map((a) => a.finished)),
+  );
+}
+
 /**
  * [라벨, 페이지, 셀렉터, 최소비율, 열기]
  * 큰 글자(18.66px+ bold, 24px+)는 3.0. 비활성은 하한 2.0.
@@ -787,6 +805,34 @@ const CONTRAST_TARGETS = [
     async (page) =>
       page.getByRole("button", { name: "상품 상세 보기" }).first().click(),
   ],
+  // 고른 날짜의 면은 `control-accent` 라 다크에서 밝게 뒤집힌다. 글자가 반전 짝이 아니면
+  // 다크에서만 숫자가 사라진다 — 1.16:1 이었다 (2026-12-24)
+  [
+    "Datepicker 고른 날짜",
+    "/components/datepicker",
+    SELECTED_DAY,
+    4.5,
+    async (page) => {
+      await page.locator(DATE_INPUT).first().click();
+      await page.locator(SELECTABLE_DAY).first().click();
+      // 고르면 달력이 닫힌다. 다 닫힌 뒤 다시 열어 고른 날짜를 잰다
+      await page.locator(CALENDAR).waitFor({ state: "detached" });
+      await page.locator(DATE_INPUT).first().click();
+      await waitForTransitionEnd(page, SELECTED_DAY);
+    },
+  ],
+  [
+    "DateRangePicker 기간 시작",
+    "/components/date-range-picker",
+    RANGE_START_DAY,
+    4.5,
+    async (page) => {
+      await page.locator(DATE_INPUT).first().click();
+      await page.locator(SELECTABLE_DAY).nth(0).click();
+      await page.locator(SELECTABLE_DAY).nth(1).click();
+      await waitForTransitionEnd(page, RANGE_START_DAY);
+    },
+  ],
 ];
 
 for (const theme of ["light", "dark"]) {
@@ -864,12 +910,26 @@ const TOKEN_PAIRS = [
   ["스위치 꺼짐 트랙", "control-track", "layer-default", 3],
   ["체크박스 테두리", "control-border", "layer-default", 3],
   ["포커스 표시", "focus-color", "layer-default", 3],
+  // 다크 떠 있는 면(gray-3)은 보통 면 중 가장 밝아 3:1 이 가장 빠듯하다. 옛 다크 brand-9 는 default 3.33 은
+  // 지나도 floating 2.99 로 미달이었다 — default 하나만 재면 못 본다 (2026-11-28)
+  ["포커스 표시 (떠 있는 면)", "focus-color", "layer-floating", 3],
+  // 오류 테두리도 입력 테두리라 3:1 (WCAG 1.4.11). 옛 다크 danger-8 은 default 3.19 · floating 2.86 이었다
+  ["입력 오류 테두리", "control-border-error", "layer-default", 3],
+  [
+    "입력 오류 테두리 (떠 있는 면)",
+    "control-border-error",
+    "layer-floating",
+    3,
+  ],
   ["비활성 아이콘 (하한)", "control-icon-disabled", "control-bg-disabled", 2],
   // 반전 표면 위 — 토스트의 접두 아이콘과 액션 라벨. 채움 단계(9·11)는 여기서 3.9~4.6 이라
   // 못 쓴다. 3단계가 테마마다 뒤집혀 반전 표면과 언제나 반대다.
   ["토스트 success 아이콘", "text-success-on-inverse", "layer-inverse", 3],
   ["토스트 error 아이콘", "text-danger-on-inverse", "layer-inverse", 3],
   ["토스트 액션 라벨", "text-brand-on-inverse", "layer-inverse", 4.5],
+  // 토스트 액션 · 닫기의 포커스 링. 다크 focus-color(brand-11)는 반전 표면 위 1.62 로 녹는데, focus-color 를
+  // layer-default 위에서만 재서 통과로 찍혔다(2026-11-23 · 반전 짝 focus-color-on-inverse 로 고침)
+  ["토스트 포커스 표시", "focus-color-on-inverse", "layer-inverse", 3],
   // 반전 표면 위의 hover·active **면** — 알파 토큰이라 표면을 먼저 칠하고 그 위에 얹어 읽는다("over").
   // 그냥 읽으면 rgba 의 rgb 만 남아 흰 7.8% 가 흰색(21:1)으로 **통과해 버린다** — 헛통과다.
   // 하한 1.1 은 AA 가 아니라 「보임」 — 라이트 투명 요소의 hover(a3)가 흰 위 1.15 다. 예전 값

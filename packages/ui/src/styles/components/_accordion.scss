@@ -27,7 +27,10 @@
       border: #{hook("accordion--border-width", var(#{v("border-width-1")}))}
         solid var(#{v("border-form")});
       // 항목 묶음(96 이상)이라 KRDS 산식(높이 × ⅛ · 최대 12)의 답이 12 다 (tokens.md §3-2)
-      border-radius: #{hook("accordion--box-radius", var(#{v("radius-5")}))};
+      border-radius: #{hook(
+          "accordion--box-radius",
+          var(#{iv("tmp-radius-5")})
+        )};
     }
 
     // 항목마다 카드 — 루트는 간격만 갖는 세로 컨테이너다 (SEED accordion.yaml `separated` · gap x3)
@@ -71,7 +74,7 @@
         solid var(#{v("border-form")});
       border-radius: #{hook(
           "accordion--separated-radius",
-          var(#{v("radius-4")})
+          var(#{iv("tmp-radius-4")})
         )};
     }
 

@@ -41,8 +41,10 @@ nui-kit/
 │  ├─ src/          컴포넌트 · SCSS · 내부 유틸
 │  ├─ scripts/      품질 검사 · 브랜드 색 생성기
 │  └─ presets.json  브랜드 색 프리셋 185색
-└─ apps/docs        문서 사이트 (Next.js App Router · Vercel 배포)
-   └─ scripts/      props·토큰·훅 추출기 + 실동작 검사
+├─ apps/docs        문서 사이트 (Next.js App Router · Vercel 배포)
+│  └─ scripts/      props·토큰·훅 추출기 + 실동작 검사
+├─ DESIGN.md        디자인 시스템의 토큰 값과 규칙. npm 패키지에도 실린다
+└─ DESIGN.color-values.md   기본 브랜드 색의 다크 값과 프리셋 185색 설명. npm 패키지에도 실린다
 ```
 
 ## 핵심 원칙
@@ -69,6 +71,9 @@ npm i
 npm run build:ui     # 라이브러리를 먼저 빌드해야 문서 사이트가 뜬다
 npm run dev          # 문서 사이트 개발 서버
 ```
+
+설치에는 **npm 11.10 이상**이 필요합니다. 그보다 낮으면 `npm i` 가 `EBADENGINE` 으로 멈춥니다.
+`nvm install 24` 로 Node 24 최신 버전을 받으면 맞는 npm 이 함께 옵니다.
 
 문서 사이트의 **props 표·토큰 표·훅 표는 손으로 쓰지 않습니다.** 개발 서버와 빌드가
 컴포넌트 타입과 `_seed.scss` 에서 직접 뽑아냅니다 — 문서가 코드를 따라갑니다.

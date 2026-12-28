@@ -55,10 +55,10 @@
         solid var(#{v("border-floating")});
       border-radius: #{hook(
           "datepicker--dropdown-radius",
-          var(#{v("radius-5")})
+          var(#{iv("tmp-radius-5")})
         )};
       background-color: var(#{v("layer-floating")});
-      box-shadow: var(#{v("shadow-2")});
+      box-shadow: var(#{iv("tmp-shadow-2")});
     }
 
     // 위로 뒤집혔다 — 아래가 모자라면(`internal/dropdownPlacement` · Datepicker.md §6-9).
@@ -99,7 +99,7 @@
       )};
     #{iv("daypicker-day-radius")}: #{hook(
         "datepicker--day-radius",
-        var(#{v("radius-2")})
+        var(#{iv("tmp-radius-2")})
       )};
 
     color: var(#{v("control-text")});
@@ -172,7 +172,7 @@
       padding: 0 var(#{v("space-3")});
       border: #{hook("datepicker--border-width", var(#{v("border-width-1")}))}
         solid var(#{v("control-border")});
-      border-radius: var(#{v("radius-2")});
+      border-radius: var(#{iv("tmp-radius-2")});
       background-color: var(#{v("control-bg")});
       color: var(#{v("control-text")});
 
@@ -196,7 +196,7 @@
 
     &__dropdown:focus-visible + &__caption-label {
       outline: none;
-      border-radius: var(#{v("radius-2")});
+      border-radius: var(#{iv("tmp-radius-2")});
       box-shadow: var(#{v("focus-ring-sm")});
     }
 
@@ -423,7 +423,7 @@
     &__range-end &__day-button {
       background-color: var(#{v("control-accent")});
       border-color: var(#{v("control-accent")});
-      color: var(#{v("text-on-accent")});
+      color: var(#{v("control-accent-fg")});
     }
 
     &__range-middle {

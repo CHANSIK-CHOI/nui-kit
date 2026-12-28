@@ -184,7 +184,7 @@ const CLIP_BOX = {
   overflow: "hidden",
   padding: 12,
   border: "1px dashed var(--nui-border-form)",
-  borderRadius: "var(--nui-radius-3)",
+  borderRadius: "var(--nui-radius-4)",
 } as const;
 
 /** 팝업 안의 툴팁. PopupHost 가 넣는 runtime 다섯을 LayerPopup 에 그대로 펼친다 */

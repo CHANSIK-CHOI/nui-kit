@@ -160,7 +160,7 @@ export default function MotionPage() {
                 aria-label={`easing-${k} 곡선`}
                 style={{
                   border: "1px solid var(--nui-border-form)",
-                  borderRadius: "var(--nui-radius-1)",
+                  borderRadius: "var(--nui-radius-2)",
                 }}
               >
                 <path

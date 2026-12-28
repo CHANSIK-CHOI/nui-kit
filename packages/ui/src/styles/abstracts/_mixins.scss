@@ -2,8 +2,11 @@
 @use "sass:meta";
 @use "prefix" as *;
 
-// 타이포 토큰 적용. font-size 는 토큰 자체가 반응형이므로 미디어쿼리가 필요 없다.
-// $weight 는 토큰 키("regular" | "bold" 둘뿐 — KRDS B1), $line-height / $letter-spacing 은 원시값으로 덮어쓴다.
+// 옛 글자 믹스인이다. 자간이 늘 0 이고 15px 과 굵기 600 을 고를 수 없다. 새 코드에서 쓰지 않는다.
+// 컴포넌트를 `DESIGN.md` 로 옮길 때 함께 쓰는 역할 여덟은 `type-role()`(`_type-role.scss`)로 바꾸고, 한 컴포넌트만 쓰는
+// 글자(대화 상자 제목, 토스트, 날짜 칸)는 그 컴포넌트 파일에 묶음을 두고 `type-bundle()`(`_type-width.scss`)로 건다.
+// 부르는 자리가 0 이 되면 지운다.
+// $weight 는 토큰 키("regular" | "bold"), $line-height / $letter-spacing 은 원시값으로 덮어쓴다.
 // $scale 은 숫자 스케일이다 (1 ~ 5 · 순서대로) — tokens.md §3-3.
 // 크기·행간·자간이 같은 번호로 묶이므로, 번호만 정하면 나머지가 따라온다.
 @mixin typo(
@@ -22,10 +25,30 @@
   }
 
   @if $letter-spacing == null {
-    letter-spacing: var(#{v("letter-spacing-#{$scale}")});
+    // 토큰 `letter-spacing-*` 가 아니라 임시 이름(0)이다. 컴포넌트가 자기 차례에 토큰으로 옮긴다 — _seed.scss 「임시 이름」
+    letter-spacing: var(#{iv("tmp-letter-spacing")});
   } @else {
     letter-spacing: $letter-spacing;
   }
+}
+
+// 한국어는 어절 단위로 줄을 바꾸고, 띄어쓰기 없는 긴 낱말(영문 주소, 파일 이름)은 끊어 칸을 넘지 않게 한다
+// (`DESIGN.md` Typography 2번). 킷은 전역 reset 을 내보내지 않으므로 컴포넌트가 직접 건다. 자리에 따라 둘 가운데 고른다.
+//
+//   wrap-anywhere    킷이 그리는 글자 가운데 여러 줄이 될 수 있는 것(라벨, 도움말, 오류, 목록 항목, 토스트)
+//   wrap-break-word  프로젝트가 글이나 표를 넣는 자리(아코디언 본문, 팝업 설명)
+//
+// 다른 점은 최소 폭이다. `anywhere` 는 최소 폭을 글자 하나까지 줄여 flex 와 grid 안에서도 칸을 넘지 않는다.
+// 그래서 표가 든 자리에 걸면 칸이 좁아져 영문이 글자 가운데서 갈린다. `break-word` 는 최소 폭을 줄이지 않아 표는
+// 멀쩡하지만, flex 와 grid 의 자식이면 `min-width: 0` 을 함께 주어야 끊긴다.
+@mixin wrap-anywhere {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+@mixin wrap-break-word {
+  word-break: keep-all;
+  overflow-wrap: break-word;
 }
 
 // 스크린리더 전용

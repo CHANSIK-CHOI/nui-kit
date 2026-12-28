@@ -64,8 +64,8 @@
       // 실선이 이겨서 그림자가 안 보인다 (design-system.md §2-5-2).
       border: #{hook("popup--border-width", var(#{v("border-width-1")}))} solid
         var(#{v("border-floating")});
-      border-radius: #{hook("popup--radius", var(#{v("radius-5")}))};
-      box-shadow: var(#{v("shadow-3")});
+      border-radius: #{hook("popup--radius", var(#{iv("tmp-radius-5")}))};
+      box-shadow: var(#{iv("tmp-shadow-3")});
       pointer-events: auto;
       transform-origin: center;
       will-change: transform, opacity;
@@ -142,7 +142,7 @@
 
       &:focus-visible {
         outline: var(#{v("focus-width")}) solid var(#{v("focus-color")});
-        outline-offset: var(#{v("focus-offset")});
+        outline-offset: var(#{iv("tmp-focus-offset")});
       }
 
       @include hoverable {
@@ -260,7 +260,7 @@
     &--bottom-sheet &__panel {
       width: 100%;
       max-height: min(88dvh, 45rem);
-      border-radius: var(#{v("radius-5")}) var(#{v("radius-5")}) 0 0;
+      border-radius: var(#{iv("tmp-radius-5")}) var(#{iv("tmp-radius-5")}) 0 0;
     }
 
     // ── 끄는 띠와 손잡이 ★ (2026-09-15 · G1 · spec §6-7 · §9)

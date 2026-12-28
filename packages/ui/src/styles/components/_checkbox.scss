@@ -48,7 +48,10 @@
       // 기본 4px 은 KRDS 형태 표의 값이자 산식(높이 24 × ⅛ = 3 → 위 짝수 4)의 답이다.
       // 두 근거가 같은 답을 낸다. `50%` 까지 올려도 24×24 정사각이라 **원**이 된다 —
       // 타원이 되는 자리가 아니다 (tokens.md §3-2).
-      border-radius: #{hook("checkbox--square-radius", var(#{v("radius-1")}))};
+      border-radius: #{hook(
+          "checkbox--square-radius",
+          var(#{iv("tmp-radius-1")})
+        )};
     }
 
     // 체크 표시는 두 변(border)만 그린 뒤 45도로 돌려 만든다.
@@ -174,7 +177,7 @@
       border-width: 0;
       // 둥글기가 보이는 자리는 포커스 outline 하나다. 훅을 열지 않는다 —
       // 여는 것은 non-breaking 이라 수요가 생기면 그때 더한다.
-      border-radius: var(#{v("radius-1")});
+      border-radius: var(#{iv("tmp-radius-1")});
     }
 
     // 눌림 — 면 없이 배율만. base 의 **미선택** `:active` 는 `control-bg-active` 를 리터럴로
@@ -231,7 +234,7 @@
     // **형태**로 수단을 가른다. outline 은 레이아웃을 차지하지 않아 안쪽을 밀지 않는다.
     &#{cls("checkbox")}--ghost &__input:focus-visible + &__control {
       outline: var(#{v("focus-width")}) solid var(#{v("focus-color")});
-      outline-offset: var(#{v("focus-offset")});
+      outline-offset: var(#{iv("tmp-focus-offset")});
       box-shadow: none;
     }
 

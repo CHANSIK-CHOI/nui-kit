@@ -36,7 +36,9 @@
     "styles",
     "README.md",
     "LICENSE",
-    "presets.json"
+    "presets.json",
+    "DESIGN.md",
+    "DESIGN.color-values.md"
   ],
   "exports": {
     ".": {
@@ -121,8 +123,10 @@
     "build:themes": "node scripts/color/build-themes.mjs",
     "dev:styles": "sass --watch --no-source-map --load-path=src/styles src/styles/entries:styles",
     "typecheck": "tsc --noEmit",
-    "verify": "npm run verify:css && npm run verify:tokens && npm run verify:themes && npm run verify:accordion-index && npm run verify:select-placement && npm run verify:cli && publint --strict && attw --pack . --profile esm-only",
+    "verify": "npm run verify:css && npm run verify:tokens && npm run verify:themes && npm run verify:accordion-index && npm run verify:select-placement && npm run verify:cli && npm run verify:pack && publint --strict && attw --pack . --profile esm-only",
     "prepublishOnly": "npm run build",
+    "prepack": "node scripts/design-docs.mjs copy",
+    "postpack": "node scripts/design-docs.mjs remove",
     "verify:css": "node scripts/check-css-isolation.mjs",
     "verify:tokens": "node scripts/check-token-layers.mjs",
     "verify:themes": "node scripts/color/verify-themes.mjs",
@@ -131,7 +135,8 @@
     "color:verify": "node scripts/color/verify.mjs",
     "verify:accordion-index": "node scripts/check-accordion-index.mjs",
     "verify:select-placement": "node scripts/check-select-placement.mjs",
-    "verify:cli": "node scripts/check-cli-bundle.mjs",
+    "verify:cli": "node scripts/check-cli-bundle.mjs && node scripts/color/cli-apply-test.mjs",
+    "verify:pack": "node scripts/check-pack-files.mjs",
     "verify:m1": "node scripts/m1/run.mjs"
   },
   "peerDependencies": {
@@ -164,7 +169,7 @@
     "@types/react-dom": "^19.2.0",
     "esbuild": "0.27.7",
     "lucide-react": "^1.39.0",
-    "next": "16.4.3",
+    "next": "16.5.3",
     "playwright": "^1.62.1",
     "publint": "0.3.24",
     "radix-theme-generator": "^0.1.1",

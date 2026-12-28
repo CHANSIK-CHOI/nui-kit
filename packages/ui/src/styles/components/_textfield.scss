@@ -35,7 +35,10 @@
       border: #{hook("textfield--border-width", var(#{v("border-width-1")}))}
         solid var(#{v("control-border")});
       // 둥글기는 KRDS 산식(높이 × ⅛, 홀수면 위 짝수) — 48 → 6
-      border-radius: #{hook("textfield--medium-radius", var(#{v("radius-2")}))};
+      border-radius: #{hook(
+          "textfield--medium-radius",
+          var(#{iv("tmp-radius-2")})
+        )};
 
       @include motion((border-color, background-color, box-shadow), "3");
     }
@@ -45,7 +48,10 @@
     // 글자 · 보조 버튼 · 좌우 여백은 두 단계가 같다 — 바뀌는 것은 높이와 둥글기뿐 (Textfield.md §9).
     &--large &__wrap {
       height: #{hook("textfield--large-height", var(#{v("size-field")}))};
-      border-radius: #{hook("textfield--large-radius", var(#{v("radius-3")}))};
+      border-radius: #{hook(
+          "textfield--large-radius",
+          var(#{iv("tmp-radius-3")})
+        )};
     }
 
     // `border-radius` 는 그림을 갖지 않는 이 요소에는 보이지 않는다. 자동 완성 면이

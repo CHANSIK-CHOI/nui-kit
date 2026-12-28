@@ -49,7 +49,7 @@ export default function IconPage() {
                   width: `var(${token.name})`,
                   height: `var(${token.name})`,
                   background: "var(--nui-color-brand-9)",
-                  borderRadius: "var(--nui-radius-1)",
+                  borderRadius: "var(--nui-radius-2)",
                   marginInline: "auto",
                   marginBottom: 8,
                 }}

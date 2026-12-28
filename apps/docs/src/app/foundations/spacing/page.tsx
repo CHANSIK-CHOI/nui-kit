@@ -87,7 +87,7 @@ export default function SpacingPage() {
                   height: `var(${token.name})`,
                   background: "var(--nui-color-brand-3)",
                   border: "1px solid var(--nui-color-brand-9)",
-                  borderRadius: "var(--nui-radius-3)",
+                  borderRadius: "var(--nui-radius-4)",
                   marginBottom: 8,
                 }}
               />
