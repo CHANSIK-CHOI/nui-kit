@@ -18,6 +18,10 @@ const nextConfig = {
   // Next 16 의 에이전트 규칙 파일(AGENTS.md) 자동 생성을 끈다 —
   // 저장소에 우리가 만들지 않은 파일이 생기지 않게 한다.
   agentRules: false,
+  // Next 의 보안 올림 권고를 끈다 — 에이전트 환경에서 권고가 뜨면 코드가 멀쩡해도
+  // `next dev` 와 `next build` 가 exit 1 로 끝난다(2026-12-22 실측, 16.4.3).
+  // 사람에게 뜨는 올림 물음과 DevTools 의 취약점 안내도 함께 꺼진다. 보안 알림은 Dependabot 이 맡는다.
+  experimental: { agentUpgrade: false },
 };
 
 // GFM 표·취소선을 파싱한다. MDX 기본은 CommonMark 라 `| a | b |` 가

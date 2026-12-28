@@ -8,6 +8,17 @@
   }
 }
 
+// 모션 감소에서 회전 대신 쓰는 투명도 맥박. transform 을 넣지 않는다.
+@keyframes #{kf("spin-fade")} {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.6;
+  }
+}
+
 @layer nui.components {
   // ⚠️ `:where()` 로 상세도를 0 으로 낮춘다 (2026-09-09).
   //
@@ -25,13 +36,13 @@
     height: 100%;
   }
 
-  // 로딩 스피너. a11y.md §6 "2초 초과 금지"의 유일한 예외 — 멈추는 수단은
-  // OS 의 모션 감소 설정과 로딩 종료다. reduce 에서는 정지한 호 + 문자열로 충분하다.
+  // 로딩 스피너. a11y.md §6 "2초 초과 금지"의 유일한 예외 — 멈추는 수단은 로딩 종료다.
+  // reduce 에서는 회전 대신 투명도 맥박(design.md MO16)으로 돈다 — 루프는 멈추지 않는다.
   #{cls("icon")}--spin {
     animation: #{kf("spin")} 1s linear infinite;
 
     @media (prefers-reduced-motion: reduce) {
-      animation: none;
+      animation: #{kf("spin-fade")} 1s linear infinite;
     }
   }
 }

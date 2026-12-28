@@ -44,6 +44,8 @@ import { CONTRACT_RUNS, JUDGE_SELFTEST, judge } from "./cli-contract.mjs";
 const PKG = join(dirname(fileURLToPath(import.meta.url)), "..");
 const CLI = join(PKG, "dist", "cli.js");
 const SELFTEST = process.argv.includes("--selftest");
+/** 끝나지 않는 명령을 실패로 끊는 시간. 없으면 명령이 멈추는 결함이 CI 잡 한도를 다 쓴다 */
+const RUN_TIMEOUT_MS = 10_000;
 
 let checks = 0;
 let failures = 0;
@@ -201,6 +203,7 @@ try {
     const r = spawnSync(process.execPath, [bin, ...args, "--no-apply"], {
       cwd,
       encoding: "utf8",
+      timeout: RUN_TIMEOUT_MS,
     });
     runs += 1;
     const label = `${how} · ${args.join(" ")}`;
@@ -237,6 +240,7 @@ try {
     const r = spawnSync(process.execPath, [bin, ...args], {
       cwd,
       encoding: "utf8",
+      timeout: RUN_TIMEOUT_MS,
     });
     runs += 1;
     const broke = judge(want, { ...r, outMade: existsSync(out) });
