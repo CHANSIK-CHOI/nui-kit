@@ -28,7 +28,8 @@ permissions:
 
 concurrency:
   # 같은 PR 의 새 커밋이 오면 이전 실행을 취소한다. dev · main push 는 커밋마다 남긴다
-  group: ci-${{ github.event.pull_request.number || github.ref }}
+  # push 는 커밋 해시로 묶는다. 브랜치 이름으로 묶으면 잇달아 병합할 때 기다리던 가운데 커밋의 실행이 취소된다
+  group: ci-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # 공식 actions 도 커밋 SHA 로 고정한다 — 메이저 태그는 옮겨질 수 있다. 주석의 버전은 사람용이다.
