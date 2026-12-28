@@ -14,6 +14,6 @@
 - 고른 색이 나오지 않는 layout 은 같은 명령을 `--out` 까지 그대로 다시 돌립니다
 - `"use client"` 로 시작하던 layout 의 빌드가 실패하면 지시어 앞에 들어간 두 줄(`@nui-kit/react/styles/index.css` 와 테마)을 지우고 명령을 다시 돌립니다
 
-별칭은 명령을 부른 폴더의 `tsconfig.json`(없으면 `jsconfig.json`)에 적힌 `paths` 와 `baseUrl`, 그 파일이 `extends` 한 설정, `package.json` 의 `imports` 에서 읽습니다. 번들러 설정에만 적은 별칭은 읽지 못합니다. 어느 파일인지 찾지 못한 CSS import 가 있으면 stderr 로 알리고, 종료 코드는 0 그대로입니다.
+별칭은 명령을 부른 폴더의 `tsconfig.json`(없으면 `jsconfig.json`)에 적힌 `paths` 와 `baseUrl`, 그 파일이 `extends` 한 설정, `package.json` 의 `imports` 에서 읽습니다. `imports` 나 패키지의 `exports` 가 `import` 와 `require` 를 다른 파일로 보내면 layout 의 import 가 쓰는 쪽을 봅니다. 번들러 설정에만 적은 별칭은 읽지 못합니다. 어느 파일인지 찾지 못한 CSS import 가 있으면 stderr 로 알리고, 종료 코드는 0 그대로입니다.
 
 명령, 옵션, 종료 코드, 만드는 파일은 그대로입니다.

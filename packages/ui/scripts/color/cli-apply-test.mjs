@@ -83,6 +83,19 @@ const UNKNOWN_ALIAS_WARNING =
   '⚠ app/layout.tsx 의 import "@/nui-theme.css" 가 어느 파일인지 찾지 못했다. nui-theme 이 만든 테마 파일이면 그 줄을 지운다. 남아 있으면 고른 색이 안 나올 수 있다.\n';
 const SWIPER = `import "swiper/swiper.css";`;
 
+const HASH_THEME = `import "#theme.css";`;
+/** 알림은 파일 이름이 아니라 layout 에 적힌 경로의 끝 이름으로 부른다 */
+const HASH_NOTICE = OLD_NOTICE.replace("nui-theme.css", "#theme.css");
+/** `#theme.css` 를 조건마다 다른 파일로 보내는 package.json. 조건은 적은 차례대로 본다 */
+const hashThemeImports = (conditions) => ({
+  "package.json": JSON.stringify({ imports: { "#theme.css": conditions } }),
+});
+/** 옛 테마와 내 CSS. 조건이 어느 쪽을 골랐는지 가린다 */
+const OLD_THEME_AND_MY_CSS = {
+  "nui-theme.css": OLD_THEME_CSS,
+  "other.css": MY_CSS,
+};
+
 const USE_CLIENT = `"use client";`;
 const BOM = "\uFEFF";
 /** 지시어처럼 시작하지만 주석 수천 개 뒤에서 식으로 이어진다 */
@@ -974,6 +987,171 @@ const SCENARIOS = [
     args: ACCENT,
     after: layoutOf(`${USE_CLIENT} ${INDEX} ${PRESET}`, THEME, HOOKS),
     stdout: ["import 를 넣었다", NOTICE],
+  },
+  // package.json 이 같은 경로를 조건마다 다른 파일로 보낸다. layout 의 import 가 쓰는 쪽을 본다
+  {
+    name: "FA 별칭의 import 쪽이 옛 테마면 require 쪽이 내 CSS 여도 새 테마 줄이 옛 줄 뒤에 온다",
+    layout: layoutOf(INDEX, HASH_THEME, HOOKS),
+    files: {
+      ...hashThemeImports({
+        require: "./other.css",
+        import: "./nui-theme.css",
+      }),
+      ...OLD_THEME_AND_MY_CSS,
+    },
+    out: "brand.css",
+    args: TO_BRAND,
+    after: layoutOf(INDEX, HASH_THEME, BRAND, HOOKS),
+    stdout: ["import 를 넣었다", HASH_NOTICE],
+  },
+  {
+    name: "FB 별칭의 import 쪽이 지금 만드는 테마면 프리셋 앞의 줄을 적힌 글자 그대로 뒤로 옮긴다",
+    layout: layoutOf(INDEX, HASH_THEME, PRESET, HOOKS),
+    files: {
+      ...hashThemeImports({
+        require: "./other.css",
+        import: "./nui-theme.css",
+      }),
+      ...OLD_THEME_AND_MY_CSS,
+    },
+    args: ACCENT,
+    after: layoutOf(INDEX, PRESET, HASH_THEME, HOOKS),
+    stdout: [`뒤로 옮겼다.\n  ${HASH_THEME}\n`, NOTICE],
+    noStdout: [THEME],
+  },
+  {
+    name: "FC 별칭의 require 쪽만 옛 테마면 옛 테마로 보지 않는다",
+    layout: layoutOf(INDEX, HASH_THEME, HOOKS),
+    files: {
+      ...hashThemeImports({
+        require: "./nui-theme.css",
+        import: "./other.css",
+      }),
+      ...OLD_THEME_AND_MY_CSS,
+    },
+    out: "brand.css",
+    args: TO_BRAND,
+    after: layoutOf(INDEX, BRAND, HASH_THEME, HOOKS),
+    stdout: ["import 를 넣었다"],
+    noStdout: ["지워도 된다"],
+  },
+  {
+    name: "FD 패키지의 exports 가 import 와 require 를 갈라도 import 쪽의 옛 테마를 알아본다",
+    layout: layoutOf(INDEX, `import "app/theme.css";`, HOOKS),
+    files: {
+      // 앱이 제 이름으로 부른다. 워크스페이스 패키지처럼 node_modules 밖의 파일로 풀린다
+      "package.json": `{"name":"app","exports":{"./theme.css":{"require":"./other.css","import":"./nui-theme.css"}}}`,
+      ...OLD_THEME_AND_MY_CSS,
+    },
+    out: "brand.css",
+    args: TO_BRAND,
+    after: layoutOf(INDEX, `import "app/theme.css";`, BRAND, HOOKS),
+    stdout: [
+      "import 를 넣었다",
+      OLD_NOTICE.replace("nui-theme.css", "theme.css"),
+    ],
+  },
+  {
+    name: "FE 서버 layout 의 별칭은 browser 와 default 가 아니라 react-server 쪽 파일로 본다",
+    layout: layoutOf(INDEX, HASH_THEME, HOOKS),
+    files: {
+      ...hashThemeImports({
+        browser: "./other.css",
+        "react-server": "./nui-theme.css",
+        default: "./other.css",
+      }),
+      ...OLD_THEME_AND_MY_CSS,
+    },
+    out: "brand.css",
+    args: TO_BRAND,
+    after: layoutOf(INDEX, HASH_THEME, BRAND, HOOKS),
+    stdout: ["import 를 넣었다", HASH_NOTICE],
+  },
+  {
+    name: "FF use client layout 의 별칭은 react-server 와 default 가 아니라 browser 쪽 파일로 본다",
+    layout: layoutOf(USE_CLIENT, INDEX, HASH_THEME, HOOKS),
+    files: {
+      ...hashThemeImports({
+        "react-server": "./other.css",
+        browser: "./nui-theme.css",
+        default: "./other.css",
+      }),
+      ...OLD_THEME_AND_MY_CSS,
+    },
+    out: "brand.css",
+    args: TO_BRAND,
+    after: layoutOf(USE_CLIENT, INDEX, HASH_THEME, BRAND, HOOKS),
+    stdout: ["import 를 넣었다", HASH_NOTICE],
+  },
+  {
+    name: "FG 주석과 다른 지시어 뒤에 작은따옴표로 적은 use client 도 browser 쪽 파일로 본다",
+    layout: layoutOf(
+      "/* 설명 */",
+      `"use strict";`,
+      `'use client'`,
+      INDEX,
+      HASH_THEME,
+      HOOKS,
+    ),
+    files: {
+      ...hashThemeImports({
+        browser: "./nui-theme.css",
+        default: "./other.css",
+      }),
+      ...OLD_THEME_AND_MY_CSS,
+    },
+    out: "brand.css",
+    args: TO_BRAND,
+    after: layoutOf(
+      "/* 설명 */",
+      `"use strict";`,
+      `'use client'`,
+      INDEX,
+      HASH_THEME,
+      BRAND,
+      HOOKS,
+    ),
+    stdout: ["import 를 넣었다", HASH_NOTICE],
+  },
+  {
+    name: "FH use client 가 주석 안에만 있으면 서버 layout 으로 본다",
+    layout: layoutOf(`// ${USE_CLIENT}`, INDEX, HASH_THEME, HOOKS),
+    files: {
+      ...hashThemeImports({
+        browser: "./other.css",
+        default: "./nui-theme.css",
+      }),
+      ...OLD_THEME_AND_MY_CSS,
+    },
+    out: "brand.css",
+    args: TO_BRAND,
+    after: layoutOf(`// ${USE_CLIENT}`, INDEX, HASH_THEME, BRAND, HOOKS),
+    stdout: ["import 를 넣었다", HASH_NOTICE],
+  },
+  {
+    name: "FI module 과 default 를 가르는 별칭은 module 쪽 파일로 본다",
+    layout: layoutOf(INDEX, HASH_THEME, HOOKS),
+    files: {
+      ...hashThemeImports({
+        module: "./nui-theme.css",
+        default: "./other.css",
+      }),
+      ...OLD_THEME_AND_MY_CSS,
+    },
+    out: "brand.css",
+    args: TO_BRAND,
+    after: layoutOf(INDEX, HASH_THEME, BRAND, HOOKS),
+    stdout: ["import 를 넣었다", HASH_NOTICE],
+  },
+  {
+    // Node 18.18.0 과 20.6.0 의 import.meta.resolve 는 없는 파일에서 던진다. 그 버전에서 돌리면 이 시험은
+    // 실패한다. 18.19.0 과 20.9.0 부터는 던지지 않는다. CI 는 20.11 이상이다
+    name: "FJ imports 로 적은 테마 파일이 아직 없어도 그 줄을 알아보고 경고하지 않는다",
+    layout: layoutOf(INDEX, HASH_THEME, HOOKS),
+    files: hashThemeImports("./nui-theme.css"),
+    args: ACCENT,
+    after: layoutOf(INDEX, HASH_THEME, HOOKS),
+    stdout: ["이미 있다"],
   },
 ];
 

@@ -46,6 +46,7 @@ import {
   anchorImportLines,
   cssImportPaths,
   hasKitImport,
+  hasUseClient,
   placeThemeImport,
   presetFiles,
   themeImport,
@@ -247,6 +248,7 @@ function roleOfCss(path) {
     layout,
     rootDir: process.cwd(),
     out,
+    isClientLayout: hasUseClient(layoutSrc),
   });
   if (location.kind === "unknown") return "unknown";
   if (location.kind === "package") return "other";

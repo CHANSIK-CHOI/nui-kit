@@ -75,17 +75,26 @@ function directiveEnd(src, at) {
     : undefined;
 }
 
-/** 파일 머리에 이어진 지시어들 가운데 마지막 것. 지시어로 시작하지 않으면 undefined */
-function lastDirective(src) {
-  let last;
+/** 파일 머리에 이어진 지시어들의 자리, 나온 차례대로. 지시어로 시작하지 않으면 빈 배열 */
+function directives(src) {
+  const found = [];
   let end = 0;
   while (end !== undefined) {
     const start = end + matchAt(LEADING_TRIVIA, src, end)[0].length;
     end = directiveEnd(src, start);
-    if (end !== undefined) last = { end };
+    if (end !== undefined) found.push({ start, end });
   }
-  return last;
+  return found;
 }
+
+/** 파일 머리에 이어진 지시어들 가운데 마지막 것. 지시어로 시작하지 않으면 undefined */
+const lastDirective = (src) => directives(src).at(-1);
+
+/** layout 이 `"use client"` 지시어를 가졌는가. 주석이나 다른 지시어 뒤에 있어도 된다 */
+export const hasUseClient = (src) =>
+  directives(src).some(({ start, end }) =>
+    /^(["'])use client\1/.test(src.slice(start, end)),
+  );
 
 /**
  * @typedef {object} ImportStatement
