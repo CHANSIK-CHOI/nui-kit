@@ -647,8 +647,9 @@ import { DateRangePicker, type DateRange } from "@nui-kit/react";
 - 문서와 킷 코드가 아직 다른 곳은 `DESIGN.md` 의 Known Gaps 에 적혀 있습니다. CSS 변수는 설치된 킷의 CSS 에 있는
   이름만 쓰세요. 없는 이름을 쓰면 그 선언이 적용되지 않습니다.
 - 머리 YAML 의 키 이름과 본문의 절 제목은 공개 API 가 아닙니다. 버전마다 바뀔 수 있습니다.
-- `@google/design.md` 의 `export` 로 토큰을 뽑으면 `borders`, `sizes`, `elevation`, `focus`, `motion` 이 빠집니다.
-  그 형식에 없는 키이기 때문입니다. 이 값들은 `DESIGN.md` 머리에서 직접 읽으세요.
+- `@google/design.md` 의 `export` 로 토큰을 뽑으면(0.5.0 에서 확인) `borders`, `sizes`, `elevation`, `focus`,
+  `motion` 이 빠집니다. 앞의 넷은 그 형식에 없는 키이고, `motion` 은 형식이 정한 꼴과 다르게 적었기 때문입니다.
+  이 값들은 `DESIGN.md` 머리에서 직접 읽으세요.
 - 프로젝트에서 만든 새 패턴을 이 문서에 올리는 절차와 픽토그램 크기 토큰은 아직 없습니다.
 
 ## 버전 정책
