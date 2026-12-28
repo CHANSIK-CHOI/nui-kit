@@ -76,4 +76,4 @@
 | 파일 | 실은 것 | 이 파일과 다른 곳 |
 | --- | --- | --- |
 | 킷 저장소 `packages/ui/presets.json` | 185 색 이름과 입력 hex | 단계 값이 없음(입력 hex 는 같음) |
-| 킷 저장소 `packages/ui/styles/themes/preset-1.css` ~ `preset-185.css` | 185 색 테마 | 2026-09-02 옛 엔진 값, `brand-hover` 없음 |
+| 킷 저장소 `packages/ui/styles/themes/preset-1.css` ~ `preset-185.css`(빌드하면 생긴다) | 185 색 테마 | 2026-09-02 옛 엔진 값, `brand-hover` 없음 |
