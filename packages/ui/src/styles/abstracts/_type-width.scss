@@ -1,0 +1,160 @@
+@use "sass:map";
+@use "sass:meta";
+@use "breakpoints" as *;
+
+// 폭마다 바뀌는 글자 스타일. 아직 어느 엔트리도 부르지 않아 배포 CSS 에는 나오지 않는다.
+// 클래스, 폭 꼬리, container 의 이름은 모두 부르는 쪽이 넘긴다. 공개 이름이 아직 정해지지 않아서다.
+//
+// 폭은 창이 아니라 페이지 바깥 상자(container)의 폭이다. 모바일 값에서 출발해 768, 1328 부터 덮는다.
+// container 이름을 꼭 받는다. 이름이 없으면 카드처럼 안쪽에 있는 다른 container 의 폭을 재어,
+// 넓은 화면의 카드 안 제목이 모바일 크기가 된다.
+// container 는 안쪽 폭(테두리와 padding 을 뺀 폭)을 잰다. 바깥 상자 자신에게 좌우 여백이나 테두리를
+// 주면 그만큼 경계가 밀린다. 여백은 그 안의 상자에 준다.
+
+// 폭 표지(믹스인 안에서만 쓰는 키) → $breakpoints 키. "mobile" 키의 값이 768px 이고 「이 폭부터」라는 뜻이다.
+$type-widths: (
+  "md": "mobile",
+  "lg": "desktop",
+);
+
+// 화면 제목 셋. 키는 디자인 문서의 글자 스타일 이름이고 클래스 이름이 아니다.
+// 768 부터는 한 값이다. 본문, 보조 글, 캡션은 폭과 상관없이 한 값이라 여기 없다.
+$type-titles: (
+  "pageTitle": (
+    "base": (
+      "size": 1.375rem,
+      "weight": 600,
+      "line": 1.4,
+      "spacing": -0.03em,
+    ),
+    "md": (
+      "size": 2rem,
+      "weight": 600,
+      "line": 1.4,
+      "spacing": -0.035em,
+    ),
+  ),
+  "sectionTitle": (
+    "base": (
+      "size": 1.125rem,
+      "weight": 600,
+      "line": 1.5,
+      "spacing": -0.025em,
+    ),
+    "md": (
+      "size": 1.5rem,
+      "weight": 600,
+      "line": 1.4,
+      "spacing": -0.03em,
+    ),
+  ),
+  "subsectionTitle": (
+    "base": (
+      "size": 1rem,
+      "weight": 600,
+      "line": 1.5,
+      "spacing": -0.025em,
+    ),
+    "md": (
+      "size": 1.25rem,
+      "weight": 600,
+      "line": 1.5,
+      "spacing": -0.025em,
+    ),
+  ),
+);
+
+// 크기, 굵기, 행간, 자간은 늘 한 묶음으로 바뀐다. 크기만 바꾸면 행간과 자간이 옛 크기 값으로 남는다.
+@mixin type-bundle($bundle) {
+  @each $key in ("size", "weight", "line", "spacing") {
+    // 값이 null 이면 Sass 가 그 선언만 조용히 뺀다. 그래서 키가 아니라 값을 본다
+    @if map.get($bundle, $key) == null {
+      @error "글자 묶음에 #{$key} 가 없다: #{meta.inspect($bundle)}";
+    }
+  }
+
+  font-size: map.get($bundle, "size");
+  font-weight: map.get($bundle, "weight");
+  line-height: map.get($bundle, "line");
+  letter-spacing: map.get($bundle, "spacing");
+}
+
+@mixin type-from($width, $container) {
+  $key: map.get($type-widths, $width);
+
+  @if $key == null {
+    @error "모르는 폭 표지: #{$width}";
+  }
+
+  @if not $container or "#{$container}" == "" {
+    @error "container 이름이 없다. 이름 없이 재면 안쪽 상자의 폭을 잰다";
+  }
+
+  @container #{$container} (min-width: #{map.get($breakpoints, $key)}) {
+    @content;
+  }
+}
+
+// 이름 하나가 폭마다 다른 묶음을 가리킨다.
+//   $styles     이름 → ("base": 묶음, "md": 묶음, "lg": 묶음). base 는 꼭 있고, 빠진 폭은 앞 폭 값을 잇는다
+//   $selectors  이름 → 셀렉터. $styles 의 이름을 빠짐없이 적는다
+@mixin type-styles($styles, $selectors, $container) {
+  @each $name, $widths in $styles {
+    @if not map.has-key($selectors, $name) {
+      @error "#{$name} 의 셀렉터가 없다";
+    }
+
+    @if not map.has-key($widths, "base") {
+      @error "#{$name} 에 base 묶음이 없다";
+    }
+
+    @each $width in map.keys($widths) {
+      @if $width != "base" and not map.has-key($type-widths, $width) {
+        @error "#{$name} 에 모르는 폭 표지: #{$width}";
+      }
+    }
+
+    #{map.get($selectors, $name)} {
+      @include type-bundle(map.get($widths, "base"));
+    }
+  }
+
+  @each $width in map.keys($type-widths) {
+    @each $name, $widths in $styles {
+      @if map.has-key($widths, $width) {
+        @include type-from($width, $container) {
+          #{map.get($selectors, $name)} {
+            @include type-bundle(map.get($widths, $width));
+          }
+        }
+      }
+    }
+  }
+}
+
+// 화면이 묶음을 직접 고를 때 쓰는 클래스. 묶음 하나가 모든 폭, 768 부터, 1328 부터의 셋이 된다.
+// 상세도가 같아 뒤에 나온 규칙이 앞선다. type-styles 보다 뒤에 부른다.
+//   $steps     이름 → 묶음
+//   $selector  이름 앞에 붙는 글자
+//   $suffixes  폭 표지 → 이름 뒤에 붙는 꼬리
+@mixin type-steps($steps, $selector, $suffixes, $container) {
+  @each $name, $bundle in $steps {
+    #{$selector}#{$name} {
+      @include type-bundle($bundle);
+    }
+  }
+
+  @each $width in map.keys($type-widths) {
+    @if not map.has-key($suffixes, $width) {
+      @error "#{$width} 의 꼬리가 없다";
+    }
+
+    @include type-from($width, $container) {
+      @each $name, $bundle in $steps {
+        #{$selector}#{$name}#{map.get($suffixes, $width)} {
+          @include type-bundle($bundle);
+        }
+      }
+    }
+  }
+}
