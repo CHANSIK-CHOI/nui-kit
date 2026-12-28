@@ -57,6 +57,18 @@ const NOTICE =
   "  preset-42.css import 줄은 이제 지워도 된다. 뒤에 오는 nui-theme.css 의 색이 쓰인다.";
 const PLACE_HINT = "패키지 프리셋을 import 하고 있으면";
 
+const GEIST = `import {\n  Geist,\n} from "next/font/google";`;
+const GEIST_COMMENTED = `import {\n  Geist, // it's "main"\n} from "next/font/google";`;
+const UNCLOSED_IMPORT = `import {\n${"  Geist, // it's\n".repeat(5000)}`;
+
+const BRAND = `import "../brand.css";`;
+const TO_BRAND = [...ACCENT, "--out", "brand.css"];
+/** 0.2.0 이 만든 테마 파일의 머리 주석 꼴 */
+const OLD_THEME_CSS =
+  "/* @nui-kit/react@0.2.0 — 브랜드 색 #b1002a. 자동 생성. 손으로 고치지 말 것 */\n:root{}\n";
+const OLD_NOTICE =
+  "  nui-theme.css import 줄은 이제 지워도 된다. 뒤에 오는 brand.css 의 색이 쓰인다.";
+
 /** 고친 뒤의 layout 이 기대와 다른 점들. 빈 배열이면 통과 */
 function layoutViolations(after, expected) {
   const broken = [];
@@ -132,7 +144,9 @@ if (SELFTEST) {
 
 // ── 시나리오 ─────────────────────────────────────────────────────────────────
 // layout 처음 내용(없으면 파일을 안 만든다) · after 기대 내용 · stdout, stderr 는 꼭 있어야 할 글 ·
-// noStdout 은 없어야 할 글 · mode 는 layout 권한 · isRepeated 면 한 번 더 부른다
+// noStdout 은 없어야 할 글 · mode 는 layout 권한 · isRepeated 면 한 번 더 부른다 ·
+// files 는 layout 말고 미리 둘 파일(경로 → 내용) · out 은 만들 테마 파일 이름(기본 nui-theme.css) ·
+// firstArgs 는 args 로 부르기 앞서 한 번 부를 인자
 const SCENARIOS = [
   {
     name: "A 프리셋을 import 한 layout 이면 테마 줄이 프리셋 뒤, 내 CSS 앞에 온다",
@@ -237,11 +251,11 @@ const SCENARIOS = [
     stdout: ["뒤로 옮겼다"],
   },
   {
-    name: "M 한 줄에 import 가 여럿이면 그 줄은 두고 새 줄을 넣는다",
+    name: "M 프리셋 앞의 테마가 다른 import 와 한 줄이면 테마 문장만 떼어 뒤로 옮긴다",
     layout: layoutOf(INDEX, `${THEME} import "./my.css";`, PRESET, HOOKS),
     args: ACCENT,
-    after: layoutOf(INDEX, `${THEME} import "./my.css";`, PRESET, THEME, HOOKS),
-    stdout: ["import 를 넣었다"],
+    after: layoutOf(INDEX, `import "./my.css";`, PRESET, THEME, HOOKS),
+    stdout: ["뒤로 옮겼다"],
   },
   {
     name: "N 킷 import 가 없으면 index 줄과 테마 줄을 마지막 import 뒤에 넣는다",
@@ -361,33 +375,292 @@ const SCENARIOS = [
     ),
     stdout: ["import 를 넣었다"],
   },
+  // 테마가 다른 import 와 한 줄
+  {
+    name: "AA 0.2.0 이 한 줄이던 프리셋과 내 CSS 앞에 넣은 테마는 그 사이로 옮기고 두 번째는 바꾸지 않는다",
+    layout: layoutOf(INDEX, `${THEME} ${PRESET} ${HOOKS}`),
+    args: ACCENT,
+    isRepeated: true,
+    after: layoutOf(INDEX, PRESET, THEME, HOOKS),
+    stdout: ["이미 있다", NOTICE],
+  },
+  {
+    name: "AB 킷 import 들과 테마와 내 CSS 가 모두 한 줄이면 테마만 마지막 킷 import 뒤로 옮긴다",
+    layout: layoutOf(`${INDEX} ${THEME} ${PRESET} ${HOOKS}`),
+    args: ACCENT,
+    after: layoutOf(`${INDEX} ${PRESET}`, THEME, HOOKS),
+    stdout: ["뒤로 옮겼다", NOTICE],
+  },
+  {
+    name: "AC 줄 끝에 있던 테마를 떼면 그 줄 끝에 공백이 남지 않는다",
+    layout: layoutOf(`${INDEX} ${THEME}`, PRESET, HOOKS),
+    args: ACCENT,
+    after: layoutOf(INDEX, PRESET, THEME, HOOKS),
+    stdout: ["뒤로 옮겼다", NOTICE],
+  },
+  {
+    name: "AD 프리셋과 한 줄인 테마 말고 뒤에도 테마 줄이 있으면 앞의 문장만 뗀다",
+    layout: layoutOf(INDEX, `${THEME} ${PRESET}`, THEME_COMMENTED, HOOKS),
+    args: ACCENT,
+    after: layoutOf(INDEX, PRESET, THEME_COMMENTED, HOOKS),
+    stdout: ["뒤로 옮겼다", NOTICE],
+  },
+  {
+    name: "AE 킷 import 다음 줄에서 테마가 내 CSS 와 한 줄이면 그대로 둔다",
+    layout: layoutOf(INDEX, `${THEME} ${HOOKS}`),
+    args: ACCENT,
+    after: layoutOf(INDEX, `${THEME} ${HOOKS}`),
+    stdout: ["이미 있다"],
+  },
+  {
+    name: "AF 프리셋 앞 한 줄에 테마가 둘이면 둘 다 떼고 하나만 뒤에 둔다",
+    layout: layoutOf(INDEX, `${THEME} ${THEME}`, PRESET, HOOKS),
+    args: ACCENT,
+    after: layoutOf(INDEX, PRESET, THEME, HOOKS),
+    stdout: ["뒤로 옮겼다", NOTICE],
+  },
+  {
+    name: "AG 떼는 테마 곁의 주석은 그 줄에 남긴다",
+    layout: layoutOf(INDEX, `/* 색 */ ${THEME} /* 프리셋 */ ${PRESET}`, HOOKS),
+    args: ACCENT,
+    after: layoutOf(INDEX, `/* 색 */ /* 프리셋 */ ${PRESET}`, THEME, HOOKS),
+    stdout: ["뒤로 옮겼다", NOTICE],
+  },
+  {
+    name: "AH --no-apply 는 프리셋과 한 줄인 테마를 프리셋 앞에 다시 보이지 않는다",
+    layout: layoutOf(INDEX, `${THEME} ${PRESET} ${HOOKS}`),
+    args: NO_APPLY,
+    after: layoutOf(INDEX, `${THEME} ${PRESET} ${HOOKS}`),
+    stdout: [`  ${INDEX}\n  ${PRESET}\n  ${THEME}\n`],
+  },
+  // 킷 import 가 없고 마지막 import 가 한 줄이 아니다
+  {
+    name: "BA 마지막 import 가 여러 줄이면 그 문장이 끝난 뒤에 넣는다",
+    layout: layoutOf(GEIST),
+    args: ACCENT,
+    after: layoutOf(GEIST, INDEX, THEME),
+    stdout: ["import 를 넣었다"],
+  },
+  {
+    name: "BB CRLF layout 의 여러 줄 import 뒤에도 CRLF 로 넣는다",
+    layout: crlf(layoutOf(GEIST)),
+    args: ACCENT,
+    after: crlf(layoutOf(GEIST, INDEX, THEME)),
+    stdout: ["import 를 넣었다"],
+  },
+  {
+    name: "BC 여러 줄 import 의 중괄호 안 주석에 따옴표가 있어도 문장 끝을 찾는다",
+    layout: layoutOf(GEIST_COMMENTED),
+    args: ACCENT,
+    after: layoutOf(GEIST_COMMENTED, INDEX, THEME),
+    stdout: ["import 를 넣었다"],
+  },
+  {
+    name: "BD 마지막 import 뒤에 줄바꿈 없이 파일이 끝나도 새 줄을 따로 세운다",
+    layout: `import "./my.css";`,
+    args: ACCENT,
+    after: `import "./my.css";\n${INDEX}\n${THEME}\n`,
+    stdout: ["import 를 넣었다"],
+  },
+  {
+    name: "BE 줄 머리의 동적 import 는 import 문으로 보지 않는다",
+    layout: layoutOf(`import "./my.css";`, "", `import("./late");`),
+    args: ACCENT,
+    after: layoutOf(
+      `import "./my.css";`,
+      INDEX,
+      THEME,
+      "",
+      `import("./late");`,
+    ),
+    stdout: ["import 를 넣었다"],
+  },
+  {
+    name: "BF 세미콜론 없이 속성이 여러 줄인 마지막 import 도 속성 뒤에 넣는다",
+    layout: layoutOf(
+      `import data from "./a.json" with {`,
+      `  type: "json",`,
+      "}",
+    ),
+    args: ACCENT,
+    after: layoutOf(
+      `import data from "./a.json" with {`,
+      `  type: "json",`,
+      "}",
+      INDEX,
+      THEME,
+    ),
+    stdout: ["import 를 넣었다"],
+  },
+  {
+    name: "BG 마지막 import 뒤에서 여러 줄 주석이 시작하면 새 줄을 주석 앞에 넣는다",
+    layout: layoutOf(`import "./my.css"; /* 설명`, "이어짐 */"),
+    args: ACCENT,
+    after: layoutOf(`import "./my.css";`, INDEX, THEME, "/* 설명", "이어짐 */"),
+    stdout: ["import 를 넣었다"],
+  },
+  {
+    name: "BH 닫히지 않은 import 중괄호 뒤에 수천 줄이 있어도 끝난다",
+    layout: layoutOf(`import "./my.css";`, UNCLOSED_IMPORT),
+    args: ACCENT,
+    after: layoutOf(`import "./my.css";`, INDEX, THEME, UNCLOSED_IMPORT),
+    stdout: ["import 를 넣었다"],
+  },
+  // 이름을 바꿔 다시 부른다 — layout 이 앞서 만든 테마도 부른다
+  {
+    name: "CA 옛 테마를 부르는 layout 이면 새 테마 줄이 옛 줄 뒤에 온다",
+    layout: layoutOf(INDEX, THEME, HOOKS),
+    files: { "nui-theme.css": OLD_THEME_CSS },
+    out: "brand.css",
+    args: TO_BRAND,
+    after: layoutOf(INDEX, THEME, BRAND, HOOKS),
+    stdout: ["import 를 넣었다", OLD_NOTICE],
+  },
+  {
+    name: "CB 옛 테마 뒤에 넣은 다음 두 번째는 layout 을 바꾸지 않는다",
+    layout: layoutOf(INDEX, THEME, HOOKS),
+    files: { "nui-theme.css": OLD_THEME_CSS },
+    out: "brand.css",
+    args: TO_BRAND,
+    isRepeated: true,
+    after: layoutOf(INDEX, THEME, BRAND, HOOKS),
+    stdout: ["이미 있다", OLD_NOTICE],
+  },
+  {
+    name: "CC 0.2.0 이 옛 테마 앞에 넣은 새 테마 줄은 뒤로 옮긴다",
+    layout: layoutOf(INDEX, BRAND, THEME, HOOKS),
+    files: { "nui-theme.css": OLD_THEME_CSS },
+    out: "brand.css",
+    args: TO_BRAND,
+    after: layoutOf(INDEX, THEME, BRAND, HOOKS),
+    stdout: [
+      "마지막 @nui-kit/react/styles/ import 와 nui-theme.css import 뒤로 옮겼다",
+      OLD_NOTICE,
+    ],
+  },
+  {
+    name: "CD 옛 테마가 내 CSS 와 한 줄이면 그 사이에 넣는다",
+    layout: layoutOf(INDEX, `${THEME} ${HOOKS}`),
+    files: { "nui-theme.css": OLD_THEME_CSS },
+    out: "brand.css",
+    args: TO_BRAND,
+    after: layoutOf(INDEX, THEME, BRAND, HOOKS),
+    stdout: ["import 를 넣었다", OLD_NOTICE],
+  },
+  {
+    name: "CE 지금 명령이 만든 테마도 이름을 바꿔 부르면 옛 테마로 본다",
+    layout: layoutOf(INDEX, HOOKS),
+    firstArgs: ACCENT,
+    out: "brand.css",
+    args: TO_BRAND,
+    after: layoutOf(INDEX, THEME, BRAND, HOOKS),
+    stdout: ["import 를 넣었다", OLD_NOTICE],
+  },
+  {
+    name: "CF 버전 없는 머리 주석의 테마도 옛 테마로 본다",
+    layout: layoutOf(INDEX, THEME, HOOKS),
+    files: { "nui-theme.css": OLD_THEME_CSS.replace("@0.2.0", "") },
+    out: "brand.css",
+    args: TO_BRAND,
+    after: layoutOf(INDEX, THEME, BRAND, HOOKS),
+    stdout: ["import 를 넣었다", OLD_NOTICE],
+  },
+  {
+    name: "CG 머리 주석이 없는 내 CSS 는 옛 테마로 보지 않는다",
+    layout: layoutOf(INDEX, THEME, HOOKS),
+    files: { "nui-theme.css": ":root{}\n" },
+    out: "brand.css",
+    args: TO_BRAND,
+    after: layoutOf(INDEX, BRAND, THEME, HOOKS),
+    stdout: ["import 를 넣었다"],
+    noStdout: ["지워도 된다"],
+  },
+  {
+    name: "CH 테마 머리 주석이 파일 맨 앞이 아니면 옛 테마로 보지 않는다",
+    layout: layoutOf(INDEX, THEME, HOOKS),
+    files: { "nui-theme.css": `/* 내 색 */\n${OLD_THEME_CSS}` },
+    out: "brand.css",
+    args: TO_BRAND,
+    after: layoutOf(INDEX, BRAND, THEME, HOOKS),
+    stdout: ["import 를 넣었다"],
+    noStdout: ["지워도 된다"],
+  },
+  {
+    name: "CI layout 이 부르는 CSS 파일이 없으면 옛 테마가 아닌 것으로 보고 넘어간다",
+    layout: layoutOf(INDEX, THEME, HOOKS),
+    out: "brand.css",
+    args: TO_BRAND,
+    after: layoutOf(INDEX, BRAND, THEME, HOOKS),
+    stdout: ["import 를 넣었다"],
+    noStdout: ["지워도 된다"],
+  },
+  {
+    name: "CJ 킷 import 없이 옛 테마만 있으면 새 테마 줄만 그 뒤에 넣는다",
+    layout: layoutOf(`import "./globals.css";`, THEME, HOOKS),
+    files: { "nui-theme.css": OLD_THEME_CSS },
+    out: "brand.css",
+    args: TO_BRAND,
+    after: layoutOf(`import "./globals.css";`, THEME, BRAND, HOOKS),
+    stdout: ["import 를 넣었다", OLD_NOTICE],
+  },
+  {
+    name: "CK 킷 import 가 없는 layout 에서 옮기면 킷 import 를 말하지 않는다",
+    layout: layoutOf(BRAND, THEME, HOOKS),
+    files: { "nui-theme.css": OLD_THEME_CSS },
+    out: "brand.css",
+    args: TO_BRAND,
+    after: layoutOf(THEME, BRAND, HOOKS),
+    stdout: ["테마 import 를 nui-theme.css import 뒤로 옮겼다", OLD_NOTICE],
+    noStdout: ["@nui-kit/react/styles/"],
+  },
+  {
+    name: "CL --no-apply 는 킷 줄과 옛 테마 줄 뒤에 새 테마 줄을 보인다",
+    layout: layoutOf(INDEX, THEME, HOOKS),
+    files: { "nui-theme.css": OLD_THEME_CSS },
+    out: "brand.css",
+    args: [...TO_BRAND, "--no-apply"],
+    after: layoutOf(INDEX, THEME, HOOKS),
+    stdout: [
+      `  ${INDEX}\n  ${THEME}\n  ${BRAND}\n`,
+      "  brand.css import 줄을 넣은 다음에는 nui-theme.css import 줄을 지워도 된다. 뒤에 오는 brand.css 의 색이 쓰인다.",
+    ],
+    noStdout: ["이제 지워도 된다"],
+  },
 ];
+
+/** 끝나지 않는 명령을 실패로 끊는 시간. 보통은 1초 안에 끝난다 */
+const RUN_TIMEOUT_MS = 30_000;
 
 /** 임시 폴더에 layout 을 두고 명령을 부른 결과. 권한은 읽기 전에 되돌린다 */
 function runScenario(bin, scenario) {
   const cwd = mkdtempSync(join(tmpdir(), "nui-cli-apply-"));
   const layout = join(cwd, "app", "layout.tsx");
-  const call = () => {
+  const call = (args) => {
     runs++;
-    return spawnSync(process.execPath, [bin, ...scenario.args], {
+    return spawnSync(process.execPath, [bin, ...args], {
       cwd,
       encoding: "utf8",
+      timeout: RUN_TIMEOUT_MS,
     });
   };
   try {
+    for (const [path, content] of Object.entries(scenario.files ?? {})) {
+      writeFileSync(join(cwd, path), content, "utf8");
+    }
     if (scenario.layout !== undefined) {
       mkdirSync(dirname(layout));
       writeFileSync(layout, scenario.layout, "utf8");
       if (scenario.mode !== undefined) chmodSync(layout, scenario.mode);
     }
-    if (scenario.isRepeated) call();
-    const { status, stdout, stderr } = call();
+    if (scenario.firstArgs) call(scenario.firstArgs);
+    if (scenario.isRepeated) call(scenario.args);
+    const { status, stdout, stderr } = call(scenario.args);
     if (scenario.mode !== undefined) chmodSync(layout, 0o644);
     return {
       status,
       stdout,
       stderr,
-      outMade: existsSync(join(cwd, "nui-theme.css")),
+      outMade: existsSync(join(cwd, scenario.out ?? "nui-theme.css")),
       after: existsSync(layout) ? readFileSync(layout, "utf8") : undefined,
     };
   } finally {

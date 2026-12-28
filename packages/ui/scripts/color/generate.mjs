@@ -195,6 +195,19 @@ function declarations(theme, indent) {
 }
 
 /**
+ * CSS 글이 `toCss` 가 만든 테마인가 — 파일 맨 앞 주석만 본다.
+ * 아래 `toCss` 의 머리 주석 두 꼴(한 줄, 여러 줄)과 버전이 있고 없는 꼴을 알아본다. 머리 주석을 바꾸면
+ * 여기도 같이 고친다. 이미 나간 판이 만든 파일은 소비자 저장소에 남아 있어 옛 꼴도 계속 알아봐야 한다.
+ */
+export function isThemeCss(css) {
+  const head = /^\uFEFF?\s*\/\*(?:(?!\*\/)[\s\S])*\*\//.exec(css)?.[0] ?? "";
+  return (
+    /^\uFEFF?\s*\/\*[\s*]*@nui-kit\/react(?:@\S+)? — /.test(head) &&
+    head.includes("자동 생성")
+  );
+}
+
+/**
  * 소비자가 `import` 하는 CSS 한 장(`Q-3`).
  * 레이어에 넣지 않는다 — 레이어 밖이 항상 이기므로 우리 기본값을 덮어쓴다.
  *
