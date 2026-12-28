@@ -15,6 +15,7 @@ $prefix: "nui" !default;
 
 // 공개 CSS 변수:  #{v("color-primary")}     -> --nui-color-primary
 // 프로젝트가 읽어 쓰는 이름이다. 덮어쓰는 창구는 아니다. 프로젝트가 바꾸는 것은 브랜드 색 하나다 (`DESIGN.md` Overview).
+// 예외는 `DESIGN.md` 가 적은 전체 스위치 둘이다. 자간(`letter-spacing-*`, Typography 3번)과 딤 뒤 흐림(`overlay-blur`, Elevation 5번).
 @function v($name) {
   @return --#{$prefix}-#{$name};
 }
