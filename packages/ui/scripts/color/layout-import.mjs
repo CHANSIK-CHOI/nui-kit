@@ -7,6 +7,9 @@
  * 내 CSS 가 기준 import 와 한 줄에 있으면 그 사이에서 줄을 나눈다.
  * 프리셋도 테마 파일도 레이어 밖 `:root{}` 이고 상세도가 같아, 뒤에 오는 쪽이 이긴다. 같은 CSS 를 두 번
  * import 하면 처음 자리만 쓰이므로, 기준 import 앞에 있는 테마 import 는 남기지 않는다.
+ * 별칭(`@/nui-theme.css`)과 상대 경로도 같은 파일이면 같은 CSS 다. 어느 경로가 어느 파일인지는
+ * `css-import-path.mjs` 가 풀고, 여기서는 cli.mjs 가 넘긴 경로들을 글자로만 견준다.
+ * import 가 하나도 없으면 파일 머리의 지시어(`"use client"`) 뒤에 둔다. 지시어는 다른 문장보다 앞이어야 한다.
  */
 
 export const INDEX_IMPORT = `import "@nui-kit/react/styles/index.css";`;
@@ -42,10 +45,46 @@ const ONLY_COMMENT_LEFT = new RegExp(
   String.raw`${GAP}(?://[^\n]*)?\r?(?:\n|$)`,
   "y",
 );
+/** 문자열 하나, 같은 줄에 있으면 `;` 까지 */
+const STRING_STATEMENT = new RegExp(
+  String.raw`(?:"(?:\\[\s\S]|[^"\\\n])*"|'(?:\\[\s\S]|[^'\\\n])*')(?<semicolon>${GAP};)?`,
+  "y",
+);
+/** 줄이 바뀌어도 앞 문자열을 식으로 이어 가는 글. 주석의 `/` 는 아니다 */
+const EXPRESSION_CONTINUES =
+  /[.,([`?+\-*%=<>&|^]|\/(?![/*])|!=|in(?:stanceof)?\b/y;
 
 function matchAt(stickyPattern, src, at) {
   stickyPattern.lastIndex = at;
   return stickyPattern.exec(src);
+}
+
+/** `at` 에서 시작하는 지시어가 끝난 자리. `;` 가 있으면 그 뒤. 지시어가 아니면 undefined */
+function directiveEnd(src, at) {
+  const found = matchAt(STRING_STATEMENT, src, at);
+  if (!found) return undefined;
+  const end = at + found[0].length;
+  if (found.groups.semicolon) return end;
+  // 세미콜론이 없으면 줄이 바뀌고 다음 글이 식을 이어 가지 않아야 문장이 끝난다
+  const next = end + matchAt(LEADING_TRIVIA, src, end)[0].length;
+  const isLineEnded =
+    nextLineAfter(src, { end }) !== undefined ||
+    src.slice(end, next).includes("\n");
+  return isLineEnded && !matchAt(EXPRESSION_CONTINUES, src, next)
+    ? end
+    : undefined;
+}
+
+/** 파일 머리에 이어진 지시어들 가운데 마지막 것. 지시어로 시작하지 않으면 undefined */
+function lastDirective(src) {
+  let last;
+  let end = 0;
+  while (end !== undefined) {
+    const start = end + matchAt(LEADING_TRIVIA, src, end)[0].length;
+    end = directiveEnd(src, start);
+    if (end !== undefined) last = { end };
+  }
+  return last;
 }
 
 /**
@@ -57,13 +96,13 @@ function matchAt(stickyPattern, src, at) {
  */
 
 /**
- * layout 의 import 문들, 나온 차례대로. 줄 머리에서 시작하거나 같은 줄의 다른 import 뒤에 오는 것만 본다.
- * 주석 안에 적힌 import 는 넣지 않는다.
+ * layout 의 import 문들, 나온 차례대로. 줄 머리에서 시작하거나 같은 줄의 지시어나 다른 import 뒤에 오는
+ * 것만 본다. 주석 안에 적힌 import 는 넣지 않는다.
  * @returns {ImportStatement[]}
  */
 function importStatements(src) {
   const statements = [];
-  let at = 0;
+  let at = lastDirective(src)?.end ?? 0;
   while (at < src.length) {
     at += matchAt(LEADING_TRIVIA, src, at)[0].length;
     const found = matchAt(IMPORT_STATEMENT, src, at);
@@ -171,18 +210,21 @@ export function anchorImportLines(src, oldThemePaths) {
 export const presetFiles = (src) =>
   bareImports(src).flatMap((s) => PRESET_PATH.exec(s.path)?.[1] ?? []);
 
-/** layout 이 `import "<상대 경로>.css"` 로 부르는 경로들. 같은 경로는 한 번만 */
-export const relativeCssPaths = (src) => [
+/** layout 이 부르는 `.css` 경로들, 적힌 글자 그대로. 킷 스타일은 빼고 같은 경로는 한 번만 */
+export const cssImportPaths = (src) => [
   ...new Set(
     bareImports(src)
-      .map((s) => s.path)
-      .filter((path) => /^\.\.?\/.*\.css$/.test(path)),
+      .filter((s) => !isKitImport(s) && s.path.endsWith(".css"))
+      .map((s) => s.path),
   ),
 ];
 
-/** 킷 import 도 옛 테마도 테마도 없는 layout — index 줄과 테마 줄을 마지막 import 문 뒤에 둔다 */
+/**
+ * 킷 import 도 옛 테마도 테마도 없는 layout — index 줄과 테마 줄을 마지막 import 문 뒤에 둔다.
+ * import 가 없으면 파일 머리의 지시어들 뒤, 지시어도 없으면 파일 머리다
+ */
 function insertWithIndex(src, themePath) {
-  const last = importStatements(src).at(-1);
+  const last = importStatements(src).at(-1) ?? lastDirective(src);
   const fileStart = lineStartOf(src, 0);
   const parts = last
     ? splitAfter(src, last)
@@ -194,37 +236,54 @@ function insertWithIndex(src, themePath) {
 /**
  * 테마 import 를 제자리에 둔 layout 을 돌려준다.
  * kept 이미 제자리라 그대로 · inserted 새로 넣었다 · moved 기준 import 앞에 있던 것을 뒤로 옮겼다
+ * line 은 돌려준 layout 에 있는 테마 줄이다. 옮기거나 그대로 둔 줄은 적혀 있던 글자 그대로다
  * @param {string} src  layout 원문
- * @param {string} themePath  layout 기준 테마 파일 경로. 예: `../nui-theme.css`
- * @param {string[]} oldThemePaths  layout 이 부르는 옛 테마의 경로들, layout 에 적힌 글자 그대로
- * @returns {{ action: "kept" | "inserted" | "moved", next: string }}
+ * @param {object} paths
+ * @param {string} paths.themePath  layout 기준 테마 파일 경로. 새로 넣을 때 쓴다. 예: `../nui-theme.css`
+ * @param {string[]} paths.writtenThemePaths  layout 이 같은 파일을 부르는 경로들, 적힌 글자 그대로. 별칭일 수 있다
+ * @param {string[]} paths.oldThemePaths  layout 이 부르는 옛 테마의 경로들, 적힌 글자 그대로
+ * @returns {{ action: "kept" | "inserted" | "moved", next: string, line: string }}
  */
-export function placeThemeImport(src, themePath, oldThemePaths) {
-  const themes = bareImports(src).filter((s) => s.path === themePath);
+export function placeThemeImport(
+  src,
+  { themePath, writtenThemePaths, oldThemePaths },
+) {
+  const themes = bareImports(src).filter(
+    (s) => s.path === themePath || writtenThemePaths.includes(s.path),
+  );
+  const lineOf = (statement) => detach(src, statement).line.trim();
+  const newLine = themeImport(themePath);
   const anchor = anchorImports(src, oldThemePaths).at(-1);
   if (!anchor) {
     return themes.length > 0
-      ? { action: "kept", next: src }
-      : { action: "inserted", next: insertWithIndex(src, themePath) };
+      ? { action: "kept", next: src, line: lineOf(themes[0]) }
+      : {
+          action: "inserted",
+          next: insertWithIndex(src, themePath),
+          line: newLine,
+        };
   }
 
   const early = themes.filter((s) => s.start < anchor.start);
-  const isPlaced = themes.length > early.length;
-  if (isPlaced && early.length === 0) return { action: "kept", next: src };
+  const placed = themes.find((s) => s.start > anchor.start);
+  if (placed && early.length === 0) {
+    return { action: "kept", next: src, line: lineOf(placed) };
+  }
 
-  const { head, rest } = isPlaced
+  const { head, rest } = placed
     ? { head: src.slice(0, anchor.end), rest: src.slice(anchor.end) }
     : splitAfter(src, anchor);
   // 뒤에서부터 떼어야 앞 문장의 자리가 그대로다. 끝나면 line 은 맨 앞에 있던 테마의 줄이다
   let left = head;
-  let line = themeImport(themePath);
+  let line = newLine;
   for (const statement of [...early].reverse()) {
     ({ left, line } = detach(left, statement));
   }
   return {
     action: early.length > 0 ? "moved" : "inserted",
-    next: isPlaced
+    next: placed
       ? left + rest
       : joinWithLines({ head: left, rest }, [line], eolOf(src)),
+    line: placed ? lineOf(placed) : line.trim(),
   };
 }

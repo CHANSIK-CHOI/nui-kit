@@ -73,6 +73,21 @@ const OLD_THEME_CSS =
 const OLD_NOTICE =
   "  nui-theme.css import 줄은 이제 지워도 된다. 뒤에 오는 brand.css 의 색이 쓰인다.";
 
+const ALIAS_THEME = `import "@/nui-theme.css";`;
+/** `@/*` 를 이 자리들로 푸는 설정 파일 */
+const aliasConfig = (...targets) =>
+  JSON.stringify({ compilerOptions: { paths: { "@/*": targets } } });
+const TSCONFIG = { "tsconfig.json": aliasConfig("./*") };
+const MY_CSS = ":root{}\n";
+const UNKNOWN_ALIAS_WARNING =
+  '⚠ app/layout.tsx 의 import "@/nui-theme.css" 가 어느 파일인지 찾지 못했다. nui-theme 이 만든 테마 파일이면 그 줄을 지운다. 남아 있으면 고른 색이 안 나올 수 있다.\n';
+const SWIPER = `import "swiper/swiper.css";`;
+
+const USE_CLIENT = `"use client";`;
+const BOM = "\uFEFF";
+/** 지시어처럼 시작하지만 주석 수천 개 뒤에서 식으로 이어진다 */
+const LONG_EXPRESSION = `"use client" ${"/* a */ ".repeat(5000)}\n.length;`;
+
 /** 고친 뒤의 layout 이 기대와 다른 점들. 빈 배열이면 통과 */
 function layoutViolations(after, expected) {
   const broken = [];
@@ -149,7 +164,7 @@ if (SELFTEST) {
 // ── 시나리오 ─────────────────────────────────────────────────────────────────
 // layout 처음 내용(없으면 파일을 안 만든다) · after 기대 내용 · stdout, stderr 는 꼭 있어야 할 글 ·
 // noStdout 은 없어야 할 글 · mode 는 layout 권한 · isRepeated 면 한 번 더 부른다 ·
-// files 는 layout 말고 미리 둘 파일(경로 → 내용) · out 은 만들 테마 파일 이름(기본 nui-theme.css) ·
+// files 는 layout 말고 미리 둘 파일(경로 → 내용, 폴더가 없으면 만든다) · out 은 만들 테마 파일 이름(기본 nui-theme.css) ·
 // firstArgs 는 args 로 부르기 앞서 한 번 부를 인자
 const SCENARIOS = [
   {
@@ -630,6 +645,336 @@ const SCENARIOS = [
     ],
     noStdout: ["이제 지워도 된다"],
   },
+  // layout 이 테마를 별칭으로 부른다
+  {
+    name: "DA 프리셋 앞의 별칭 테마 줄은 적힌 글자 그대로 뒤로 옮긴다",
+    layout: layoutOf(INDEX, ALIAS_THEME, PRESET, HOOKS),
+    files: { ...TSCONFIG, "nui-theme.css": OLD_THEME_CSS },
+    args: ACCENT,
+    after: layoutOf(INDEX, PRESET, ALIAS_THEME, HOOKS),
+    stdout: [`뒤로 옮겼다.\n  ${ALIAS_THEME}\n`, NOTICE],
+    noStdout: [THEME],
+  },
+  {
+    name: "DB 옛 테마를 별칭으로 부르는 layout 이면 새 테마 줄이 옛 줄 뒤에 온다",
+    layout: layoutOf(INDEX, ALIAS_THEME, HOOKS),
+    files: { ...TSCONFIG, "nui-theme.css": OLD_THEME_CSS },
+    out: "brand.css",
+    args: TO_BRAND,
+    after: layoutOf(INDEX, ALIAS_THEME, BRAND, HOOKS),
+    stdout: ["import 를 넣었다", OLD_NOTICE],
+  },
+  {
+    name: "DC 별칭 테마 줄을 옮긴 다음 두 번째는 layout 을 바꾸지 않는다",
+    layout: layoutOf(INDEX, ALIAS_THEME, PRESET, HOOKS),
+    files: TSCONFIG,
+    args: ACCENT,
+    isRepeated: true,
+    after: layoutOf(INDEX, PRESET, ALIAS_THEME, HOOKS),
+    stdout: ["이미 있다", NOTICE],
+  },
+  {
+    name: "DD 이미 제자리인 별칭 테마는 그대로 두고 상대 경로 줄을 더하지 않는다",
+    layout: layoutOf(INDEX, PRESET, ALIAS_THEME, HOOKS),
+    files: { ...TSCONFIG, "nui-theme.css": OLD_THEME_CSS },
+    args: ACCENT,
+    after: layoutOf(INDEX, PRESET, ALIAS_THEME, HOOKS),
+    stdout: ["이미 있다", NOTICE],
+  },
+  {
+    name: "DE 별칭 줄이 프리셋 앞에, 상대 경로 줄이 뒤에 있으면 앞의 별칭 줄만 지운다",
+    layout: layoutOf(INDEX, ALIAS_THEME, PRESET, THEME, HOOKS),
+    files: { ...TSCONFIG, "nui-theme.css": OLD_THEME_CSS },
+    args: ACCENT,
+    after: layoutOf(INDEX, PRESET, THEME, HOOKS),
+    stdout: [`뒤로 옮겼다.\n  ${THEME}\n`, NOTICE],
+  },
+  {
+    name: "DF 테마 파일이 아직 없어도 먼저 적어 둔 별칭 줄을 알아본다",
+    layout: layoutOf(INDEX, ALIAS_THEME, HOOKS),
+    files: TSCONFIG,
+    args: ACCENT,
+    after: layoutOf(INDEX, ALIAS_THEME, HOOKS),
+    stdout: ["이미 있다"],
+  },
+  {
+    name: "DG extends 한 파일의 paths 는 그 파일의 폴더 기준으로 풀고 주석과 끝 쉼표를 넘긴다",
+    layout: layoutOf(INDEX, ALIAS_THEME, PRESET, HOOKS),
+    files: {
+      "tsconfig.json": `// 앱 설정\n{\n  "extends": "./config/base", /* 공통 */\n  "include": ["**/*.ts",],\n}\n`,
+      "config/base.json": `{\n  "compilerOptions": {\n    // "paths": {},\n    "paths": { "@/*": ["../*",], }, // 별칭\n  },\n}\n`,
+    },
+    args: ACCENT,
+    after: layoutOf(INDEX, PRESET, ALIAS_THEME, HOOKS),
+    stdout: ["뒤로 옮겼다"],
+  },
+  {
+    name: "DH extends 가 배열이면 뒤에 적은 파일의 paths 가 이긴다",
+    layout: layoutOf(INDEX, ALIAS_THEME, PRESET, HOOKS),
+    files: {
+      "tsconfig.json": `{"extends":["./one.json","./two.json"]}`,
+      "one.json": aliasConfig("./styles/*"),
+      "two.json": aliasConfig("./*"),
+      "styles/nui-theme.css": MY_CSS,
+    },
+    args: ACCENT,
+    after: layoutOf(INDEX, PRESET, ALIAS_THEME, HOOKS),
+    stdout: ["뒤로 옮겼다"],
+  },
+  {
+    name: "DI extends 가 서로를 가리켜도 끝나고 그 안의 paths 를 쓴다",
+    layout: layoutOf(INDEX, ALIAS_THEME, PRESET, HOOKS),
+    files: {
+      "tsconfig.json": `{"extends":"./base.json"}`,
+      "base.json": `{"extends":"./tsconfig.json","compilerOptions":{"paths":{"@/*":["./*"]}}}`,
+    },
+    args: ACCENT,
+    after: layoutOf(INDEX, PRESET, ALIAS_THEME, HOOKS),
+    stdout: ["뒤로 옮겼다"],
+  },
+  {
+    name: "DJ extends 가 패키지 이름이면 그 tsconfig.json 을 읽고 ${configDir} 는 앱 폴더로 푼다",
+    layout: layoutOf(INDEX, ALIAS_THEME, PRESET, HOOKS),
+    files: {
+      "tsconfig.json": `{"extends":"@acme/tsconfig"}`,
+      "node_modules/@acme/tsconfig/package.json": `{"name":"@acme/tsconfig"}`,
+      "node_modules/@acme/tsconfig/tsconfig.json":
+        aliasConfig("${configDir}/*"),
+    },
+    args: ACCENT,
+    after: layoutOf(INDEX, PRESET, ALIAS_THEME, HOOKS),
+    stdout: ["뒤로 옮겼다"],
+  },
+  {
+    name: "DK baseUrl 과 paths 가 함께 있으면 paths 를 baseUrl 기준으로 푼다",
+    layout: layoutOf(INDEX, ALIAS_THEME, PRESET, HOOKS),
+    files: {
+      "tsconfig.json": `{"compilerOptions":{"baseUrl":"./styles","paths":{"@/*":["./*"]}}}`,
+      "styles/nui-theme.css": OLD_THEME_CSS,
+    },
+    out: "styles/nui-theme.css",
+    args: [...ACCENT, "--out", "styles/nui-theme.css"],
+    after: layoutOf(INDEX, PRESET, ALIAS_THEME, HOOKS),
+    stdout: ["뒤로 옮겼다", NOTICE],
+  },
+  {
+    name: "DL baseUrl 만 있으면 앞에 점이 없는 경로를 그 폴더 기준으로 푼다",
+    layout: layoutOf(INDEX, `import "nui-theme.css";`, PRESET, HOOKS),
+    files: { "tsconfig.json": `{"compilerOptions":{"baseUrl":"."}}` },
+    args: ACCENT,
+    after: layoutOf(INDEX, PRESET, `import "nui-theme.css";`, HOOKS),
+    stdout: ["뒤로 옮겼다", NOTICE],
+  },
+  {
+    name: "DM paths 의 첫 후보에 파일이 없으면 둘째 후보에서 찾는다",
+    layout: layoutOf(INDEX, ALIAS_THEME, HOOKS),
+    files: {
+      "tsconfig.json": aliasConfig("./src/*", "./*"),
+      "nui-theme.css": OLD_THEME_CSS,
+    },
+    out: "brand.css",
+    args: TO_BRAND,
+    after: layoutOf(INDEX, ALIAS_THEME, BRAND, HOOKS),
+    stdout: ["import 를 넣었다", OLD_NOTICE],
+  },
+  {
+    name: "DN 별표 없는 paths 로 부른 테마도 알아본다",
+    layout: layoutOf(INDEX, `import "theme.css";`, PRESET, HOOKS),
+    files: {
+      "tsconfig.json": `{"compilerOptions":{"paths":{"*":["./none/*"],"theme.css":["./nui-theme.css"]}}}`,
+    },
+    args: ACCENT,
+    after: layoutOf(INDEX, PRESET, `import "theme.css";`, HOOKS),
+    stdout: ["뒤로 옮겼다", NOTICE],
+  },
+  {
+    name: "DO tsconfig.json 이 없으면 jsconfig.json 의 paths 를 읽는다",
+    layout: layoutOf(INDEX, ALIAS_THEME, PRESET, HOOKS),
+    files: { "jsconfig.json": aliasConfig("./*") },
+    args: ACCENT,
+    after: layoutOf(INDEX, PRESET, ALIAS_THEME, HOOKS),
+    stdout: ["뒤로 옮겼다"],
+  },
+  {
+    name: "DP package.json 의 imports 로 부른 테마도 알아본다",
+    layout: layoutOf(INDEX, `import "#css/nui-theme.css";`, PRESET, HOOKS),
+    files: {
+      "package.json": `{"imports":{"#css/*":"./*"}}`,
+      "nui-theme.css": OLD_THEME_CSS,
+    },
+    args: ACCENT,
+    after: layoutOf(INDEX, PRESET, `import "#css/nui-theme.css";`, HOOKS),
+    stdout: ["뒤로 옮겼다", NOTICE],
+  },
+  {
+    name: "DQ 별칭이 가리키는 파일이 내 CSS 면 옛 테마로 보지 않고 경고하지 않는다",
+    layout: layoutOf(INDEX, ALIAS_THEME, HOOKS),
+    files: { ...TSCONFIG, "nui-theme.css": MY_CSS },
+    out: "brand.css",
+    args: TO_BRAND,
+    after: layoutOf(INDEX, BRAND, ALIAS_THEME, HOOKS),
+    stdout: ["import 를 넣었다"],
+    noStdout: ["지워도 된다"],
+  },
+  {
+    name: "DR 별칭의 뿌리가 styles 면 styles 에 만드는 테마를 부르는 줄로 본다",
+    layout: layoutOf(INDEX, ALIAS_THEME, PRESET, HOOKS),
+    files: {
+      "tsconfig.json": aliasConfig("./styles/*"),
+      "styles/nui-theme.css": OLD_THEME_CSS,
+    },
+    out: "styles/nui-theme.css",
+    args: [...ACCENT, "--out", "styles/nui-theme.css"],
+    after: layoutOf(INDEX, PRESET, ALIAS_THEME, HOOKS),
+    stdout: ["뒤로 옮겼다", NOTICE],
+  },
+  {
+    name: "DS 별칭의 뿌리가 styles 면 앱 뿌리에 만드는 테마와 같은 파일로 보지 않는다",
+    layout: layoutOf(INDEX, ALIAS_THEME, HOOKS),
+    files: {
+      "tsconfig.json": aliasConfig("./styles/*"),
+      "styles/nui-theme.css": MY_CSS,
+    },
+    args: ACCENT,
+    after: layoutOf(INDEX, THEME, ALIAS_THEME, HOOKS),
+    stdout: ["import 를 넣었다"],
+  },
+  {
+    name: "DT tsconfig 가 없어 별칭을 풀지 못하면 상대 경로 줄을 넣고 stderr 로 알린다",
+    layout: layoutOf(INDEX, ALIAS_THEME, PRESET, HOOKS),
+    args: ACCENT,
+    hasWarning: true,
+    after: layoutOf(INDEX, ALIAS_THEME, PRESET, THEME, HOOKS),
+    stdout: ["import 를 넣었다", NOTICE],
+    stderr: [UNKNOWN_ALIAS_WARNING],
+  },
+  {
+    name: "DU tsconfig 가 깨져 별칭을 풀지 못해도 멈추지 않고 stderr 로 알린다",
+    layout: layoutOf(INDEX, ALIAS_THEME, PRESET, HOOKS),
+    files: { "tsconfig.json": `{"compilerOptions":{"paths":` },
+    args: ACCENT,
+    hasWarning: true,
+    after: layoutOf(INDEX, ALIAS_THEME, PRESET, THEME, HOOKS),
+    stdout: ["import 를 넣었다", NOTICE],
+    stderr: [UNKNOWN_ALIAS_WARNING],
+  },
+  {
+    name: "DV --no-apply 는 풀지 못한 별칭 줄을 새 줄을 넣은 다음에 지우라고 알린다",
+    layout: layoutOf(INDEX, ALIAS_THEME, HOOKS),
+    args: NO_APPLY,
+    hasWarning: true,
+    after: layoutOf(INDEX, ALIAS_THEME, HOOKS),
+    stdout: [`  ${INDEX}\n  ${THEME}\n`],
+    stderr: ["테마 파일이면 새 줄을 넣고 그 줄을 지운다."],
+  },
+  {
+    name: "DW 깔린 패키지의 CSS 는 경고하지 않는다",
+    layout: layoutOf(INDEX, SWIPER, HOOKS),
+    files: {
+      "node_modules/swiper/package.json": `{"name":"swiper"}`,
+      "node_modules/swiper/swiper.css": MY_CSS,
+    },
+    args: ACCENT,
+    after: layoutOf(INDEX, THEME, SWIPER, HOOKS),
+    stdout: ["import 를 넣었다"],
+  },
+  {
+    name: "DX 깔린 패키지가 exports 에 적지 않은 CSS 도 경고하지 않는다",
+    layout: layoutOf(INDEX, SWIPER, HOOKS),
+    files: {
+      "node_modules/swiper/package.json": `{"name":"swiper","exports":{".":"./index.js"}}`,
+      "node_modules/swiper/swiper.css": MY_CSS,
+    },
+    args: ACCENT,
+    after: layoutOf(INDEX, THEME, SWIPER, HOOKS),
+    stdout: ["import 를 넣었다"],
+  },
+  {
+    name: "DY --no-apply 는 프리셋 앞의 별칭 테마를 킷 줄들 뒤에 한 번만 보인다",
+    layout: layoutOf(INDEX, ALIAS_THEME, PRESET, HOOKS),
+    files: { ...TSCONFIG, "nui-theme.css": OLD_THEME_CSS },
+    args: NO_APPLY,
+    after: layoutOf(INDEX, ALIAS_THEME, PRESET, HOOKS),
+    stdout: [`기준).\n  ${INDEX}\n  ${PRESET}\n  ${ALIAS_THEME}\n`],
+    noStdout: [THEME],
+  },
+  // import 가 없고 지시어로 시작한다
+  {
+    name: "EA import 없이 지시어로 시작하는 layout 이면 새 줄을 지시어 뒤에 넣는다",
+    layout: layoutOf(USE_CLIENT),
+    args: ACCENT,
+    after: layoutOf(USE_CLIENT, INDEX, THEME),
+    stdout: ["import 를 넣었다"],
+  },
+  {
+    name: "EB CRLF layout 의 지시어 뒤에도 CRLF 로 넣는다",
+    layout: crlf(layoutOf(USE_CLIENT)),
+    args: ACCENT,
+    after: crlf(layoutOf(USE_CLIENT, INDEX, THEME)),
+    stdout: ["import 를 넣었다"],
+  },
+  {
+    name: "EC BOM 으로 시작하는 layout 도 BOM 을 두고 지시어 뒤에 넣는다",
+    layout: BOM + layoutOf(USE_CLIENT),
+    args: ACCENT,
+    after: BOM + layoutOf(USE_CLIENT, INDEX, THEME),
+    stdout: ["import 를 넣었다"],
+  },
+  {
+    name: "ED 작은따옴표에 세미콜론 없는 지시어도 알아본다",
+    layout: layoutOf(`'use client'`),
+    args: ACCENT,
+    after: layoutOf(`'use client'`, INDEX, THEME),
+    stdout: ["import 를 넣었다"],
+  },
+  {
+    name: "EE 지시어 앞의 여러 줄 주석과 뒤의 줄 끝 주석은 그 자리에 둔다",
+    layout: layoutOf("/* 설명", "이어짐 */", `${USE_CLIENT} // 브라우저`),
+    args: ACCENT,
+    after: layoutOf(
+      "/* 설명",
+      "이어짐 */",
+      `${USE_CLIENT} // 브라우저`,
+      INDEX,
+      THEME,
+    ),
+    stdout: ["import 를 넣었다"],
+  },
+  {
+    name: "EF 지시어가 둘이면 둘 다 지난 자리에 넣는다",
+    layout: layoutOf(`"use strict"; `, USE_CLIENT),
+    args: ACCENT,
+    after: layoutOf(`"use strict"; `, USE_CLIENT, INDEX, THEME),
+    stdout: ["import 를 넣었다"],
+  },
+  {
+    name: "EG 지시어와 코드가 한 줄이면 그 사이에서 나눈다",
+    layout: layoutOf(`${USE_CLIENT} export const a = 1;`),
+    args: ACCENT,
+    after: layoutOf(USE_CLIENT, INDEX, THEME, "export const a = 1;"),
+    stdout: ["import 를 넣었다"],
+  },
+  {
+    name: "EH 문자열로 시작하는 식은 지시어로 보지 않고 파일 머리에 넣는다",
+    layout: layoutOf(`"a".length;`),
+    args: ACCENT,
+    after: layoutOf(INDEX, THEME, `"a".length;`),
+    stdout: ["import 를 넣었다"],
+  },
+  {
+    name: "EI 문자열 뒤에 주석이 수천 개 이어진 다음 식이 계속돼도 끝나고 지시어로 보지 않는다",
+    layout: layoutOf(LONG_EXPRESSION),
+    args: ACCENT,
+    after: layoutOf(INDEX, THEME, LONG_EXPRESSION),
+    stdout: ["import 를 넣었다"],
+  },
+  {
+    name: "EJ 지시어와 한 줄인 킷 import 도 알아보고 그 뒤에 넣는다",
+    layout: layoutOf(`${USE_CLIENT} ${INDEX} ${PRESET}`, HOOKS),
+    args: ACCENT,
+    after: layoutOf(`${USE_CLIENT} ${INDEX} ${PRESET}`, THEME, HOOKS),
+    stdout: ["import 를 넣었다", NOTICE],
+  },
 ];
 
 /**
@@ -681,10 +1026,12 @@ async function runScenario(bin, scenario) {
   const call = (args) => runCommand(bin, args, cwd);
   try {
     for (const [path, content] of Object.entries(scenario.files ?? {})) {
-      writeFileSync(join(cwd, path), content, "utf8");
+      const file = join(cwd, path);
+      mkdirSync(dirname(file), { recursive: true });
+      writeFileSync(file, content, "utf8");
     }
     if (scenario.layout !== undefined) {
-      mkdirSync(dirname(layout));
+      mkdirSync(dirname(layout), { recursive: true });
       writeFileSync(layout, scenario.layout, "utf8");
       if (scenario.mode !== undefined) chmodSync(layout, scenario.mode);
     }
