@@ -41,8 +41,10 @@ nui-kit/
 │  ├─ src/          컴포넌트 · SCSS · 내부 유틸
 │  ├─ scripts/      품질 검사 · 브랜드 색 생성기
 │  └─ presets.json  브랜드 색 프리셋 185색
-└─ apps/docs        문서 사이트 (Next.js App Router · Vercel 배포)
-   └─ scripts/      props·토큰·훅 추출기 + 실동작 검사
+├─ apps/docs        문서 사이트 (Next.js App Router · Vercel 배포)
+│  └─ scripts/      props·토큰·훅 추출기 + 실동작 검사
+├─ DESIGN.md        디자인 시스템의 토큰 값과 규칙. npm 패키지에도 실린다
+└─ DESIGN.color-values.md   기본 브랜드 색의 다크 값과 프리셋 185색 설명. npm 패키지에도 실린다
 ```
 
 ## 핵심 원칙

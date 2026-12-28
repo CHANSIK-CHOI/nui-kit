@@ -33,3 +33,7 @@ packages/ui/.m1-cache/
 
 # 색 엔진 산출물 — 생성기가 만든다 (npm run color:generate)
 packages/ui/scripts/color/nui-theme.css
+
+# 묶는 동안만 있는 사본. 정본은 루트의 같은 이름 파일이다 (packages/ui/scripts/design-docs.mjs)
+packages/ui/DESIGN.md
+packages/ui/DESIGN.color-values.md

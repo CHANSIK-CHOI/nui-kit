@@ -632,6 +632,25 @@ import { DateRangePicker, type DateRange } from "@nui-kit/react";
 - 달력 컨트롤의 접근 이름은 한국어가 기본입니다. 다른 언어를 쓰려면
   `dayPickerProps.labels` 와 `calendarLabel` 을 함께 넘깁니다
 
+## 디자인 문서
+
+패키지에는 디자인 시스템 문서 두 장이 함께 들어 있습니다. 설치하면 `node_modules/@nui-kit/react/DESIGN.md` 로
+바로 열립니다.
+
+| 파일 | 내용 |
+| --- | --- |
+| `DESIGN.md` | 머리 YAML 에 토큰 값, 본문에 컴포넌트와 화면을 만드는 규칙 |
+| `DESIGN.color-values.md` | 기본 브랜드 색의 다크 값, 프리셋 185색 값의 설명 |
+
+- 두 파일의 원본은 킷 저장소 루트에 있습니다. 설치된 파일은 그 버전의 사본이라, 고쳐도 다시 설치하면 원래대로
+  돌아갑니다.
+- 문서와 킷 코드가 아직 다른 곳은 `DESIGN.md` 의 Known Gaps 에 적혀 있습니다. CSS 변수는 설치된 킷의 CSS 에 있는
+  이름만 쓰세요. 없는 이름을 쓰면 그 선언이 적용되지 않습니다.
+- 머리 YAML 의 키 이름과 본문의 절 제목은 공개 API 가 아닙니다. 버전마다 바뀔 수 있습니다.
+- `@google/design.md` 의 `export` 로 토큰을 뽑으면 `borders`, `sizes`, `elevation`, `focus`, `motion` 이 빠집니다.
+  그 형식에 없는 키이기 때문입니다. 이 값들은 `DESIGN.md` 머리에서 직접 읽으세요.
+- 프로젝트에서 만든 새 패턴을 이 문서에 올리는 절차와 픽토그램 크기 토큰은 아직 없습니다.
+
 ## 버전 정책
 
 지금은 0.x 입니다. 0.x 동안은 이렇게 올립니다.
