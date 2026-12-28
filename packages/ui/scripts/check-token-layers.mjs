@@ -81,7 +81,7 @@ const COLOR_HOOK = /-(bg|dim|color)$/;
 
 /**
  * 훅 이름의 속성 부분. **긴 것부터** 매칭한다(`max-width` 가 `width` 보다 먼저)
- * `font-weight` · `shadow` · `blur` — design.md OV5 · CP4 · EL6 (2026-11-19)
+ * `font-weight` · `shadow` · `blur` 도 이름에 쓸 수 있는 속성이다 (tokens.md §1-3). 흐림을 켜는 설정은 `DESIGN.md` Elevation 5번.
  */
 const HOOK_PROPS = [
   "border-width",
@@ -203,7 +203,7 @@ const DEPRECATED = {
   // 둥근 정도 최대 12 (KRDS C1) — 16 · 24 는 지웠다
   "radius-6": "(삭제 — 최대 12 · radius-5)",
   // semi-bold 는 bold 로 (KRDS B1, 2026-09-04)
-  // font-weight-medium 은 2026-11-19 design.md TY4(굵기 셋 400 · 500 · 700)로 되살아나 경고에서 뺐다
+  // font-weight-medium(500)은 `DESIGN.md` Typography 4번의 굵기 여섯에 들어 경고하지 않는다
   "font-weight-semi-bold": "font-weight-bold",
   // 상태를 투명도로 표현하지 않는다 (KRDS A3)
   "opacity-icon-disabled": "control-icon-disabled",
@@ -317,7 +317,8 @@ function layoutTransitions(code) {
 }
 
 /**
- * 6-j) `infinite` 반복은 스피너 keyframes 만 (a11y.md §6 — 2초 넘게 이어지는 움직임은 없다, 예외 스피너).
+ * 6-j) `infinite` 반복은 스피너 keyframes 만 (`DESIGN.md` Motion 1번 — 2초 넘게 이어지는 움직임은 없다).
+ * Motion 1번의 예외는 스피너와 스켈레톤 둘인데, 스켈레톤은 아직 킷에 없어 스피너만 지나게 한다.
  * 항목마다 따로 본다 — infinite 인 항목은 모두 spin keyframes(`kf("spin")` · `kf("spin-<낱말>")`)여야 한다.
  * 롱핸드는 같은 블록의 `animation-name` 과 `animation-iteration-count` 를 i % 길이로 짝짓는다.
  * `toast-spin` · `spinner` 처럼 spin 이 머리가 아닌 이름은 안 된다.
@@ -523,7 +524,7 @@ if (process.argv.includes("--selftest")) {
       'a { @include motion((background-color, border-color, color), "3"); }',
       0,
     ],
-    // hookProblem — tokens.md §1-3 · §6-1 (굵기 · 그림자 · 흐림 통과 사례는 design.md OV5 · CP4 · EL6)
+    // hookProblem — tokens.md §1-3 · §6-1 (흐림 통과 사례는 `DESIGN.md` Elevation 5번)
     ["위반 색 훅", hookProblem, "popup--backdrop-color", 1],
     ["위반 옵션이 대시 둘 앞", hookProblem, "button-medium--height", 1],
     [
@@ -541,9 +542,9 @@ if (process.argv.includes("--selftest")) {
     ["통과 팝업 딤 흐림", hookProblem, "popup--backdrop-blur", 0],
     ["통과 굵기", hookProblem, "button--medium-font-weight", 0],
     ["통과 그림자 단계", hookProblem, "select--shadow", 0],
-    // deprecatedHits — design.md TY4
+    // deprecatedHits — `DESIGN.md` Typography 4번
     [
-      "통과 font-weight-medium (TY4 로 되살아남)",
+      "통과 font-weight-medium (굵기 여섯 가운데 500)",
       deprecatedHits,
       'a { font-weight: var(#{v("font-weight-medium")}); }',
       0,
@@ -554,7 +555,7 @@ if (process.argv.includes("--selftest")) {
       'a { font-weight: var(#{v("font-weight-semi-bold")}); }',
       1,
     ],
-    // infiniteProblems — a11y.md §6
+    // infiniteProblems — `DESIGN.md` Motion 1번 · 16번
     [
       "위반 토스트 infinite",
       infiniteProblems,
@@ -1014,11 +1015,11 @@ for (const file of readdirSync(COMPONENTS_DIR).filter((f) =>
     );
   }
 
-  // 6-j) infinite 반복은 스피너만 (a11y.md §6) — 위 infiniteProblems() 와 --selftest
+  // 6-j) infinite 반복은 스피너만 (`DESIGN.md` Motion 1번) — 위 infiniteProblems() 와 --selftest
   ruleChecks += 1;
   for (const value of infiniteProblems(code)) {
     problems.push(
-      `${file}: '${value}' — infinite 반복은 스피너(kf("spin…"))만. 2초 넘게 이어지는 움직임은 없다 (a11y.md §6)`,
+      `${file}: '${value}' — infinite 반복은 스피너(kf("spin…"))만. 2초 넘게 이어지는 움직임은 없다 (DESIGN.md Motion 1번)`,
     );
   }
 
