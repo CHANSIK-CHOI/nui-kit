@@ -40,9 +40,9 @@
     padding: var(#{v("space-3")}) var(#{v("space-panel-compact")});
     color: var(#{v("text-on-inverse")});
     background: var(#{v("layer-inverse")});
-    border-radius: #{hook("toast--radius", var(#{v("radius-3")}))};
-    // 위쪽 밝은 1px 은 다크 `shadow-3` 이 갖는다 — 여기서 따로 얹으면 겹친다.
-    box-shadow: var(#{v("shadow-3")});
+    border-radius: #{hook("toast--radius", var(#{iv("tmp-radius-3")}))};
+    // 위쪽 밝은 1px 은 다크 `tmp-shadow-3` 이 갖는다 — 여기서 따로 얹으면 겹친다.
+    box-shadow: var(#{iv("tmp-shadow-3")});
     pointer-events: auto;
 
     // 반전 표면의 접두 아이콘 — 24px (design-system.md §5-2). default 는 아이콘이 없다.
@@ -107,8 +107,8 @@
       &:focus-visible {
         outline: var(#{v("focus-width")}) solid
           var(#{v("focus-color-on-inverse")});
-        outline-offset: var(#{v("focus-offset")});
-        border-radius: var(#{v("radius-1")});
+        outline-offset: var(#{iv("tmp-focus-offset")});
+        border-radius: var(#{iv("tmp-radius-1")});
       }
     }
 
@@ -144,7 +144,7 @@
       &:focus-visible {
         outline: var(#{v("focus-width")}) solid
           var(#{v("focus-color-on-inverse")});
-        outline-offset: var(#{v("focus-offset")});
+        outline-offset: var(#{iv("tmp-focus-offset")});
       }
 
       // 표면 hover 부류 — design-system.md §2-3. 반전 표면이라 `control-bg-hover`(라이트 검정 알파)가

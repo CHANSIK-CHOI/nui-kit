@@ -22,7 +22,8 @@
   }
 
   @if $letter-spacing == null {
-    letter-spacing: var(#{v("letter-spacing-#{$scale}")});
+    // 토큰 `letter-spacing-*` 가 아니라 임시 이름(0)이다. 컴포넌트가 자기 차례에 토큰으로 옮긴다 — _seed.scss 「임시 이름」
+    letter-spacing: var(#{iv("tmp-letter-spacing")});
   } @else {
     letter-spacing: $letter-spacing;
   }

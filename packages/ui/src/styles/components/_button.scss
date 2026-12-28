@@ -117,7 +117,7 @@
     border: #{hook("button--border-width", var(#{v("border-width-1")}))} solid
       var(#{iv("button-main")});
     // 둥글기는 KRDS 산식(높이 × ⅛, 홀수면 위 짝수) — medium 48 → 6
-    border-radius: #{hook("button--medium-radius", var(#{v("radius-2")}))};
+    border-radius: #{hook("button--medium-radius", var(#{iv("tmp-radius-2")}))};
 
     @include motion-press((background-color, border-color, color));
 
@@ -125,7 +125,7 @@
     // design-system.md §4-1.
     &:focus-visible {
       outline: var(#{v("focus-width")}) solid var(#{v("focus-color")});
-      outline-offset: var(#{v("focus-offset")});
+      outline-offset: var(#{iv("tmp-focus-offset")});
     }
 
     @include hoverable {
@@ -180,7 +180,7 @@
 
     // large 56 → 56 × ⅛ = 7 → 8. 입력 컨트롤의 large 와 같은 8 이라 나란히 놓아도 모서리가 맞는다.
     &--large {
-      border-radius: #{hook("button--large-radius", var(#{v("radius-3")}))};
+      border-radius: #{hook("button--large-radius", var(#{iv("tmp-radius-3")}))};
     }
 
     // ⚠️ 글자·아이콘은 `:not()` 없이 건다 — `text` 와 `icon` 에도 걸려야 한다 (2026-09-12).
@@ -203,7 +203,7 @@
 
     // small 40 → 5 → 6. medium 과 같은 값이지만 자리가 다르므로 이름을 나눈다.
     &--small {
-      border-radius: #{hook("button--small-radius", var(#{v("radius-2")}))};
+      border-radius: #{hook("button--small-radius", var(#{iv("tmp-radius-2")}))};
     }
 
     &--small &__icon {
@@ -416,19 +416,28 @@
       )};
     // 둥글기는 크기를 따른다 — Button 과 같은 산식. 본체의 size radius 규칙(0,1,0)을
     // (0,2,0) 으로 다시 쓴다.
-    border-radius: #{hook("icon-button--medium-radius", var(#{v("radius-2")}))};
+    border-radius: #{hook(
+        "icon-button--medium-radius",
+        var(#{iv("tmp-radius-2")})
+      )};
 
     &#{cls("button")}--large {
       width: #{hook("icon-button--large-size", var(#{v("size-field")}))};
       height: #{hook("icon-button--large-size", var(#{v("size-field")}))};
-      border-radius: #{hook("icon-button--large-radius", var(#{v("radius-3")}))};
+      border-radius: #{hook(
+          "icon-button--large-radius",
+          var(#{iv("tmp-radius-3")})
+        )};
     }
 
     // small 은 40 — KRDS 버튼 계단(64/48/40)의 막내. 36 은 터치 44 에 너무 멀었다 (D1).
     &#{cls("button")}--small {
       width: #{hook("icon-button--small-size", var(#{v("size-control-lg")}))};
       height: #{hook("icon-button--small-size", var(#{v("size-control-lg")}))};
-      border-radius: #{hook("icon-button--small-radius", var(#{v("radius-2")}))};
+      border-radius: #{hook(
+          "icon-button--small-radius",
+          var(#{iv("tmp-radius-2")})
+        )};
     }
 
     // 본체의 `--round` 규칙(0,1,0)을 이겨야 하므로 (0,2,0) 으로 다시 쓴다.

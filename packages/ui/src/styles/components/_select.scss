@@ -53,7 +53,10 @@
       border: #{hook("select--border-width", var(#{v("border-width-1")}))} solid
         var(#{v("control-border")});
       // 둥글기는 KRDS 산식(높이 × ⅛, 홀수면 위 짝수) — 48 → 6
-      border-radius: #{hook("select--medium-radius", var(#{v("radius-2")}))};
+      border-radius: #{hook(
+          "select--medium-radius",
+          var(#{iv("tmp-radius-2")})
+        )};
       cursor: pointer;
 
       @include motion((border-color, background-color, box-shadow), "3");
@@ -64,7 +67,7 @@
     // 메뉴 · 옵션(44) · maxMenuHeight 는 size 와 무관하다 (Select.md §4 · §6-7).
     &--large &__control {
       min-height: #{hook("select--large-height", var(#{v("size-field")}))};
-      border-radius: #{hook("select--large-radius", var(#{v("radius-3")}))};
+      border-radius: #{hook("select--large-radius", var(#{iv("tmp-radius-3")}))};
     }
 
     // ── value container
@@ -192,9 +195,9 @@
       // 가장자리는 반투명 링 + 두 겹 그림자 — design-system.md §2-5-2
       border: #{hook("select--border-width", var(#{v("border-width-1")}))} solid
         var(#{v("border-floating")});
-      border-radius: var(#{v("radius-5")});
+      border-radius: var(#{iv("tmp-radius-5")});
       background-color: var(#{v("layer-floating")});
-      box-shadow: var(#{v("shadow-2")});
+      box-shadow: var(#{iv("tmp-shadow-2")});
       // 제자리 메뉴(기본 `absolute` · `static`)의 층 — `Datepicker.__dropdown` 과 같은 값.
       // portal 래퍼가 생기는 자리(`hasPortal` · `menuPosition="fixed"`)에서는 래퍼가
       // `z-portal-menu`(1031)를 갖는다 · design-system.md §10
@@ -259,7 +262,7 @@
       align-items: center;
       min-height: var(#{v("size-control-option")});
       padding: 0 var(#{v("space-3")});
-      border-radius: var(#{v("radius-2")});
+      border-radius: var(#{iv("tmp-radius-2")});
       color: var(#{v("text-primary")});
       cursor: pointer;
       @include pressable;
@@ -369,7 +372,7 @@
       &:focus-visible {
         outline: var(#{v("focus-width")}) solid var(#{v("focus-color")});
         outline-offset: calc(-1 * var(#{v("focus-width")}));
-        border-radius: var(#{v("radius-1")});
+        border-radius: var(#{iv("tmp-radius-1")});
       }
 
       &:disabled {

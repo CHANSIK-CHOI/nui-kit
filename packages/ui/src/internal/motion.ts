@@ -23,7 +23,7 @@ export const motionDuration = {
   d6: 0.3,
 } as const;
 
-/** `--nui-easing-*` 과 같은 값 */
+/** `--nui-easing-*` 과 같은 값. `enterEmphasized` 하나만 아직 옛 값이다 */
 export const motionEase = {
   standard: [0.2, 0, 0, 1],
   enter: [0, 0, 0.15, 1],
@@ -31,6 +31,8 @@ export const motionEase = {
   //    동안 27% 만 사라져 「안 닫힌다」로 읽힌다(실측). 비대칭은 duration 이
   //    만든다 — 이름은 자리를 말하려고 남긴다 (tokens.md §3-6 · §5-1).
   exit: [0, 0, 0.15, 1],
+  // ⚠️ 토큰 `easing-enter-emphasized` 는 (0.23, 1, 0.32, 1) 로 옮겼다. 여기를 맞추면
+  //    대화 상자 · 목록 · 달력 · 툴팁 · 토스트가 한꺼번에 바뀐다.
   enterEmphasized: [0.16, 1, 0.3, 1],
   exitEmphasized: [0.16, 1, 0.3, 1],
   expand: [0.5, 1, 0.89, 1],
@@ -45,8 +47,7 @@ export const motionEase = {
   // 31ms 에 절반이 끝난다. 나머지 270ms 는 거의 멈춘 채 붙는 시간이라 「너무 빠르다」로 읽힌다.
   // 이 곡선은 같은 300ms 에 첫 프레임 58px · 절반 49ms 다 (실측 · spec §5).
   //
-  // ⚠️ **SCSS 짝이 없다.** CSS 로 이 곡선을 쓰는 자리가 아직 없어서다 — 안 쓰는 토큰을 선언하면
-  //    죽은 토큰이 된다(tokens.md §5-3). CSS 에서 쓸 자리가 생기면 그때 `_seed.scss` 에 더한다.
+  // SCSS 짝은 `easing-drawer` 다. CSS 로 읽는 컴포넌트는 아직 없다.
   drawer: [0.32, 0.72, 0, 1],
 } as const;
 

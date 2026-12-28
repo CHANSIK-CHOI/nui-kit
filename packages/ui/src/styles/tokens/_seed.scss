@@ -284,16 +284,19 @@
   // `rgb(17 24 39 / …)` 는 남색이 섞인 어두운 색이다. 흰 바닥에서는 보이지만
   // 검정 바닥에서는 **바닥과 같은 색이라 사라진다** — 다크에서 층이 통째로
   // 없어지던 자리다. 그래서 다크는 순수 검정을 진하게 쓴다 (design-system.md §2-5-2).
-  //
-  // 그리고 **위쪽에 밝은 1px 을 넣는다.** 어두운 면은 그림자로 띄울 수 없으니
-  // 위에서 빛을 받는 모서리로 띄운다 (Apple §12). `border-floating` 이 사방을
-  // 두르는 것과 별개로, 이것은 광원이 위에 있다는 신호다.
-  #{v("shadow-1")}: 0 0.75rem 1.75rem rgb(0 0 0 / 40%);
-  #{v("shadow-2")}:
+  // `shadow-1`~`3` 은 라이트와 크기가 같고 진하기만 50 · 68 · 80% 다 (`DESIGN.md` Elevation & Depth).
+  #{v("shadow-1")}: 0 0.0625rem 0.25rem rgb(0 0 0 / 50%);
+  #{v("shadow-2")}: 0 0.125rem 0.625rem rgb(0 0 0 / 68%);
+  #{v("shadow-3")}: 0 0.25rem 1rem rgb(0 0 0 / 80%);
+
+  // 임시 이름의 다크 값 — 아래 `:root` 「임시 이름」 절. 여기에만 **위쪽에 밝은 1px 이 있다.**
+  // 어두운 면은 그림자로 띄울 수 없으니 위에서 빛을 받는 모서리로 띄운다 (Apple §12). `border-floating` 이
+  // 사방을 두르는 것과 별개로, 이것은 광원이 위에 있다는 신호다.
+  #{iv("tmp-shadow-2")}:
     inset 0 1px 0 var(#{v("color-gray-a5")}),
     0 0.0625rem 0.125rem rgb(0 0 0 / 40%),
     0 0.875rem 2.25rem rgb(0 0 0 / 55%);
-  #{v("shadow-3")}:
+  #{iv("tmp-shadow-3")}:
     inset 0 1px 0 var(#{v("color-gray-a5")}),
     0 0.125rem 0.25rem rgb(0 0 0 / 45%),
     0 1.75rem 4rem rgb(0 0 0 / 62%);
@@ -877,12 +880,17 @@
     // ═════════════════════════════════════════════════════════════
 
     // ── space (4px 기준)
-    // 5·7·8·9 가 없는 것은 쓰이지 않아서다. 스케일은 기계적으로 채우지 않는다.
+    // 열 단이고 값은 `DESIGN.md` 머리 값 `spacing` 이다. 새 값은 끝 번호 다음으로만 더한다.
     #{v("space-1")}: 0.25rem; // 4px
     #{v("space-2")}: 0.5rem; // 8px
     #{v("space-3")}: 0.75rem; // 12px
     #{v("space-4")}: 1rem; // 16px
     #{v("space-5")}: 1.5rem; // 24px
+    #{v("space-6")}: 2rem; // 32px
+    #{v("space-7")}: 2.5rem; // 40px
+    #{v("space-8")}: 3rem; // 48px
+    #{v("space-9")}: 4rem; // 64px
+    #{v("space-10")}: 6rem; // 96px
 
     // 의미 간격 — "규칙이 따로 없으면 이것" ★
     // 모든 조합에 간격을 정의하려다 실패하는 대신 fallback 을 명시적 토큰으로 만든다.
@@ -891,15 +899,20 @@
     #{v("space-panel-compact")}: var(#{v("space-4")});
     #{v("space-panel-card")}: var(#{v("space-5")});
 
-    // ── radius (4px 기준)
-    // 둥근 정도는 컨테이너 높이 × 1/8, 반올림, 홀수면 위 짝수, **최대 12** — KRDS 형태(131쪽, C1).
-    // 그래서 6 · 10 이 필요하고(button·input 6, card·dialog 10) 16 · 24 는 없다.
-    // 번호는 순서다 (2026-09-11 · tokens.md §2). 새 값은 끝 번호로만 더한다 — 중간에 끼우면 뒤가 밀려 BREAKING 이다.
-    #{v("radius-1")}: 0.25rem; // 4px — chip · checkbox · tag (small)
-    #{v("radius-2")}: 0.375rem; // 6px — button · input · select (medium · small 40~48)
-    #{v("radius-3")}: 0.5rem; // 8px — toast · large button · large input (56~64)
-    #{v("radius-4")}: 0.625rem; // 10px — card (72~80). 지금 컴포넌트가 쓰는 자리는 없다 (accordion 은 radius-5 로)
-    #{v("radius-5")}: 0.75rem; // 12px — dialog · menu · bottom sheet · accordion card (xlarge, max)
+    // ── radius
+    // 열 단이고 값은 `DESIGN.md` 머리 값 `rounded` 다. 높이에서 셈하지 않고 고른다 (Shapes 절).
+    // 번호는 순서다. 새 값은 끝 번호로만 더한다 — 중간에 끼우면 뒤가 밀려 BREAKING 이다.
+    // ⚠️ `1`~`5` 를 읽는 컴포넌트는 아직 없다. 옛 값은 아래 「임시 이름」 절이 들고 있다.
+    #{v("radius-1")}: 0.125rem; // 2px
+    #{v("radius-2")}: 0.25rem; // 4px
+    #{v("radius-3")}: 0.375rem; // 6px
+    #{v("radius-4")}: 0.5rem; // 8px
+    #{v("radius-5")}: 0.625rem; // 10px
+    #{v("radius-6")}: 0.75rem; // 12px
+    #{v("radius-7")}: 0.875rem; // 14px
+    #{v("radius-8")}: 1rem; // 16px
+    #{v("radius-9")}: 1.25rem; // 20px
+    #{v("radius-10")}: 1.5rem; // 24px
     // pill — 양끝이 완전한 반원. 비정사각 요소는 반드시 이것을 쓴다.
     #{v("radius-full")}: 9999px;
     // ⚠️ **정사각 전용.** 가로세로가 다른 요소에 쓰면 타원이 된다.
@@ -932,20 +945,36 @@
     #{v("line-height-5")}: 1.5; // 20 → 30px
 
     // 큰 글자일수록 자간을 좁히는 광학 보정. 같은 번호끼리 짝지어 쓴다.
-    // 자간은 0 — KRDS 는 display·heading large 이상에만 +1px 을 주고 나머지는 0 이다(110~117쪽, B2).
-    // 음수 자간을 쓰던 근거(시스템 글꼴)는 Pretendard 로 바꾸며 사라졌다. 토큰은 짝을 위해 남긴다.
-    #{v("letter-spacing-1")}: 0;
-    #{v("letter-spacing-2")}: 0;
-    #{v("letter-spacing-3")}: 0;
-    #{v("letter-spacing-4")}: 0;
-    #{v("letter-spacing-5")}: 0;
+    // 12~14px 은 -1%, 15~20px 은 -2.5% 다 (`DESIGN.md` Typography 3번).
+    // ⚠️ 컴포넌트 글자는 아직 0 이다. `typo()` 가 아래 「임시 이름」 절의 값을 읽는다.
+    #{v("letter-spacing-1")}: -0.01em;
+    #{v("letter-spacing-2")}: -0.01em;
+    #{v("letter-spacing-3")}: -0.025em;
+    #{v("letter-spacing-4")}: -0.025em;
+    #{v("letter-spacing-5")}: -0.025em;
 
     // 굵기는 둘 — KRDS 표준형은 400 · 700 뿐이다(104쪽 · 체크리스트 [서체 7], B1).
     // medium(500) · semi-bold(600) 은 2026-09-04 에 지웠다. 라벨·태그는 regular, 액션·제목은 bold.
     #{v("font-weight-regular")}: 400;
     #{v("font-weight-bold")}: 700;
 
+    // ── height · target · size-icon — `DESIGN.md` 머리 값 `sizes`. 아직 읽는 컴포넌트가 없다
+    // 보이는 높이는 `height-*`, 누르는 칸은 `target-*`, 아이콘 글자 모양은 `size-icon-<번호>` 에서 고른다.
+    // `target-*` 는 이름 하나가 높이와 폭 한 세트라 `min-width` 와 `min-height` 에 같은 이름을 함께 쓴다.
+    #{v("height-1")}: 1.5rem; // 24px
+    #{v("height-2")}: 2rem; // 32px
+    #{v("height-3")}: 2.25rem; // 36px
+    #{v("height-4")}: 2.5rem; // 40px
+    #{v("height-5")}: 3rem; // 48px
+    #{v("height-6")}: 3.5rem; // 56px
+    #{v("target-1")}: 2.5rem; // 40px — 모바일 Header 안의 아이콘 버튼. 그 밖에서는 까닭을 남긴다
+    #{v("target-2")}: 2.75rem; // 44px — 누르는 칸 기본
+    #{v("size-icon-1")}: 1rem; // 16px
+    #{v("size-icon-2")}: 1.25rem; // 20px
+    #{v("size-icon-3")}: 1.5rem; // 24px
+
     // ── size (불규칙 실측값 — 역할 이름을 유지한다)
+    // 지금 컴포넌트가 읽는 옛 이름이다. 컴포넌트가 위 번호 이름으로 옮기면 지운다.
     // 어느 자리에 어느 크기를 쓰는지는 design-system.md §5-2 아이콘 매트릭스가 정한다.
     #{v("size-icon-md")}: 0.875rem; // 14px
     #{v("size-icon-lg")}: 1rem; // 16px
@@ -982,7 +1011,8 @@
     // ⚠️ **컴포넌트 훅을 두지 않는다.** 포커스 표시가 얇아지면 키보드 사용자만
     //    영향을 받고 소비자는 알아채지 못한다 — 색과 같은 성격이다.
     #{v("focus-width")}: 2px;
-    #{v("focus-offset")}: 0.25rem;
+    // 띄우는 거리도 px 그대로 둔다 (`DESIGN.md` Shapes). 컴포넌트는 아직 아래 「임시 이름」 절의 4px 을 읽는다.
+    #{v("focus-offset")}: 2px;
 
     // ── opacity (상태 표현) ★
     //
@@ -1006,6 +1036,12 @@
     #{v("scale-94")}: 0.94; // 작은 요소 — 아이콘 버튼 · 칩
     #{v("scale-96")}: 0.96; // 중간
     #{v("scale-98")}: 0.98; // 큰 요소 — 전면 버튼 · 카드
+    // `DESIGN.md` 머리 값 `motion.scale` 의 쓰임 이름. 컴포넌트가 옮겨 오면 위 넷을 지운다.
+    #{v("scale-press-bare")}: 0.9; // 면이 없는 요소
+    #{v("scale-press-small")}: 0.94;
+    #{v("scale-press-medium")}: 0.96;
+    #{v("scale-press-large")}: 0.98;
+    #{v("scale-enter-floating")}: 0.97; // 뜨는 것의 시작 배율 — 눌림이 아니다
 
     // ── focus ring ★
     // **elevation 이 아니다.** 그래서 `shadow-*` 가 아니라 `focus-*` 다.
@@ -1016,18 +1052,18 @@
     #{v("focus-ring-error")}: 0 0 0 0.25rem var(#{v("color-danger-a5")});
 
     // ── shadow (고도 — 3단계)
-    // **떠 있는 것의 그림자는 두 겹이다** — design-system.md §2-5-2.
-    // 가까운 짧은 것이 가장자리를 바닥에 붙들고, 먼 부드러운 것이 거리를 만든다.
-    // 한 겹만 두면 멀리 퍼지는 쪽이 옅어서 가장자리가 뜨지 않고, 그 자리를
-    // 실선 테두리가 대신하게 된다 — 그러면 "떠 있음"이 아니라 "테두리 친 상자"다.
-    // 링은 `border-floating`(반투명)이 맡는다. 실선과 함께 쓰지 않는다.
-    #{v("shadow-1")}: 0 0.75rem 1.75rem rgb(17 24 39 / 6%); // 카드·인라인 드롭다운
-    #{v("shadow-2")}:
-      0 0.0625rem 0.125rem rgb(17 24 39 / 4%),
-      0 0.75rem 2rem rgb(17 24 39 / 10%); // 팝오버·메뉴·달력
-    #{v("shadow-3")}:
-      0 0.125rem 0.25rem rgb(17 24 39 / 6%),
-      0 1.5rem 3.5rem rgb(17 24 39 / 16%); // 모달·토스트
+    // 한 겹, 순수 검정이다 (`DESIGN.md` Elevation 1번). 딤 없이 뜨는 것(목록 · 달력 · 툴팁 · 토스트)은 `shadow-floating` 을 쓴다.
+    // ⚠️ `2` 와 `3` 을 읽는 컴포넌트는 아직 없다. 옛 두 겹 값은 아래 「임시 이름」 절이 들고 있다.
+    #{v("shadow-1")}: 0 0.0625rem 0.25rem rgb(0 0 0 / 8%);
+    #{v("shadow-2")}: 0 0.125rem 0.625rem rgb(0 0 0 / 10%);
+    #{v("shadow-3")}: 0 0.25rem 1rem rgb(0 0 0 / 12%);
+    #{v("shadow-floating")}: var(#{v("shadow-3")});
+
+    // ── blur — 딤 아래 배경 흐림. 기본은 꺼짐(0px)이고 켜면 `blur-1` 을 가리킨다 (`DESIGN.md` Elevation 5번)
+    // `0px` 의 단위를 떼지 않는다 — `calc()` 안에 들어가면 단위 없는 0 은 무효다.
+    #{v("blur-1")}: 0.5rem; // 8px
+    #{v("overlay-blur")}: 0px;
+
     // 토스트 표시점 둘레의 은은한 후광. 고도(elevation)도 포커스도 아니므로
     // shadow-1~3 · focus-ring-* 어느 쪽도 아니다.
     #{v("shadow-ring-brand")}: 0 0 0 0.25rem var(#{v("color-brand-a4")});
@@ -1049,6 +1085,16 @@
     #{v("duration-6")}: 300ms;
     // 7 · 8(350 · 400)은 2026-09-11 에 지웠다 — 시트가 스프링으로, 풀팝업이 6 으로 간 뒤
     // 참조 0 인 죽은 토큰이었다(tokens.md §5-3). UI 는 300ms 아래다(motion.md §5-2).
+    //
+    // 쓰임 이름 다섯 — `DESIGN.md` 머리 값 `motion.duration`. 번호를 **참조**하므로 아래 모션 최소화 블록의 1ms 가 따라온다.
+    // 색 전이 — hover · 눌림 색 · 입력 테두리
+    #{v("duration-feedback")}: var(#{v("duration-3")});
+    // 목록 · 달력 · 메뉴
+    #{v("duration-floating-enter")}: var(#{v("duration-4")});
+    #{v("duration-floating-exit")}: var(#{v("duration-3")});
+    // 대화 상자 · 전체 팝업 · 드로어
+    #{v("duration-overlay-enter")}: var(#{v("duration-6")});
+    #{v("duration-overlay-exit")}: var(#{v("duration-4")});
 
     // ── easing — 비대칭은 **시간**이 만든다. 곡선은 둘 다 즉시 반응한다 ★
     //
@@ -1069,11 +1115,18 @@
     #{v("easing-standard")}: cubic-bezier(0.2, 0, 0, 1); // 기능적 마이크로
     #{v("easing-enter")}: cubic-bezier(0, 0, 0.15, 1); // ease-out 계열
     #{v("easing-exit")}: cubic-bezier(0, 0, 0.15, 1); // enter 와 같은 값
-    // 실측으로 고른 값이다. 300ms·60fps 프레임당 진행률 —
-    //   (0.03, 0.4, 0.1, 1)  첫 38% → 15.8%  두 번째에 2.4배로 급락한다
-    //   (0.16, 1, 0.3, 1)    첫 31% → 22.5%  완만하게 줄어든다
-    #{v("easing-enter-emphasized")}: cubic-bezier(0.16, 1, 0.3, 1);
-    #{v("easing-exit-emphasized")}: cubic-bezier(0.16, 1, 0.3, 1); // 같은 값
+    // ⚠️ 화면 위로 뜨는 것이 들어오는 곡선이다. CSS 로 읽는 컴포넌트가 없고, 대화 상자 · 목록 · 달력 · 툴팁 ·
+    //    토스트는 `internal/motion.ts` 의 옛 값 (0.16, 1, 0.3, 1) 로 움직인다. 컴포넌트를 옮길 때 그 사본을 이 값에 맞춘다.
+    #{v("easing-enter-emphasized")}: cubic-bezier(0.23, 1, 0.32, 1);
+    // `DESIGN.md` 에 없는 옛 이름이다. 값도 옛 값 그대로 둔다.
+    #{v("easing-exit-emphasized")}: cubic-bezier(0.16, 1, 0.3, 1);
+    #{v("easing-drawer")}: cubic-bezier(
+      0.32,
+      0.72,
+      0,
+      1
+    ); // 가로로 밀려 나오는 패널 · 전체 팝업
+    #{v("easing-color")}: ease; // 색 전이. 지금 컴포넌트는 `easing-standard` 를 읽는다
 
     // ── 크기가 변하는 모션 전용 ★
     //
@@ -1104,6 +1157,29 @@
     // 값을 복사해 두면 그 장치를 우회하게 된다.
     #{v("duration-pressed")}: var(#{v("duration-3")}); // 150ms
     #{v("easing-pressed")}: cubic-bezier(0, 0, 0.15, 1);
+
+    // ── 임시 이름 — 이름은 같고 값이 바뀐 토큰의 **옛 값** ★
+    //
+    // 모서리 · 자간 · 그림자 · 포커스 거리는 토큰 이름을 두고 값만 `DESIGN.md` 로 옮겼다. 컴포넌트가 그 이름을
+    // 그대로 읽으면 스물아홉의 모양이 한꺼번에 바뀐다. 그래서 컴포넌트는 옛 값을 든 이 이름을 읽는다.
+    // 컴포넌트를 `DESIGN.md` 로 옮길 때 그 자리를 토큰 이름으로 바꾸고, 읽는 자리가 0 이 되면 절을 지운다.
+    //
+    // ⚠️ 번호는 **옛 번호**다. `tmp-radius-2` 는 6px 이고 같은 값의 토큰은 `radius-3` 이다.
+    // ⚠️ 새 코드에서 쓰지 않는다. 내부 배선(`--nui-_`)이라 소비자 창구도 아니다.
+    #{iv("tmp-radius-1")}: 0.25rem; // 4px — checkbox · 목록 안 작은 버튼 · toast 액션
+    #{iv("tmp-radius-2")}: 0.375rem; // 6px — button · input · select · tooltip · 날짜 버튼
+    #{iv("tmp-radius-3")}: 0.5rem; // 8px — large button · large input · toast
+    #{iv("tmp-radius-4")}: 0.625rem; // 10px — accordion `separated` 항목
+    #{iv("tmp-radius-5")}: 0.75rem; // 12px — popup · bottom sheet · 목록 · 달력 · accordion `box`
+    #{iv("tmp-letter-spacing")}: 0; // 옛 `letter-spacing-1`~`5` 가 모두 0 이라 하나다
+    #{iv("tmp-focus-offset")}: 0.25rem;
+    // 두 겹이다. 가까운 짧은 것이 가장자리를 바닥에 붙들고, 먼 부드러운 것이 거리를 만든다.
+    #{iv("tmp-shadow-2")}:
+      0 0.0625rem 0.125rem rgb(17 24 39 / 4%),
+      0 0.75rem 2rem rgb(17 24 39 / 10%); // 목록 · 달력 · tooltip
+    #{iv("tmp-shadow-3")}:
+      0 0.125rem 0.25rem rgb(17 24 39 / 6%),
+      0 1.5rem 3.5rem rgb(17 24 39 / 16%); // popup · toast
 
     // ── z-index (오버레이 계층 단일 출처)
     #{v("z-tooltip")}: 20; // 제자리 툴팁 — 자기 부모 안에서만
