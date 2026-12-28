@@ -1,6 +1,6 @@
 # nui-kit DESIGN.color-values.md
 
-이 파일은 같은 폴더 `DESIGN.md` 의 짝이고, 생성기가 미리 뽑아 둔 색 값만 싣는다. 기본 브랜드 색의 다크 값(Dark Values)과 프리셋 185 색마다 뽑은 값(Preset Values)이다. 원칙과 값은 `DESIGN.md` 가 정본이고, 둘이 다르면 `DESIGN.md` 가 맞다. 킷 코드는 아직 옛 값이다(`DESIGN.md` Known Gaps).
+이 파일은 같은 폴더 `DESIGN.md` 의 짝이고, 색 생성기가 미리 뽑은 값만 다룬다. 기본 브랜드 색의 다크 값(Dark Values)을 싣고, 프리셋 185 색마다 뽑은 값(Preset Values)은 설명만 싣는다. 원칙과 값은 `DESIGN.md` 가 정본이고, 둘이 다르면 `DESIGN.md` 가 맞다. 킷 코드는 아직 옛 값이다(`DESIGN.md` Known Gaps).
 
 ## Dark Values
 
