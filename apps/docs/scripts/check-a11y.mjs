@@ -602,6 +602,24 @@ function ratio(a, b) {
 const parse = (css) =>
   (css.match(/\d+(\.\d+)?/g) ?? []).slice(0, 3).map(Number);
 
+const DATE_INPUT = ".nui-textfield__input";
+const CALENDAR = ".nui-datepicker__dropdown";
+/** 이번 달 안에서 고를 수 있는 날짜만 — 오늘이 며칠이든 같은 자리를 고른다 */
+const SELECTABLE_DAY =
+  ".nui-daypicker__day:not(.nui-daypicker__outside):not(.nui-daypicker__disabled) .nui-daypicker__day-button:not(:disabled)";
+const SELECTED_DAY = ".nui-daypicker__selected .nui-daypicker__day-button";
+const RANGE_START_DAY =
+  ".nui-daypicker__range-start .nui-daypicker__day-button";
+
+/** 날짜 버튼은 색과 면이 전환으로 바뀐다. 도중 값을 재지 않게 끝까지 기다린다 (scripts.md §10) */
+async function waitForTransitionEnd(page, selector) {
+  const element = page.locator(selector).filter({ visible: true }).first();
+  await element.waitFor({ state: "visible", timeout: 3000 });
+  await element.evaluate((node) =>
+    Promise.allSettled(node.getAnimations().map((a) => a.finished)),
+  );
+}
+
 /**
  * [라벨, 페이지, 셀렉터, 최소비율, 열기]
  * 큰 글자(18.66px+ bold, 24px+)는 3.0. 비활성은 하한 2.0.
@@ -786,6 +804,34 @@ const CONTRAST_TARGETS = [
     4.5,
     async (page) =>
       page.getByRole("button", { name: "상품 상세 보기" }).first().click(),
+  ],
+  // 고른 날짜의 면은 `control-accent` 라 다크에서 밝게 뒤집힌다. 글자가 반전 짝이 아니면
+  // 다크에서만 숫자가 사라진다 — 1.16:1 이었다 (2026-12-24)
+  [
+    "Datepicker 고른 날짜",
+    "/components/datepicker",
+    SELECTED_DAY,
+    4.5,
+    async (page) => {
+      await page.locator(DATE_INPUT).first().click();
+      await page.locator(SELECTABLE_DAY).first().click();
+      // 고르면 달력이 닫힌다. 다 닫힌 뒤 다시 열어 고른 날짜를 잰다
+      await page.locator(CALENDAR).waitFor({ state: "detached" });
+      await page.locator(DATE_INPUT).first().click();
+      await waitForTransitionEnd(page, SELECTED_DAY);
+    },
+  ],
+  [
+    "DateRangePicker 기간 시작",
+    "/components/date-range-picker",
+    RANGE_START_DAY,
+    4.5,
+    async (page) => {
+      await page.locator(DATE_INPUT).first().click();
+      await page.locator(SELECTABLE_DAY).nth(0).click();
+      await page.locator(SELECTABLE_DAY).nth(1).click();
+      await waitForTransitionEnd(page, RANGE_START_DAY);
+    },
   ],
 ];
 
