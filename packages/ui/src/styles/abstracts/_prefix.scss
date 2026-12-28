@@ -14,7 +14,7 @@ $prefix: "nui" !default;
 }
 
 // 공개 CSS 변수:  #{v("color-primary")}     -> --nui-color-primary
-// 소비자가 덮어써도 되는 커스터마이징 훅.
+// 프로젝트가 읽어 쓰는 이름이다. 덮어쓰는 창구는 아니다. 프로젝트가 바꾸는 것은 브랜드 색 하나다 (`DESIGN.md` Overview).
 @function v($name) {
   @return --#{$prefix}-#{$name};
 }

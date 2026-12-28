@@ -1,0 +1,81 @@
+@use "sass:map";
+@use "prefix" as *;
+@use "type-width" as *;
+
+// 여러 컴포넌트가 함께 쓰는 글자 역할 여덟. 이름과 값은 `DESIGN.md` 머리 값 `typography` 그대로다.
+// 컴포넌트를 `DESIGN.md` 로 옮길 때 `typo()` 를 이것으로 바꾼다. 아직 부르는 컴포넌트가 없어 배포 CSS 에는 나오지 않는다.
+//
+// 값이 같아도 역할이 다르면 줄을 따로 둔다. 한 역할만 바뀔 때 다른 역할이 따라 바뀌지 않게 하려는 것이다.
+// 한 컴포넌트만 쓰는 글자(대화 상자 제목, 토스트, 날짜 칸)는 여기 더하지 않고 그 컴포넌트 파일에 둔다.
+// 글자색은 여기 없다. 자리와 상태마다 다르다 (Typography 6번, 7번).
+//
+// 크기, 굵기, 행간은 값을 바로 적는다. 프로젝트가 컴포넌트 글자를 덮어쓰는 자리가 아니라서 공개 변수로 열지 않는다.
+// 자간만 변수를 읽는다. `--nui-letter-spacing-*` 를 0 으로 두면 킷 글자 전체의 자간이 0 이 되는 스위치다 (Typography 3번).
+// 자간 변수의 번호는 크기 구간이다. 13px 은 1, 14px 은 2, 15px 과 16px 은 3 을 읽는다.
+$type-roles: (
+  // 버튼 라벨, medium. 15px
+  "buttonLabel": (
+      "size": 0.9375rem,
+      "weight": 600,
+      "line": 1.5,
+      "spacing": var(#{v("letter-spacing-3")}),
+    ),
+  // 13px
+  "buttonLabelSmall": (
+      "size": 0.8125rem,
+      "weight": 600,
+      "line": 1.5,
+      "spacing": var(#{v("letter-spacing-1")}),
+    ),
+  // 16px
+  "buttonLabelLarge": (
+      "size": 1rem,
+      "weight": 600,
+      "line": 1.5,
+      "spacing": var(#{v("letter-spacing-3")}),
+    ),
+  // 입력 칸 글자. 16px
+  "inputText": (
+      "size": 1rem,
+      "weight": 400,
+      "line": 1.5,
+      "spacing": var(#{v("letter-spacing-3")}),
+    ),
+  // 폼 라벨. 14px
+  "fieldLabel": (
+      "size": 0.875rem,
+      "weight": 400,
+      "line": 1.5,
+      "spacing": var(#{v("letter-spacing-2")}),
+    ),
+  // 도움말. 13px
+  "helperText": (
+      "size": 0.8125rem,
+      "weight": 400,
+      "line": 1.5,
+      "spacing": var(#{v("letter-spacing-1")}),
+    ),
+  // 오류 메시지. 13px
+  "errorMessage": (
+      "size": 0.8125rem,
+      "weight": 400,
+      "line": 1.5,
+      "spacing": var(#{v("letter-spacing-1")}),
+    ),
+  // 체크박스, 라디오, 스위치 옆 라벨. 16px
+  "choiceLabel": (
+      "size": 1rem,
+      "weight": 400,
+      "line": 1.5,
+      "spacing": var(#{v("letter-spacing-3")}),
+    )
+);
+
+// 쓰는 법: `@include type-role("fieldLabel");`
+@mixin type-role($name) {
+  @if not map.has-key($type-roles, $name) {
+    @error "모르는 글자 역할: #{$name}. 있는 것: #{map.keys($type-roles)}";
+  }
+
+  @include type-bundle(map.get($type-roles, $name));
+}
