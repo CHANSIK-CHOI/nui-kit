@@ -6,12 +6,16 @@
  *   node scripts/color/cli-apply-test.mjs --selftest   layout 판정 함수의 검출력
  *
  * 못 보던 것 — 패키지 프리셋을 import 한 layout 에서 테마 줄이 프리셋 **앞**에 들어갔다. 둘 다 레이어 밖
- * `:root{}` 라 프리셋이 이겨 고른 색이 조용히 안 먹었다(exit 0, 경고 없음). `verify:cli` 는 생성 바이트,
- * 패키지 쓰기, 종료 코드만 본다. 종료 코드와 출력 자리의 단언은 그쪽과 같은 `judge` 를 쓴다.
+ * `:root{}` 라 프리셋이 이겨 고른 색이 조용히 안 먹었다(exit 0, 경고 없음). 생성 바이트, 패키지 쓰기,
+ * 종료 코드는 `check-cli-bundle.mjs` 가 보고, 이 시험은 `verify:cli` 안에서 그 뒤에 돈다. 종료 코드와
+ * 출력 자리의 단언은 그쪽과 같은 `judge` 를 쓴다.
  *
- * 임시 폴더는 os.tmpdir() 아래에 만들고 끝나면 지운다. 패키지 폴더에는 아무것도 남기지 않는다.
+ * 시나리오는 동시에 돌린다. 명령을 백 번 넘게 불러 하나씩이면 이것만 20초를 넘고, 명령이 멈추는 결함이면
+ * RUN_TIMEOUT_MS 가 부른 수만큼 쌓인다.
+ *
+ * 임시 폴더는 os.tmpdir() 아래에 만들고 끝나거나 끊기면 지운다. 패키지 폴더에는 아무것도 남기지 않는다.
  */
-import { spawnSync } from "node:child_process";
+import { spawn } from "node:child_process";
 import {
   chmodSync,
   existsSync,
@@ -21,7 +25,7 @@ import {
   rmSync,
   writeFileSync,
 } from "node:fs";
-import { tmpdir } from "node:os";
+import { availableParallelism, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { onExitReceipt } from "../../../../.github/scripts/lib/script-kit.mjs";
@@ -628,21 +632,53 @@ const SCENARIOS = [
   },
 ];
 
-/** 끝나지 않는 명령을 실패로 끊는 시간. 보통은 1초 안에 끝난다 */
-const RUN_TIMEOUT_MS = 30_000;
+/**
+ * 끝나지 않는 명령을 실패로 끊는 시간. 보통은 1초 안에 끝난다.
+ * 30초면 명령이 모두 멈출 때 CI 잡 한도 15분에 닿아 10초로 둔다
+ */
+const RUN_TIMEOUT_MS = 10_000;
+
+/**
+ * 시험을 그만두라는 신호. 끊겼거나 시나리오 하나가 예외로 죽으면 켠다. 켜지면 돌던 명령이 죽고 새 명령은
+ * 안 부르므로, 시나리오마다 제 finally 까지 가서 임시 폴더를 지운다
+ */
+const stop = new AbortController();
+for (const name of ["SIGINT", "SIGTERM", "SIGHUP"]) {
+  process.on(name, () => stop.abort(new Error(`${name} 로 끊겼다`)));
+}
+
+/** 명령을 한 번 부르고 끝날 때까지 기다린다. 시간이 넘어 끊겼으면 status 가 null 이다 */
+function runCommand(bin, args, cwd) {
+  stop.signal.throwIfAborted();
+  runs++;
+  return new Promise((resolve, reject) => {
+    const child = spawn(process.execPath, [bin, ...args], {
+      cwd,
+      stdio: ["ignore", "pipe", "pipe"],
+      timeout: RUN_TIMEOUT_MS,
+      signal: stop.signal,
+    });
+    let stdout = "";
+    let stderr = "";
+    child.stdout.setEncoding("utf8").on("data", (text) => {
+      stdout += text;
+    });
+    child.stderr.setEncoding("utf8").on("data", (text) => {
+      stderr += text;
+    });
+    // 뜬 명령이 stop 으로 죽을 때도 error 가 온다. 그때는 다 끝난 뒤인 close 를 기다린다
+    child.on("error", (error) => {
+      if (child.pid === undefined) reject(error);
+    });
+    child.on("close", (status) => resolve({ status, stdout, stderr }));
+  });
+}
 
 /** 임시 폴더에 layout 을 두고 명령을 부른 결과. 권한은 읽기 전에 되돌린다 */
-function runScenario(bin, scenario) {
+async function runScenario(bin, scenario) {
   const cwd = mkdtempSync(join(tmpdir(), "nui-cli-apply-"));
   const layout = join(cwd, "app", "layout.tsx");
-  const call = (args) => {
-    runs++;
-    return spawnSync(process.execPath, [bin, ...args], {
-      cwd,
-      encoding: "utf8",
-      timeout: RUN_TIMEOUT_MS,
-    });
-  };
+  const call = (args) => runCommand(bin, args, cwd);
   try {
     for (const [path, content] of Object.entries(scenario.files ?? {})) {
       writeFileSync(join(cwd, path), content, "utf8");
@@ -652,9 +688,9 @@ function runScenario(bin, scenario) {
       writeFileSync(layout, scenario.layout, "utf8");
       if (scenario.mode !== undefined) chmodSync(layout, scenario.mode);
     }
-    if (scenario.firstArgs) call(scenario.firstArgs);
-    if (scenario.isRepeated) call(scenario.args);
-    const { status, stdout, stderr } = call(scenario.args);
+    if (scenario.firstArgs) await call(scenario.firstArgs);
+    if (scenario.isRepeated) await call(scenario.args);
+    const { status, stdout, stderr } = await call(scenario.args);
     if (scenario.mode !== undefined) chmodSync(layout, 0o644);
     return {
       status,
@@ -666,6 +702,25 @@ function runScenario(bin, scenario) {
   } finally {
     rmSync(cwd, { recursive: true, force: true });
   }
+}
+
+/** 시나리오들을 CPU 수까지 동시에 돌리고 시나리오마다의 결과를 Map 으로 준다 */
+async function runScenarios(bin, scenarios) {
+  const results = new Map();
+  const waiting = scenarios.values();
+  const worker = async () => {
+    try {
+      // 일꾼들이 iterator 하나를 나눠 써서 시나리오마다 한 번씩만 돈다
+      for (const scenario of waiting) {
+        results.set(scenario, await runScenario(bin, scenario));
+      }
+    } catch (error) {
+      stop.abort(error);
+    }
+  };
+  await Promise.all(Array.from({ length: availableParallelism() }, worker));
+  stop.signal.throwIfAborted();
+  return results;
 }
 
 /** 종료 코드와 stdout, stderr 가 기대와 다른 점들 */
@@ -688,6 +743,7 @@ function outputViolations(scenario, r) {
 
 // root 와 Windows 에서는 chmod 가 읽기와 쓰기를 막지 못한다
 const canDenyByMode = (process.getuid?.() ?? 0) !== 0;
+const canRun = (scenario) => scenario.mode === undefined || canDenyByMode;
 
 for (const [label, bin] of [
   ["소스 scripts/color/cli.mjs", join(PKG, "scripts", "color", "cli.mjs")],
@@ -699,13 +755,14 @@ for (const [label, bin] of [
     continue;
   }
   const before = checks;
+  const results = await runScenarios(bin, SCENARIOS.filter(canRun));
   for (const scenario of SCENARIOS) {
-    if (scenario.mode !== undefined && !canDenyByMode) {
+    if (!canRun(scenario)) {
       skipped++;
       console.log(`  ⏭️ ${scenario.name} — 권한이 안 걸리는 사용자`);
       continue;
     }
-    const r = runScenario(bin, scenario);
+    const r = results.get(scenario);
     check(`${scenario.name} · 출력`, outputViolations(scenario, r));
     if (scenario.after !== undefined) {
       check(
