@@ -263,9 +263,18 @@ function PopupBaseInner({
     onRequestClose?.();
   }, [onRequestClose]);
 
+  // 내 위에 아직 사라지지 않은 팝업이 있나 — `isTopmost` 와 달리 닫히는 중인 것도 센다.
+  // store 에 내 `id` 가 없으면(소비자가 바꿔 넘김) 거짓이라 `isTopmost` 만으로 움직인다.
+  const isCovered = usePopupStore(({ items }) => {
+    const index = items.findIndex((item) => item.id === id);
+
+    return index !== -1 && index < items.length - 1;
+  });
+
   const { panelRef } = usePopupPanelA11y({
     open,
     isTopmost,
+    isCovered,
     shouldCloseOnEscape,
     onRequestClose: onRequestClose ? requestClose : undefined,
   });
