@@ -23,8 +23,12 @@ const COMPONENTS_DIR = join(
   "components",
 );
 
-/** 컴포넌트가 직접 참조하면 안 되는 primitive 색 접두사 */
-const PRIMITIVE_COLOR = /v\("(color-[a-z0-9-]+)"\)/g;
+/**
+ * 컴포넌트가 직접 참조하면 안 되는 primitive 색(색표) — `color-brand-9` · `color-gray-a3` · `color-white`.
+ * `DESIGN.md` 의 semantic 이름도 `color-` 로 시작한다(`color-bg-brand`). 갈래 다섯은 색표가 아니다.
+ */
+const PRIMITIVE_COLOR =
+  /v\("(color-(?!(?:bg|text|line|layer|status)-)[a-z0-9-]+)"\)/g;
 
 /**
  * 역할군 ↔ CSS 속성.
@@ -50,19 +54,115 @@ const ROLE_RULES = [
       /^(surface-[a-z-]+|layer-[a-z-]+|control-bg[a-z-]*|action-bg[a-z-]*|status-[a-z-]+|gradient-[a-z-]+)$/,
     allow: /^(background[a-z-]*)$/,
   },
+  // `DESIGN.md` 머리 값 colors 의 이름. 갈래의 쓰임은 그 첫 주석이 정한다 — bg(바탕) · text(글자와 아이콘) ·
+  // line(테두리, 구분선, 포커스) · layer(겹쳐 쌓이는 면). status 는 한 갈래에 셋이 섞여 있어 끝 낱말로 나눈다.
+  {
+    role: "글자색",
+    token:
+      /^color-(text-[a-z-]+|status-[a-z]+-(on-solid|text(-strong|-on-inverse)?))$/,
+    allow: /^(color|caret-color|-webkit-text-fill-color|fill|stroke)$/,
+  },
+  {
+    role: "테두리색",
+    // `box-shadow` 는 자리를 밀지 않는 1px 선에 쓴다(Popup 스크롤 경계의 inset).
+    token: /^color-line-(?!focus)[a-z-]+$/,
+    allow: /^(border[a-z-]*|outline[a-z-]*|box-shadow)$/,
+  },
+  {
+    role: "포커스 링과 오류 테두리색",
+    // 링은 outline 으로 그리고 그림자로 그리지 않는다(`DESIGN.md` Shapes 포커스 링). 오류 입력 칸의 링은 status 의 line 이다.
+    token: /^color-(line-focus(-on-inverse)?|status-[a-z]+-line)$/,
+    allow: /^(border[a-z-]*|outline[a-z-]*)$/,
+  },
+  {
+    role: "배경",
+    token:
+      /^color-(bg-[a-z-]+|layer-[a-z-]+|status-[a-z]+-(solid|soft)(-hover|-pressed)?)$/,
+    allow: /^(background[a-z-]*)$/,
+  },
 ];
+
+/** `DESIGN.md` 의 semantic 색 이름 꼴 — 위 규칙 어디에도 들지 않으면 역할을 모르는 이름이다 */
+const SEMANTIC_COLOR = /^color-(bg|text|line|layer|status)-/;
 
 /**
  * 표면 hover 에 쓰면 안 되는 토큰 — 정적인 면(카드·구분 영역·읽기 전용)의 배경이다.
  * hover 는 `control-bg-hover`, active 는 `control-bg-active` 로 통일한다
  * (design-system.md §2-3).
+ * 값은 대신 쓸 이름이다. 옛 이름은 옛 이름끼리, `DESIGN.md` 이름은 `DESIGN.md` 이름끼리 잇는다.
  */
-const HOVER_BG_FORBIDDEN = new Set([
-  "surface-neutral-soft",
-  "surface-neutral-subtle",
-  "control-bg-subtle",
-  "control-bg-readonly",
+const HOVER_BG_FORBIDDEN = new Map([
+  ["surface-neutral-soft", "control-bg-hover"],
+  ["surface-neutral-subtle", "control-bg-hover"],
+  ["control-bg-subtle", "control-bg-hover"],
+  ["control-bg-readonly", "control-bg-hover"],
+  // 가만히 있는 면 (`DESIGN.md` 머리 값 colors.bg 의 주석). `neutral-faint` 는 hover 와 값이 같아도 역할이 다르다
+  ["color-bg-neutral-faint", "color-bg-hover"],
+  ["color-bg-neutral-subtle", "color-bg-hover"],
+  ["color-bg-subtle", "color-bg-hover"],
+  ["color-bg-field-readonly", "color-bg-hover"],
+  // 채움 면과 연한 면은 hover 이름을 따로 갖는다 (`DESIGN.md` Colors 9번)
+  ["color-bg-brand", "color-bg-brand-hover"],
+  ["color-bg-brand-soft", "color-bg-brand-soft-hover"],
+  ["color-bg-secondary", "color-bg-secondary-hover"],
+  ["color-bg-secondary-soft", "color-bg-secondary-soft-hover"],
+  ["color-bg-neutral", "color-bg-neutral-hover"],
+  ["color-bg-neutral-soft", "color-bg-neutral-soft-hover"],
+  ["color-status-danger-solid", "color-status-danger-solid-hover"],
+  ["color-status-danger-soft", "color-status-danger-soft-hover"],
 ]);
+
+/** 1) 절의 판정 — 색표(scale token)를 직접 참조한 이름 목록 */
+function primitiveProblems(css) {
+  return [...css.matchAll(PRIMITIVE_COLOR)].map(
+    (m) =>
+      `primitive 색 '${m[1]}' 을 직접 참조한다 — semantic 을 쓸 것 (design-system.md §1)`,
+  );
+}
+
+/** 2) 절의 판정 — 역할군과 속성이 어긋난 선언 목록 */
+function roleProblems(css) {
+  const out = [];
+  const declaration = /^\s*([a-z-]+)\s*:\s*([^;]*v\("([a-z0-9-]+)"\)[^;]*);/gm;
+  for (const m of css.matchAll(declaration)) {
+    const [, property, , token] = m;
+    if (
+      SEMANTIC_COLOR.test(token) &&
+      !ROLE_RULES.some((rule) => rule.token.test(token))
+    ) {
+      out.push(
+        `역할을 모르는 색 이름 '${token}' — \`DESIGN.md\` 머리 값 colors 에 있는 이름을 쓴다. 새 이름이면 ROLE_RULES 에 더한다`,
+      );
+    }
+    for (const rule of ROLE_RULES) {
+      if (rule.token.test(token) && !rule.allow.test(property)) {
+        out.push(
+          `${rule.role} 토큰 '${token}' 을 '${property}' 에 쓴다 — 역할군과 속성을 맞출 것 (tokens.md §4-3)`,
+        );
+      }
+    }
+  }
+  return out;
+}
+
+/** 4) 절의 판정 — hover 블록에 든, 가만히 있는 면의 이름 목록 */
+function hoverFaceProblems(css) {
+  const out = [];
+  // ⚠️ `[^}]*` 로 블록을 잡으면 `#{v("…")}` 의 `}` 에서 끊겨 두 번째 선언부터 못 본다.
+  //    실제로 Textfield 지우기 버튼의 hover 배경을 놓치고 있었다. 줄 첫머리의 `}` 까지 읽는다.
+  const hoverBlock = /:hover[^{]*\{([\s\S]*?)\n\s*\}/g;
+  for (const m of css.matchAll(hoverBlock)) {
+    for (const t of m[1].matchAll(/v\("([a-z0-9_-]+)"\)/g)) {
+      const next = HOVER_BG_FORBIDDEN.get(t[1]);
+      if (next) {
+        out.push(
+          `hover 배경에 '${t[1]}' 을 쓴다 — '${next}' 를 쓸 것 (design-system.md §2-3)`,
+        );
+      }
+    }
+  }
+  return out;
+}
 
 /**
  * 공개 훅(`hook()`) 규율 — 무엇을 열고, 이름을 어떻게 짓는가.
@@ -194,11 +294,11 @@ const DEPRECATED = {
   // 2026-09-11 — 번호를 순서대로 다시 매겼다 (tokens.md §2). 값은 그대로, 이름만.
   //   ⚠️ 옛 `radius-2/3` · `font-size-3/4/5` · `line-height-3/4/5` 는 **새 이름과 겹쳐** 여기 못 넣는다
   //      (같은 이름이 옛 뜻으로 남아 있어도 검사가 못 가른다 — 값 표로 본다). 겹치지 않는 옛 이름만 잡는다.
-  "radius-1_5": "radius-2",
-  "radius-2_5": "radius-4",
+  "radius-1_5": "radius-3",
+  "radius-2_5": "radius-5",
   "font-size-6": "font-size-5",
   "line-height-6": "line-height-5",
-  // 둥근 정도 최대 12 (KRDS C1) — 16 · 24 는 지웠다
+  // 모서리는 옛 px 와 같은 값의 지금 이름으로 잇는다 — 2026-12-29 에 `DESIGN.md` 값으로 번호가 하나씩 밀렸다
   // `radius-6`(12px) · `space-6`(32px) · `space-8`(48px)은 2026-12-29 DESIGN.md 의 치수로 **새 이름이 됐다** — 여기서 뺐다
   // semi-bold 는 bold 로 (KRDS B1, 2026-09-04)
   // font-weight-medium(500)은 `DESIGN.md` Typography 4번의 굵기 여섯에 들어 경고하지 않는다
@@ -213,11 +313,11 @@ const DEPRECATED = {
   "space-sm": "space-3",
   "space-md": "space-4",
   "space-lg": "space-5",
-  "radius-xs": "radius-1",
-  "radius-sm": "radius-3",
-  "radius-md": "radius-5",
-  "radius-lg": "(삭제 — 최대 12 · radius-5)",
-  "radius-xl": "(삭제 — 최대 12 · radius-5)",
+  "radius-xs": "radius-2",
+  "radius-sm": "radius-4",
+  "radius-md": "radius-6",
+  "radius-lg": "radius-8",
+  "radius-xl": "radius-10",
   "radius-pill": "radius-full",
   "radius-pill-fluid": "radius-full",
   "radius-round": "radius-circle",
@@ -402,7 +502,7 @@ function infiniteProblems(code) {
  * 예외는 `SPACE_LITERAL_ALLOW` 두 줄 — 토큰으로 셈할 수 없는 눈맞춤 보정(Accordion 화살표 1px · Field 메시지 -2px)이다.
  * 파일 · 속성 · 값이 모두 맞을 때만 빠지고, 트리에서 한 번도 안 맞은 예외는 문제로 낸다(목록이 낡으면 「0건」이 거짓말이 된다).
  * `tokens/` 로 시작하는 파일은 토큰 정의라 보지 않는다. 주석(블록 · 줄 머리 · 선언 뒤 꼬리)은 스스로 걷는다.
- * 도입 전에 재 봤다: 2026-12-07 컴포넌트 SCSS 18 파일, hex 진짜 0(주석 속 1 — `_toast.scss` 151행),
+ * 도입 전에 재 봤다: 2026-12-07 컴포넌트 SCSS 18 파일, hex 진짜 0(주석 속 1 — `_toast.scss` 의 접두 아이콘 주석),
  * 간격 px 진짜 0(`0px` 바닥값 1 — `_switch.scss` 40행).
  * 2026-12-07 rem 5(다른 치수에서 나온 값 3 은 calc 로 바꿨다 — datepicker, toast, tooltip / 눈맞춤 보정 2 는 예외 —
  * accordion, field), em 0.
@@ -437,12 +537,12 @@ const SPACE_LITERAL_ALLOW = [
 ];
 const allowanceKey = (a) => `${a.file}|${a.property}|${a.value}`;
 
-/** 예외에 맞으면 그 키를 used 에 적고 true */
+/** 예외에 맞으면 그 키를 used 에 적고 true. 예외 한 줄은 한 자리다 — 이미 쓴 예외가 또 나오면 false */
 function isAllowedSpaceLiteral(file, property, value, used) {
   const allowance = SPACE_LITERAL_ALLOW.find(
     (a) => a.file === file && a.property === property && a.value === value,
   );
-  if (!allowance) return false;
+  if (!allowance || used?.has(allowanceKey(allowance))) return false;
   used?.add(allowanceKey(allowance));
   return true;
 }
@@ -487,7 +587,7 @@ function literalProblems(css, file = "components/_x.scss", used) {
   return out;
 }
 
-// 검출력 시험 — `--selftest` (scripts.md §4). 위반 30 · 함정 18 · 통과 20 (68 사례). 하나라도 어긋나면 exit 1.
+// 검출력 시험 — `--selftest` (scripts.md §4). 위반 45 · 함정 19 · 통과 30 (94 사례). 하나라도 어긋나면 exit 1.
 // 사례 꼴 [label, fn, input, want] — want 는 검출 수(배열이면 길이, 문자열이면 1, null 이면 0).
 if (process.argv.includes("--selftest")) {
   const cases = [
@@ -520,6 +620,157 @@ if (process.argv.includes("--selftest")) {
       layoutTransitions,
       'a { @include motion((background-color, border-color, color), "3"); }',
       0,
+    ],
+    // primitiveProblems · roleProblems · hoverFaceProblems — `DESIGN.md` 머리 값 colors 의 이름과 쓰임
+    [
+      "위반 색표 번호 · 투명 단계 · contrast · white",
+      primitiveProblems,
+      'a {\n  color: var(#{v("color-brand-9")});\n  color: var(#{v("color-gray-a3")});\n  color: var(#{v("color-danger-contrast")});\n  color: var(#{v("color-white")});\n}',
+      4,
+    ],
+    [
+      "통과 semantic 갈래 다섯은 색표가 아님",
+      primitiveProblems,
+      'a {\n  color: var(#{v("color-bg-brand")});\n  color: var(#{v("color-text-default")});\n  color: var(#{v("color-line-strong")});\n  color: var(#{v("color-layer-default")});\n  color: var(#{v("color-status-danger-text")});\n}',
+      0,
+    ],
+    [
+      "통과 상태 글자를 글자색에",
+      roleProblems,
+      'a {\n  color: var(#{v("color-status-danger-text")});\n}',
+      0,
+    ],
+    [
+      "통과 상태 선을 테두리에",
+      roleProblems,
+      'a {\n  border-color: var(#{v("color-status-danger-line")});\n}',
+      0,
+    ],
+    [
+      "위반 hover 면을 글자색에",
+      roleProblems,
+      'a {\n  color: var(#{v("color-bg-hover")});\n}',
+      1,
+    ],
+    [
+      "위반 선을 배경에",
+      roleProblems,
+      'a {\n  background-color: var(#{v("color-line-strong")});\n}',
+      1,
+    ],
+    [
+      "위반 상태 글자를 배경에",
+      roleProblems,
+      'a {\n  background-color: var(#{v("color-status-danger-text")});\n  background-color: var(#{v("color-status-danger-on-solid")});\n}',
+      2,
+    ],
+    [
+      "위반 상태 면을 글자색에",
+      roleProblems,
+      'a {\n  color: var(#{v("color-status-danger-soft")});\n  color: var(#{v("color-status-danger-solid-hover")});\n}',
+      2,
+    ],
+    [
+      "통과 상태 면을 배경에",
+      roleProblems,
+      'a {\n  background-color: var(#{v("color-status-info-soft")});\n  background-color: var(#{v("color-status-danger-solid-pressed")});\n}',
+      0,
+    ],
+    [
+      "통과 채움 위 글자 · 반전 면 위 글자 · 아이콘",
+      roleProblems,
+      'a {\n  color: var(#{v("color-status-danger-on-solid")});\n  color: var(#{v("color-status-success-text-on-inverse")});\n  color: var(#{v("color-text-icon-strong")});\n}',
+      0,
+    ],
+    [
+      "위반 면 층을 글자색에 · 글자를 테두리에",
+      roleProblems,
+      'a {\n  color: var(#{v("color-layer-floating")});\n}\na {\n  border-color: var(#{v("color-text-muted")});\n}',
+      2,
+    ],
+    [
+      "위반 채움 면을 테두리에",
+      roleProblems,
+      'a {\n  border-color: var(#{v("color-bg-brand")});\n}',
+      1,
+    ],
+    [
+      "위반 포커스 색을 그림자에 (링은 outline)",
+      roleProblems,
+      'a {\n  box-shadow: 0 0 0 var(#{v("focus-width")}) var(#{v("color-line-focus")});\n}',
+      1,
+    ],
+    [
+      "통과 스크롤 경계 선을 inset 그림자에",
+      roleProblems,
+      'a {\n  box-shadow: inset 0 var(#{v("border-width-1")}) 0 var(#{v("color-line-section")});\n}',
+      0,
+    ],
+    [
+      "통과 포커스 색을 outline 에",
+      roleProblems,
+      'a {\n  outline: var(#{v("focus-width")}) solid var(#{v("color-line-focus")});\n}',
+      0,
+    ],
+    [
+      "위반 역할을 모르는 상태 이름",
+      roleProblems,
+      'a {\n  color: var(#{v("color-status-danger-border")});\n}',
+      1,
+    ],
+    [
+      "위반 옛 이름 — 글자색을 배경에",
+      roleProblems,
+      'a {\n  background-color: var(#{v("text-primary")});\n}',
+      1,
+    ],
+    [
+      "위반 옛 이름 — 상태 면을 글자색에",
+      roleProblems,
+      'a {\n  color: var(#{v("status-error-soft")});\n}',
+      1,
+    ],
+    [
+      "통과 옛 이름 — 선을 box-shadow 에",
+      roleProblems,
+      'a {\n  box-shadow: var(#{v("border-floating")});\n}',
+      0,
+    ],
+    [
+      "위반 가만히 있는 옅은 면을 hover 에",
+      hoverFaceProblems,
+      'a:hover {\n  background-color: var(#{v("color-bg-neutral-faint")});\n}',
+      1,
+    ],
+    [
+      "위반 hover 짝이 있는 면의 기본 이름을 hover 에",
+      hoverFaceProblems,
+      'a:hover {\n  background-color: var(#{v("color-bg-brand-soft")});\n}',
+      1,
+    ],
+    [
+      "위반 옛 이름 — 가만히 있는 면을 hover 에",
+      hoverFaceProblems,
+      'a:hover {\n  background-color: var(#{v("surface-neutral-soft")});\n}',
+      1,
+    ],
+    [
+      "통과 hover 이름을 hover 에",
+      hoverFaceProblems,
+      'a:hover {\n  background-color: var(#{v("color-bg-hover")});\n}\na:hover {\n  background-color: var(#{v("color-bg-brand-soft-hover")});\n}',
+      0,
+    ],
+    [
+      "함정 hover 밖의 가만히 있는 면",
+      hoverFaceProblems,
+      'a:hover {\n  color: inherit;\n}\na {\n  background-color: var(#{v("color-bg-neutral-faint")});\n}',
+      0,
+    ],
+    [
+      "위반 예외 값이 같은 파일 · 속성에 하나 더",
+      (c) => literalProblems(c, "components/_field.scss", new Set()),
+      "a { margin-top: -0.125rem; }\nb { margin-top: -0.125rem; }",
+      1,
     ],
     // hookProblem — tokens.md §1-3 · §6-1 (흐림 통과 사례는 `DESIGN.md` Elevation 5번)
     ["위반 색 훅", hookProblem, "popup--backdrop-color", 1],
@@ -866,44 +1117,19 @@ for (const file of readdirSync(COMPONENTS_DIR).filter((f) =>
   const css = readFileSync(join(COMPONENTS_DIR, file), "utf8");
   ruleChecks += 4;
 
-  // 1) primitive 색 직접 참조 금지
-  for (const m of css.matchAll(PRIMITIVE_COLOR)) {
-    problems.push(
-      `${file}: primitive 색 '${m[1]}' 을 직접 참조한다 — semantic 을 쓸 것 (design-system.md §1)`,
-    );
-  }
-
-  // 2) 역할군 ↔ 속성 일치
-  const declaration = /^\s*([a-z-]+)\s*:\s*([^;]*v\("([a-z0-9-]+)"\)[^;]*);/gm;
-  for (const m of css.matchAll(declaration)) {
-    const [, property, , token] = m;
-    for (const rule of ROLE_RULES) {
-      if (rule.token.test(token) && !rule.allow.test(property)) {
-        problems.push(
-          `${file}: ${rule.role} 토큰 '${token}' 을 '${property}' 에 쓴다 — 역할군과 속성을 맞출 것 (tokens.md §4-3)`,
-        );
-      }
-    }
+  // 1) primitive 색 직접 참조 금지 · 2) 역할군 ↔ 속성 일치 · 4) hover 에 가만히 있는 면 금지 — 위 함수 셋과 --selftest
+  for (const problem of [
+    ...primitiveProblems(css),
+    ...roleProblems(css),
+    ...hoverFaceProblems(css),
+  ]) {
+    problems.push(`${file}: ${problem}`);
   }
 
   // 3) 공개 훅 — 색은 열지 않는다 · 이름은 {컴포넌트}--{옵션?}-{속성}
   for (const m of css.matchAll(/hook\(\s*"([a-z0-9-]+)"/g)) {
     const bad = hookProblem(m[1]);
     if (bad) problems.push(`${file}: ${bad}`);
-  }
-
-  // 4) 표면 hover 배경은 control-bg-hover 로 통일
-  // ⚠️ `[^}]*` 로 블록을 잡으면 `#{v("…")}` 의 `}` 에서 끊겨 두 번째 선언부터 못 본다.
-  //    실제로 Textfield 지우기 버튼의 hover 배경을 놓치고 있었다. 줄 첫머리의 `}` 까지 읽는다.
-  const hoverBlock = /:hover[^{]*\{([\s\S]*?)\n\s*\}/g;
-  for (const m of css.matchAll(hoverBlock)) {
-    for (const t of m[1].matchAll(/v\("([a-z0-9_-]+)"\)/g)) {
-      if (HOVER_BG_FORBIDDEN.has(t[1])) {
-        problems.push(
-          `${file}: hover 배경에 '${t[1]}' 을 쓴다 — 'control-bg-hover' 로 통일할 것 (design-system.md §2-3)`,
-        );
-      }
-    }
   }
 
   // 6) 정본 규칙의 grep 검사 (2026-09-11) — KRDS · Emil/Apple 규칙 중 「아무도 안 보던」 자리.
