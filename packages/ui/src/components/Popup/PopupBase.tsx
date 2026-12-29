@@ -274,19 +274,23 @@ function PopupBaseInner({
   // `inert` 만으로는 포커스가 다음 프레임에야 떠나 Enter 가 한 번 새므로 바로 `blur()` 한다.
   const positionerRef = useRef<HTMLDivElement>(null);
   const isClosingRef = useRef(false);
+  const isPastClosingTaskRef = useRef(false);
 
-  // 버리기는 다음 태스크부터다 — 닫기를 부른 첫 click 이 낸 submit 은 이 커밋 **뒤에** 오므로,
-  // 바로 켜면 누르면 닫히는 제출 버튼의 첫 제출까지 사라진다.
+  // 다음 태스크 전에는 스크립트가 보낸 click 만 버린다 — 첫 누름이 낸 submit 과 label 이 체크박스로
+  // 전하는 click 은 이 커밋 **뒤에** 오므로, 바로 모두 버리면 그것까지 사라진다.
+  // 그 사이 실제 누름의 재입력은 `inert` 와 `blur()` 가 막는다.
   useLayoutEffect(() => {
     if (open) return;
 
+    isClosingRef.current = true;
     const closingTimer = window.setTimeout(() => {
-      isClosingRef.current = true;
+      isPastClosingTaskRef.current = true;
     }, 0);
 
     return () => {
       window.clearTimeout(closingTimer);
       isClosingRef.current = false;
+      isPastClosingTaskRef.current = false;
     };
   }, [open]);
 
@@ -309,6 +313,10 @@ function PopupBaseInner({
   /** 닫히는 중에 온 click · submit 을 버린다 — 딤 누름과 보조기기의 click 은 `inert` 가 못 막는다 */
   const discardWhileClosing = (event: SyntheticEvent) => {
     if (!isClosingRef.current) return;
+
+    const isScriptedClick =
+      event.type === "click" && !event.nativeEvent.isTrusted;
+    if (!isPastClosingTaskRef.current && !isScriptedClick) return;
 
     event.preventDefault();
     event.stopPropagation();

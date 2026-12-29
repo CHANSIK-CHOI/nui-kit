@@ -352,6 +352,94 @@ if (!SELFTEST) {
   );
   await wait(700);
 }
+// 닫기를 요청한 바로 뒤의 스크립트 click — 소비자의 `queueMicrotask(() => button.click())` 은 다음 태스크보다
+// 먼저 돈다. React 가 닫기를 처리한 뒤에 돌도록 window 의 리스너에서 부른다
+if (!SELFTEST) {
+  await page.goto(`${BASE}/components/layer-popup`, {
+    waitUntil: "networkidle",
+  });
+  await page.getByRole("button", { name: "약관 보기" }).click();
+  await wait(500);
+  const submitButton = page.getByRole("button", { name: "동의합니다" });
+  await submitButton.evaluate((el) => {
+    const form = document.createElement("form");
+    form.id = "nui-press-probe";
+    el.closest(".nui-popup__panel").append(form);
+    el.type = "submit";
+    el.setAttribute("form", form.id);
+    window.__submits = 0;
+    window.__clicks = 0;
+    window.__wasConnectedInMicrotask = null;
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      window.__submits += 1;
+    });
+    el.addEventListener("click", () => {
+      window.__clicks += 1;
+    });
+    window.addEventListener(
+      "click",
+      () =>
+        queueMicrotask(() => {
+          window.__wasConnectedInMicrotask = el.isConnected;
+          el.click();
+        }),
+      { once: true },
+    );
+  });
+  await submitButton.click();
+  await wait(700);
+  const measured = await page.evaluate(() => ({
+    wasConnectedInMicrotask: window.__wasConnectedInMicrotask,
+    submits: window.__submits,
+    clicks: window.__clicks,
+  }));
+  pressResult(
+    measured.wasConnectedInMicrotask === true &&
+      measured.clicks === 1 &&
+      measured.submits === 1,
+    `닫기를 요청한 바로 뒤의 스크립트 click: 버튼에 닿은 수 ${measured.clicks} · 제출 ${measured.submits}번 (기대 1 · 1 · 그때 버튼이 DOM 에 있었나 ${measured.wasConnectedInMicrotask})`,
+  );
+}
+// 라벨이 전하는 click 은 산다 — 라벨을 누르며 닫아도, 브라우저가 이어서 체크박스에 보내는 click 은 버리지 않는다
+if (!SELFTEST) {
+  await page.goto(`${BASE}/components/layer-popup`, {
+    waitUntil: "networkidle",
+  });
+  await page.getByRole("button", { name: "약관 보기" }).click();
+  await wait(500);
+  await page.getByRole("button", { name: "동의합니다" }).evaluate((el) => {
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.id = "nui-label-probe";
+    const label = document.createElement("label");
+    label.htmlFor = checkbox.id;
+    label.textContent = "라벨 탐침";
+    el.closest(".nui-popup__panel").append(checkbox, label);
+    window.__changes = 0;
+    window.__wasClosingAtChange = null;
+    label.addEventListener("click", () => el.click());
+    checkbox.addEventListener("change", () => {
+      window.__changes += 1;
+      window.__wasClosingAtChange = checkbox.closest(
+        ".nui-popup__positioner",
+      ).inert;
+    });
+  });
+  await page.getByText("라벨 탐침", { exact: true }).click();
+  await wait(700);
+  const measured = await page.evaluate(() => ({
+    changes: window.__changes,
+    wasClosingAtChange: window.__wasClosingAtChange,
+  }));
+  const panelsAfter = await panels();
+  pressResult(
+    measured.changes === 1 &&
+      measured.wasClosingAtChange === true &&
+      panelsAfter === 0,
+    `라벨을 누르며 닫아도 체크박스가 바뀐다: change ${measured.changes}번 (기대 1 · 그때 닫히는 중이었나 ${measured.wasClosingAtChange} · 남은 패널 ${panelsAfter})`,
+  );
+}
 // 닫기 시작하면 포커스가 다음 화면 갱신 전에 떠난다 — `inert` 만으로는 한 프레임 남아 Enter 가 샌다.
 // `--selftest` 는 `blur()` 를 빈 함수로 바꿔, 포커스가 남은 것을 잡는지 본다
 await page.goto(`${BASE}/components/layer-popup`, {
