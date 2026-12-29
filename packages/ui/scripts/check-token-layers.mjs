@@ -125,20 +125,24 @@ function roleProblems(css) {
   const out = [];
   const declaration = /^\s*([a-z-]+)\s*:\s*([^;]*v\("([a-z0-9-]+)"\)[^;]*);/gm;
   for (const m of css.matchAll(declaration)) {
-    const [, property, , token] = m;
-    if (
-      SEMANTIC_COLOR.test(token) &&
-      !ROLE_RULES.some((rule) => rule.token.test(token))
-    ) {
-      out.push(
-        `역할을 모르는 색 이름 '${token}' — \`DESIGN.md\` 머리 값 colors 에 있는 이름을 쓴다. 새 이름이면 ROLE_RULES 에 더한다`,
-      );
-    }
-    for (const rule of ROLE_RULES) {
-      if (rule.token.test(token) && !rule.allow.test(property)) {
+    const [, property, value, last] = m;
+    // 옛 이름은 선언의 마지막 v() 하나만 본다. `DESIGN.md` 이름은 선언 안에 든 것을 모두 본다
+    const semantic = [...value.matchAll(/v\("([a-z0-9-]+)"\)/g)]
+      .map((v) => v[1])
+      .filter((name) => SEMANTIC_COLOR.test(name));
+    for (const token of new Set([...semantic, last])) {
+      const rules = ROLE_RULES.filter((rule) => rule.token.test(token));
+      if (rules.length === 0 && SEMANTIC_COLOR.test(token)) {
         out.push(
-          `${rule.role} 토큰 '${token}' 을 '${property}' 에 쓴다 — 역할군과 속성을 맞출 것 (tokens.md §4-3)`,
+          `역할을 모르는 색 이름 '${token}' — \`DESIGN.md\` 머리 값 colors 에 있는 이름을 쓴다. 새 이름이면 ROLE_RULES 에 더한다`,
         );
+      }
+      for (const rule of rules) {
+        if (!rule.allow.test(property)) {
+          out.push(
+            `${rule.role} 토큰 '${token}' 을 '${property}' 에 쓴다 — 역할군과 속성을 맞출 것 (tokens.md §4-3)`,
+          );
+        }
       }
     }
   }
@@ -587,7 +591,7 @@ function literalProblems(css, file = "components/_x.scss", used) {
   return out;
 }
 
-// 검출력 시험 — `--selftest` (scripts.md §4). 위반 45 · 함정 19 · 통과 30 (94 사례). 하나라도 어긋나면 exit 1.
+// 검출력 시험 — `--selftest` (scripts.md §4). 위반 46 · 함정 19 · 통과 31 (96 사례). 하나라도 어긋나면 exit 1.
 // 사례 꼴 [label, fn, input, want] — want 는 검출 수(배열이면 길이, 문자열이면 1, null 이면 0).
 if (process.argv.includes("--selftest")) {
   const cases = [
@@ -710,6 +714,18 @@ if (process.argv.includes("--selftest")) {
       "통과 포커스 색을 outline 에",
       roleProblems,
       'a {\n  outline: var(#{v("focus-width")}) solid var(#{v("color-line-focus")});\n}',
+      0,
+    ],
+    [
+      "위반 한 선언에 둘 — 앞에 든 포커스 색",
+      roleProblems,
+      'a {\n  box-shadow: 0 0 0 1px var(#{v("color-line-focus")}), var(#{v("shadow-floating")});\n}',
+      1,
+    ],
+    [
+      "통과 한 선언에 둘 — 스크롤 경계 선 위아래",
+      roleProblems,
+      'a {\n  box-shadow: inset 0 1px 0 var(#{v("color-line-section")}), inset 0 -1px 0 var(#{v("color-line-section")});\n}',
       0,
     ],
     [
