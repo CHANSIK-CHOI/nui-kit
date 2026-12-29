@@ -1,0 +1,154 @@
+@use "sass:list";
+@use "sass:map";
+@use "sass:math";
+@use "../abstracts" as *;
+
+// 프로젝트 화면이 쓰는 글자 클래스와, 폭을 재는 페이지 바깥 상자. 이름은 공개 API 다 (README 「버전 정책」).
+//
+//   .nui-page                         페이지 바깥 상자. 폭을 재는 일만 한다. 여백과 폭 값은 여기 두지 않는다
+//   .nui-typography-page-title …      공통 글자 스타일 여섯. 제목 셋은 상자가 768 부터 커진다
+//   .nui-typography-<px>-<굵기>       글자 묶음 68개. 끝에 -md 는 768 부터, -lg 는 1328 부터만 듣는다
+//
+// 이름의 숫자는 순번이 아니라 px 이다. 가운데에 새 크기를 끼워도 있던 이름이 그대로다.
+// 값은 `DESIGN.md` 머리 값 `typography` 와 Typography 크기 표, 3번, 4번을 옮긴 것이다. 크기는 rem 이라 브라우저 글자 크기를 따른다.
+// 자간은 `--nui-letter-spacing-*` 를 읽는다. 일곱을 0 으로 두면 이 클래스의 자간이 모두 0 이 된다.
+// 컴포넌트가 함께 쓰는 글자 역할(`type-role()`)은 여기서 내지 않는다. 값이 바뀔 수 있어 공개하지 않는다.
+
+// 크기(px) → 행간, 자간 변수 번호, 굵기
+$-weights: (400, 500, 600, 700);
+$-weights-large: (300, 400, 500, 600, 700, 900);
+$-scale: (
+  12: (
+    1.5,
+    1,
+    $-weights,
+  ),
+  13: (
+    1.5,
+    1,
+    $-weights,
+  ),
+  14: (
+    1.5,
+    2,
+    $-weights,
+  ),
+  15: (
+    1.5,
+    3,
+    $-weights,
+  ),
+  16: (
+    1.5,
+    3,
+    $-weights,
+  ),
+  18: (
+    1.5,
+    4,
+    $-weights,
+  ),
+  20: (
+    1.5,
+    5,
+    $-weights,
+  ),
+  22: (
+    1.4,
+    6,
+    $-weights,
+  ),
+  24: (
+    1.4,
+    6,
+    $-weights,
+  ),
+  26: (
+    1.4,
+    6,
+    $-weights,
+  ),
+  28: (
+    1.4,
+    6,
+    $-weights,
+  ),
+  32: (
+    1.4,
+    7,
+    $-weights-large,
+  ),
+  36: (
+    1.3,
+    7,
+    $-weights-large,
+  ),
+  40: (
+    1.3,
+    7,
+    $-weights-large,
+  ),
+  48: (
+    1.3,
+    7,
+    $-weights-large,
+  ),
+);
+
+$-steps: ();
+@each $px, $row in $-scale {
+  @each $weight in list.nth($row, 3) {
+    $-steps: map.set(
+      $-steps,
+      "#{$px}-#{$weight}",
+      (
+        "size": math.div($px, 16) * 1rem,
+        "weight": $weight,
+        "line": list.nth($row, 1),
+        "spacing": var(#{v("letter-spacing-#{list.nth($row,2)}")}),
+      )
+    );
+  }
+}
+
+// 폭과 상관없이 한 값인 셋. 제목 셋은 `$type-titles` 에 있다
+$-fixed: (
+  "body": "16-400",
+  "body-sub": "14-400",
+  "caption": "13-400",
+);
+
+$-page: "#{$prefix}-page";
+
+@layer nui.utilities {
+  #{cls("page")} {
+    container: #{$-page} / inline-size;
+  }
+
+  @include type-styles(
+    $type-titles,
+    (
+      "pageTitle": cls("typography-page-title"),
+      "sectionTitle": cls("typography-section-title"),
+      "subsectionTitle": cls("typography-subsection-title"),
+    ),
+    $-page
+  );
+
+  @each $name, $step in $-fixed {
+    #{cls("typography-#{$name}")} {
+      @include type-bundle(map.get($-steps, $step));
+    }
+  }
+
+  // 공통 글자 스타일보다 뒤에 둔다. 같은 요소에 함께 걸면 화면이 직접 고른 묶음이 이긴다
+  @include type-steps(
+    $-steps,
+    cls("typography-"),
+    (
+      "md": "-md",
+      "lg": "-lg",
+    ),
+    $-page
+  );
+}

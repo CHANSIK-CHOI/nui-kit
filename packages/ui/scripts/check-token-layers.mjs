@@ -199,7 +199,6 @@ const DEPRECATED = {
   "space-6": "space-5",
   "font-size-6": "font-size-5",
   "line-height-6": "line-height-5",
-  "letter-spacing-6": "letter-spacing-5",
   // 둥근 정도 최대 12 (KRDS C1) — 16 · 24 는 지웠다
   "radius-6": "(삭제 — 최대 12 · radius-5)",
   // semi-bold 는 bold 로 (KRDS B1, 2026-09-04)

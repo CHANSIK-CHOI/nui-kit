@@ -46,6 +46,7 @@ import "@nui-kit/react/styles/index.css";
 ```ts
 import "@nui-kit/react/styles/tokens.css"; // 1회 필수
 import "@nui-kit/react/styles/button.css";
+import "@nui-kit/react/styles/typography.css"; // 글자 클래스를 쓸 때
 ```
 
 ### reset (선택)
@@ -60,7 +61,7 @@ import "@nui-kit/react/styles/preflight.css";
 
 | 장치 | 내용 |
 | --- | --- |
-| 네임스페이스 | 모든 클래스가 `nui-` 프리픽스 (`.nui-button`) |
+| 네임스페이스 | 모든 클래스와 container 이름이 `nui-` 프리픽스 (`.nui-button`) |
 | Cascade Layers | 모든 CSS 가 `@layer nui.*` 안에 있어, 여러분의 unlayered CSS 가 **항상 우선** |
 | reset 분리 | 전역 태그 셀렉터는 opt-in `preflight.css` 에만 존재 |
 | 서드파티 격리 | 내부 사용 라이브러리 스타일도 `.nui-*` 스코프 안에서만 오버라이드 |
@@ -632,6 +633,52 @@ import { DateRangePicker, type DateRange } from "@nui-kit/react";
 - 달력 컨트롤의 접근 이름은 한국어가 기본입니다. 다른 언어를 쓰려면
   `dayPickerProps.labels` 와 `calendarLabel` 을 함께 넘깁니다
 
+## 글자 클래스
+
+화면의 제목과 본문에 `DESIGN.md` 의 글자 스타일을 거는 클래스입니다. 크기, 행간, 굵기, 자간을 함께 정하고 글꼴과 색은
+바꾸지 않습니다. `index.css` 에 들어 있고, 온디맨드로 쓰면 `tokens.css` 와 `typography.css` 를 불러옵니다.
+
+```tsx
+// app/layout.tsx
+<body>
+  <div className="nui-page">{children}</div>
+</body>
+```
+
+```tsx
+<h1 className="nui-typography-page-title">주문 내역</h1>
+<p className="nui-typography-body">최근 3개월 주문입니다.</p>
+```
+
+| 클래스 | 크기 |
+| --- | --- |
+| `nui-typography-page-title` | 22px, 768 부터 32px |
+| `nui-typography-section-title` | 18px, 768 부터 24px |
+| `nui-typography-subsection-title` | 16px, 768 부터 20px |
+| `nui-typography-body` | 16px |
+| `nui-typography-body-sub` | 14px |
+| `nui-typography-caption` | 13px |
+
+여섯에 맞는 것이 없으면 크기와 굵기를 직접 고릅니다. 이름은 `nui-typography-<px>-<굵기>` 이고, 끝에 `-md` 를 붙이면 768
+부터, `-lg` 를 붙이면 1328 부터만 적용됩니다.
+
+```tsx
+<h1 className="nui-typography-32-600 nui-typography-40-600-md nui-typography-48-600-lg">
+```
+
+- 크기는 12, 13, 14, 15, 16, 18, 20, 22, 24, 26, 28, 32, 36, 40, 48 이고 굵기는 400, 500, 600, 700 입니다. 32 부터는
+  300 과 900 도 있습니다.
+- **768 과 1328 은 창이 아니라 `nui-page` 의 폭입니다.** `nui-page` 가 없으면 넓은 화면에서도 제목이 모바일 크기이고,
+  `-md` 와 `-lg` 클래스는 아무 일도 하지 않습니다.
+- `nui-page` 는 `body` 가 아니라 그 안의 `div` 에 겁니다. `body` 에 걸면 `body { overflow: hidden }` 으로 스크롤을 막을 수
+  없습니다.
+- `nui-page` 는 폭만 재고 여백은 주지 않습니다. 좌우 여백은 그 안의 요소에 줍니다. `nui-page` 에 주면 여백을 뺀 폭으로
+  재어 바뀌는 자리가 밀립니다. 폭이 내용에 따라 정해지는 자리(`flex: 1` 이 없는 가로 flex 자식)에 두면 폭이 0 이 됩니다.
+- 이 클래스는 `@layer nui.utilities` 안에 있습니다. 프로젝트에 레이어 없이 쓴 `h1 { font-size: 40px }` 가 있으면 그 규칙이
+  이깁니다. 클래스를 쓰려면 그 규칙을 지우거나 `nui` 보다 앞선 레이어에 넣으세요. 레이어는 뒤에 선언한 쪽이 이기므로, 예를
+  들어 `base` 레이어에 넣었다면 킷 CSS 보다 먼저 `@layer base, nui;` 로 차례를 정합니다.
+- 자간을 모두 0 으로 두려면 `:root` 에서 `--nui-letter-spacing-1` 부터 `--nui-letter-spacing-7` 까지를 `0` 으로 둡니다.
+
 ## 디자인 문서
 
 패키지에는 디자인 시스템 문서 두 장이 함께 들어 있습니다. 설치하면 `node_modules/@nui-kit/react/DESIGN.md` 로
@@ -661,9 +708,12 @@ import { DateRangePicker, type DateRange } from "@nui-kit/react";
 - 0.y 의 y(minor) — 깨지는 변경(BREAKING)이 들어갈 수 있습니다. CHANGELOG 의 **BREAKING** 표기와 옮기는 방법을
   함께 적습니다. `^0.2.0` 은 0.3.0 을 받지 않으니, 올릴 때는 CHANGELOG 를 읽고 직접 올려 주세요.
 - 공개 CSS 변수의 이름을 바꾸면 옛 이름은 **다음 minor 까지** 그대로 동작합니다.
+- 글자 클래스 `nui-typography-*` 와 `nui-page` 도 이름을 바꾸면 옛 이름을 **다음 minor 까지** 남깁니다.
+- px 과 굵기가 든 글자 클래스는 그 크기와 굵기를 바꾸지 않습니다. `nui-typography-16-600` 은 언제나 16px, 600 입니다.
+  행간과 자간, 그리고 `nui-typography-page-title` 처럼 쓰임으로 부르는 여섯의 값은 minor 에서 바뀔 수 있습니다.
 - 공개 API 는 이것뿐입니다 — `exports` 에 적힌 경로 · 그 타입 · 공개 CSS 변수(문서 사이트 「커스터마이징」의
-  전체 목록) · `nui-theme` 명령과 옵션 · 그 명령이 만드는 `nui-theme.css` 의 형식. `--nui-_*` 내부 변수는
-  공개 API 가 아니며 예고 없이 바뀝니다. `nui-` 클래스 이름을 바꿀 때는 CHANGELOG 에 **BREAKING** 으로 적습니다.
+  전체 목록) · 글자 클래스 `nui-typography-*` 와 `nui-page` · `nui-theme` 명령과 옵션 · 그 명령이 만드는 `nui-theme.css` 의 형식. `--nui-_*` 내부 변수는
+  공개 API 가 아니며 예고 없이 바뀝니다. 그 밖의 `nui-` 클래스 이름을 바꿀 때는 CHANGELOG 에 **BREAKING** 으로 적습니다.
 - `nui-theme` 의 종료 코드는 성공이 `0`, 실패는 0 이 아닌 값이고 실패 꼴마다 값이 하나입니다. `1` 은 이 입력으로는
   만들 수 없다는 뜻입니다(명령 줄이 틀림, 없는 프리셋 번호, 기준에 못 미치는 색). `2` 는 파일을 읽거나 쓰지 못했다는
   뜻입니다(`--out` 폴더가 없거나 쓸 수 없음, layout 을 고칠 수 없음, 설치가 깨짐). 실패하면 아무 파일도 바꾸지
