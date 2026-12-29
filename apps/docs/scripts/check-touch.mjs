@@ -17,10 +17,13 @@
  *   B  §9-1 표의 자리는 **`user-select: auto` 여야** 한다 — 믹스인이 새면 여기서 잡힌다
  *   C  열어야 존재하는 자리(메뉴 옵션 · 달력 · 토스트 · 팝업)는 `opener` 로 연 뒤 A · B 와 같이 잰다
  *   D  문서 사이트 `globals.scss` 의 `:hover` 가 `@media (hover: hover)` 밖에 있나 — 패키지 쪽은 `check-token-layers` 6-a 가 본다
+ *   E  선택 컨트롤(체크박스 · 라디오 · 스위치) 옆의 긴 글이 **컨트롤 옆에서** 줄을 바꾸나 — 폭 320 · 375 에서 라벨
+ *      글자를 긴 글로 바꿔 잰다. 설명 글(footer)은 그 아래 줄에 남아야 한다. 컨트롤의 세로 맞춤은 판정하지 않는다
  *
  * 헛짚기 — 첫 실행(2026-09-17 · 파일럿 뒤 · 2판 전) 에서 잰다. 결과는 주석 아래에 적는다.
  * 검출력 — `--selftest` 가 페이지에 `<style>` 을 심어 A(`.nui-button` 을 기본값으로) · B(`.nui-select__control` 에
  *   `none`) 를 되돌리고, D 는 합성 SCSS 로 「밖 1 · 안 1」을 넣어 셋이 잡히고 하나는 통과하는지 본다.
+ *   E 는 라벨의 기준 폭을 글자 폭으로 되돌려 라벨이 아래 줄로 떨어지는 것이 잡히는지 본다.
  *
  * 사용:
  *   node scripts/check-touch.mjs                 전체 (dev server 필요)
@@ -131,6 +134,32 @@ const OPENED = [
   },
 ];
 
+/** E · 라벨에 넣는 긴 글과, 그 글이 두 줄이 되는 좁은 폭 둘 */
+const LONG_LABEL =
+  "새 상품과 할인 소식을 문자와 이메일로 받는 데 동의해요. 언제든 끌 수 있어요.";
+const NARROW_WIDTHS = [320, 375];
+const VIEWPORT_HEIGHT = 800;
+/** 소수점 좌표의 반올림 차이만 받는다 (px) */
+const SUBPIXEL = 0.5;
+
+const CHOICE_CONTROLS = [
+  {
+    label: "Checkbox",
+    page: "/components/checkbox",
+    control: ".nui-checkbox",
+  },
+  { label: "Radio", page: "/components/radio", control: ".nui-radio" },
+  { label: "Switch", page: "/components/switch", control: ".nui-switch" },
+];
+
+/** 설명 글이 있는 `Item` 을 찾는 차례. 앞 페이지에 있으면 거기서 잰다 */
+const FOOTER_PAGES = [
+  "/components/field",
+  "/components/switch",
+  "/components/checkbox",
+];
+const SHOWN_FOOTER = ".nui-field__footer:not(.nui-field__footer--empty)";
+
 const failures = [];
 const ok = (m) => console.log("  ✅", m);
 const bad = (m) => {
@@ -205,6 +234,31 @@ function readStayAuto(sel) {
   return { us: getComputedStyle(el).getPropertyValue("user-select") };
 }
 
+/**
+ * E · `partSel` 을 품고 라벨을 직계로 가진 첫 `Item`(row)의 라벨을 긴 글로 바꾸고 자리를 읽는다.
+ * 그런 `Item` 이 없으면 `null`
+ */
+function readLongLabel({ partSel, text }) {
+  const item = [...document.querySelectorAll(".nui-field__item--row")].find(
+    (el) =>
+      el.querySelector(partSel) &&
+      el.querySelector(":scope > .nui-field__label"),
+  );
+  if (!item) return null;
+  const label = item.querySelector(":scope > .nui-field__label");
+  label.textContent = text;
+  const box = (el) => {
+    const { left, right, top, bottom } = el.getBoundingClientRect();
+    return { left, right, top, bottom };
+  };
+  return {
+    item: box(item),
+    label: box(label),
+    part: box(item.querySelector(partSel)),
+    lineHeight: Number.parseFloat(getComputedStyle(label).lineHeight),
+  };
+}
+
 // ── D · 문서 사이트 SCSS 의 :hover 가 hover 미디어 밖에 있나 ─────────────
 /** 주석을 걷고 중괄호 깊이를 따라가며 `:hover` 셀렉터가 `@media (hover: hover)` 안에 있는지 본다 */
 function hoverOutsideMedia(scss) {
@@ -251,6 +305,7 @@ const counts = {
   docs: 0,
   hover: 0,
   unclassed: 0,
+  label: 0,
 };
 
 /** 한 페이지(또는 열린 상태)에서 A 를 돌려 그룹을 판정한다 */
@@ -291,12 +346,82 @@ async function gotoPage(route) {
   await page.goto(BASE + route, { waitUntil: "networkidle" });
 }
 
+/** 지금 열린 페이지를 `width` 로 좁히고 긴 라벨의 자리를 읽는다. 잴 `Item` 이 없으면 `null` */
+async function measureLongLabel(width, partSel) {
+  await page.setViewportSize({ width, height: VIEWPORT_HEIGHT });
+  return page.evaluate(readLongLabel, { partSel, text: LONG_LABEL });
+}
+
+/** 라벨이 정말 두 줄 이상이 됐나 — 한 줄이면 아무것도 재지 못한 것이다 */
+const isWrapped = ({ label, lineHeight }) =>
+  label.bottom - label.top > lineHeight + SUBPIXEL;
+
+/** E · 긴 라벨이 컨트롤 옆에 있나 */
+async function judgeLabelBeside(where, width, control) {
+  const m = await measureLongLabel(width, control);
+  if (!m) {
+    bad(`${where} ${width}: ${control} 을 품은 Item(row)이 없다`);
+    return;
+  }
+  counts.label += 1;
+  const isBeside = m.label.left >= m.part.right;
+  const isOverlapping =
+    m.label.top < m.part.bottom && m.part.top < m.label.bottom;
+  const line = `${where} ${width}: 라벨 왼쪽 ${m.label.left} · 컨트롤 오른쪽 ${m.part.right} · 라벨 높이 ${m.label.bottom - m.label.top}`;
+  if (!isWrapped(m)) bad(`${line} — 라벨이 한 줄이라 재지 못했다`);
+  else if (!isBeside || !isOverlapping)
+    bad(`${line} — 라벨이 컨트롤 옆이 아니라 다른 줄에 있다`);
+  else ok(line);
+}
+
+/** E · 설명 글이 긴 라벨 아래 줄에, `Item` 왼쪽에 맞춰 있나 */
+async function judgeFooterBelow(where, width) {
+  const m = await measureLongLabel(width, `:scope > ${SHOWN_FOOTER}`);
+  if (!m) {
+    bad(`${where} ${width}: 설명 글이 있는 Item(row)이 없다`);
+    return;
+  }
+  counts.label += 1;
+  const isBelow = m.part.top > m.label.bottom;
+  const isAligned = Math.abs(m.part.left - m.item.left) <= SUBPIXEL;
+  const line = `${where} ${width}: 설명 글 위쪽 ${m.part.top} · 라벨 아래쪽 ${m.label.bottom} · 설명 글 왼쪽 ${m.part.left} · Item 왼쪽 ${m.item.left}`;
+  if (!isWrapped(m)) bad(`${line} — 라벨이 한 줄이라 재지 못했다`);
+  else if (!isBelow || !isAligned)
+    bad(`${line} — 설명 글이 라벨 아래 줄의 왼쪽에 있지 않다`);
+  else ok(line);
+}
+
+/** E · 페이지를 연다. 못 열면 실패로 적고 `false` — 던지면 영수증 없이 죽는다 */
+async function openLabelPage(route) {
+  try {
+    await gotoPage(route);
+    return true;
+  } catch {
+    bad(`E ${route}: 페이지를 못 열었다`);
+    return false;
+  }
+}
+
+/** 설명 글이 있는 `Item` 을 가진 첫 페이지를 연 채로 돌려준다. 없으면 `null` */
+async function openFooterPage() {
+  for (const route of FOOTER_PAGES.filter(inScope)) {
+    if (!(await openLabelPage(route))) continue;
+    const found = await page
+      .locator(
+        `.nui-field__item--row:has(> .nui-field__label):has(> ${SHOWN_FOOTER})`,
+      )
+      .count();
+    if (found > 0) return route;
+  }
+  return null;
+}
+
 let exit = 0;
 
 if (SELFTEST) {
   console.log("\n■ 검출력 시험 — 기본값을 되돌린 채 잡히는지");
   let detected = 0;
-  const want = 4;
+  const want = 5;
   // A — .nui-button 을 브라우저 기본값으로 되돌린다
   await gotoPage("/components/button");
   await page.addStyleTag({
@@ -331,6 +456,20 @@ if (SELFTEST) {
     bad(
       `[selftest] hover 파서 — 기대 [.x:hover] · 실제 ${JSON.stringify(out)}`,
     );
+  // E — 라벨의 기준 폭을 글자 폭으로 되돌린다. 한 줄이라 난 실패는 검출로 세지 않는다
+  await gotoPage("/components/checkbox");
+  await page.addStyleTag({
+    content:
+      ".nui-field__item--row > .nui-field__label{flex:0 1 auto !important;max-width:none !important}",
+  });
+  const before4 = failures.length;
+  await judgeLabelBeside(
+    "[selftest] Checkbox",
+    NARROW_WIDTHS[0],
+    CHOICE_CONTROLS[0].control,
+  );
+  if (failures.slice(before4).some((m) => m.includes("다른 줄에 있다")))
+    detected += 1;
   failures.length = 0; // 시험에서 난 실패는 진짜가 아니다
   exit = detected >= want ? 0 : 1;
   console.log(`\n  검출 ${detected}/${want}`);
@@ -444,6 +583,33 @@ outside.length
   ? bad(`hover 미디어 밖 :hover ${outside.length} — ${outside.join(" | ")}`)
   : ok(`:hover ${counts.hover}개 전부 hover 미디어 안`);
 
+// E · 선택 컨트롤 옆의 긴 글
+console.log("\n■ E · 선택 컨트롤 옆의 긴 글 — 컨트롤 옆에서 줄을 바꾼다");
+for (const c of CHOICE_CONTROLS) {
+  if (!inScope(c.page)) {
+    console.log(`  ⏭️  ${c.label} — 범위 밖`);
+    continue;
+  }
+  if (!(await openLabelPage(c.page))) continue;
+  for (const width of NARROW_WIDTHS)
+    await judgeLabelBeside(c.label, width, c.control);
+}
+const footerPage = await openFooterPage();
+if (footerPage) {
+  for (const width of NARROW_WIDTHS)
+    await judgeFooterBelow(`설명 글(${footerPage})`, width);
+} else if (SCOPE) {
+  console.log("  ⏭️  설명 글 — 이 범위에 설명 글이 있는 Item(row)이 없다");
+} else {
+  bad("E: 설명 글이 있는 Item(row)을 못 찾았다 — 셀렉터가 늙었다");
+}
+const labelInScope = [
+  ...CHOICE_CONTROLS.map((c) => c.page),
+  ...FOOTER_PAGES,
+].some(inScope);
+if (!labelInScope) console.log("  ⏭️  이 범위에 긴 글을 잴 자리가 없다");
+else if (counts.label === 0 && !SCOPE) bad("E: 잰 자리가 0 — 셀렉터가 늙었다");
+
 await browser.close();
 exit = failures.length ? 1 : 0;
 console.log(
@@ -452,6 +618,6 @@ console.log(
     : "\n✅ 터치 눌림 검사 통과",
 );
 console.log(
-  `RECEIPT check-touch pages=${counts.pages} groups=${counts.groups} elements=${counts.judged} allowed=${counts.allowed} opened=${counts.opened}/${OPENED.filter((c) => inScope(c.page)).length} docs=${counts.docs} prose=${counts.unclassed} hover=${counts.hover} scope=${SCOPE ? [...SCOPE].join(",") : "all"} failures=${failures.length} exit=${exit}`,
+  `RECEIPT check-touch pages=${counts.pages} groups=${counts.groups} elements=${counts.judged} allowed=${counts.allowed} opened=${counts.opened}/${OPENED.filter((c) => inScope(c.page)).length} docs=${counts.docs} prose=${counts.unclassed} hover=${counts.hover} label=${counts.label} scope=${SCOPE ? [...SCOPE].join(",") : "all"} failures=${failures.length} exit=${exit}`,
 );
 process.exit(exit);
