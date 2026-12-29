@@ -85,8 +85,8 @@ body {
   `body` 글꼴을 따르므로 한 화면에 두 글꼴이 섞입니다.
 - 번들러가 `pretendard` 패키지를 찾아 넣습니다. 설치하지 않으면 빌드가 멈추고, 번들러 없이 `<link>` 로 걸면
   글꼴을 찾지 못합니다.
-- 1.3.6 보다 낮은 `pretendard` 가 이미 설치돼 있으면, 이 파일을 쓰지 않아도 킷을 설치할 때 npm 이 `ERESOLVE` 로
-  멈춥니다. `npm install pretendard@latest` 로 먼저 올립니다.
+- 프로젝트 `package.json` 이 `pretendard` 를 1.3.6 보다 낮은 버전에 묶어 두었으면(예: `"1.3.5"`, `"~1.2.1"`), 이 파일을
+  쓰지 않아도 킷을 설치할 때 npm 이 `ERESOLVE` 로 멈춥니다. `npm install pretendard@1` 로 먼저 올립니다.
 - 이 파일은 자간을 바꾸지 않습니다. [글자 클래스](#글자-클래스)의 글자가 붙어 보이면 `:root` 에서 `--nui-letter-spacing-1` 부터
   `--nui-letter-spacing-7` 까지를 `0` 으로 둡니다.
 
