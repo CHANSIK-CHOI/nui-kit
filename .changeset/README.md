@@ -11,4 +11,4 @@
 
 - 변경 기록: `npm run changeset`
 - 버전 반영: `npm run version-packages`
-- 배포:      `npm run release`
+- 배포:      `/release` → CI(`.github/workflows/release.yml`)
