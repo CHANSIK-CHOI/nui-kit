@@ -351,7 +351,7 @@ console.log("\n■ 문서가 적은 토큰 · 값 · export 가 생성물과 같
   /** `styles/<entry>.css` 또는 `styles/themes/preset-<n>.css` 만 실재한다. `*` 가 든 글로브는 판정하지 않는다 */
   const stylePathOk = (path) => {
     if (path.includes("*")) return null;
-    const entry = path.match(/^([a-z]+)\.css$/);
+    const entry = path.match(/^([a-z][a-z-]*)\.css$/);
     if (entry) return cssEntries.has(entry[1]);
     const theme = path.match(/^themes\/preset-(\d+)\.css$/);
     if (theme) return presetNumbers.has(Number(theme[1]));
@@ -549,10 +549,12 @@ console.log("\n■ 문서가 적은 토큰 · 값 · export 가 생성물과 같
       ["var(--nui-radius-sm)", 1], // 위반 — 옛 이름
       ['import "@nui-kit/react/styles/presets/42.css";', 1], // 위반 — 없는 경로 (2026-09-15 실제 사례)
       ['import "@nui-kit/react/styles/themes/preset-999.css";', 1], // 위반 — 없는 프리셋 번호
+      ['import "@nui-kit/react/styles/font-none.css";', 1], // 위반 — `-` 가 든 없는 엔트리
       ["<code>font-size-1</code> (13px)", 0], // 통과
       ['<span className="doc-token-name">size-icon-lg</span> 16px', 0], // 통과
       ["| `/select` | `Select` `MultiSelect` |", 0], // 통과
       ['import "@nui-kit/react/styles/index.css";', 0], // 통과 — 엔트리
+      ['import "@nui-kit/react/styles/font-pretendard.css";', 0], // 통과 — `-` 가 든 엔트리
       ['import "@nui-kit/react/styles/themes/preset-42.css";', 0], // 통과 — 프리셋
       ["var(--nui-font-size-${s.n})", 0], // 함정 — 동적 조립은 판정 안 함
       ['<code>variant="text"</code>', 0], // 함정 — 토큰 모양이 아니다

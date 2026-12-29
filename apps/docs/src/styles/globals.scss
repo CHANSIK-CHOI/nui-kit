@@ -27,14 +27,7 @@ body {
 }
 
 body {
-  font-family:
-    "Pretendard Variable",
-    "Pretendard",
-    -apple-system,
-    BlinkMacSystemFont,
-    "Segoe UI",
-    Roboto,
-    sans-serif;
+  font-family: var(--nui-font-family-base);
   font-size: var(--nui-font-size-3);
   line-height: var(--nui-line-height-3);
   color: var(--nui-text-primary);

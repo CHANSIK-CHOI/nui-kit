@@ -21,7 +21,7 @@ npm install @nui-kit/react lucide-react
 아이콘이 한 세트가 됩니다.
 
 `react-hook-form` 은 RHF 래퍼(`/rhf`)를 사용할 때만, `next` 는 `ButtonLink`(`/next`)를
-사용할 때만 필요합니다. 둘 다 optional peer 입니다.
+사용할 때만, `pretendard` 는 [글꼴](#글꼴-선택) 파일을 불러올 때만 필요합니다. 셋 다 optional peer 입니다.
 
 ```jsonc
 "peerDependencies": {
@@ -29,7 +29,8 @@ npm install @nui-kit/react lucide-react
   "react-dom": "^18 || ^19",
   "lucide-react": "^1.39.0",
   "next": ">=14",                // optional — /next 사용 시에만
-  "react-hook-form": ">=7.50.0"  // optional — /rhf 사용 시에만
+  "react-hook-form": ">=7.50.0", // optional — /rhf 사용 시에만
+  "pretendard": "^1.3.6"         // optional — styles/font-pretendard.css 사용 시에만
 }
 ```
 
@@ -56,6 +57,38 @@ import "@nui-kit/react/styles/typography.css"; // 글자 클래스를 쓸 때
 ```ts
 import "@nui-kit/react/styles/preflight.css";
 ```
+
+### 글꼴 (선택)
+
+킷은 글꼴 파일을 싣지 않고, 컴포넌트는 페이지의 글꼴을 그대로 따릅니다. Pretendard 를 쓰려면 공식 패키지를
+설치하고 CSS 한 장을 더 불러옵니다.
+
+```bash
+npm install pretendard
+```
+
+```ts
+import "@nui-kit/react/styles/index.css";
+import "@nui-kit/react/styles/font-pretendard.css";
+```
+
+프로젝트 CSS 에서 `body` 에도 같은 글꼴을 겁니다. `preflight.css` 를 불러오면 이 줄은 필요 없습니다.
+다만 프로젝트 CSS 가 이미 `body` 글꼴을 정했으면 그 값이 이기므로, 그 줄을 아래처럼 바꿉니다.
+
+```css
+body {
+  font-family: var(--nui-font-family-base);
+}
+```
+
+- `body` 에 걸지 않으면 버튼과 입력 칸처럼 글꼴을 직접 거는 자리만 Pretendard 가 됩니다. 라벨, 에러 문구, 툴팁은
+  `body` 글꼴을 따르므로 한 화면에 두 글꼴이 섞입니다.
+- 번들러가 `pretendard` 패키지를 찾아 넣습니다. 설치하지 않으면 빌드가 멈추고, 번들러 없이 `<link>` 로 걸면
+  글꼴을 찾지 못합니다.
+- 프로젝트 `package.json` 이 `pretendard` 를 1.3.6 보다 낮은 버전에 묶어 두었으면(예: `"1.3.5"`, `"~1.2.1"`), 이 파일을
+  쓰지 않아도 킷을 설치할 때 npm 이 `ERESOLVE` 로 멈춥니다. `npm install pretendard@1` 로 먼저 올립니다.
+- 이 파일은 자간을 바꾸지 않습니다. [글자 클래스](#글자-클래스)의 글자가 붙어 보이면 `:root` 에서 `--nui-letter-spacing-1` 부터
+  `--nui-letter-spacing-7` 까지를 `0` 으로 둡니다.
 
 ## 소비자 프로젝트에 영향을 주지 않는 이유
 

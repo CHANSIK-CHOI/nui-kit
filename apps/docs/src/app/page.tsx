@@ -16,11 +16,13 @@ export default function HomePage() {
       <p>
         peer dependency 는 <code>react</code> · <code>react-dom</code> ·{" "}
         <code>lucide-react</code> 셋이다. <code>lucide-react</code> 는 아이콘
-        세트이고 소비자 프로젝트와 한 벌을 나눠 쓴다. <code>next</code> 와{" "}
-        <code>react-hook-form</code> 은 <code>optional</code> 이다 —{" "}
-        <code>next</code> 는 <code>ButtonLink</code>(
-        <code>@nui-kit/react/next</code>
-        )를, <code>react-hook-form</code> 은 RHF 래퍼를 쓸 때 설치한다.
+        세트이고 소비자 프로젝트와 한 벌을 나눠 쓴다. <code>next</code>,{" "}
+        <code>react-hook-form</code>, <code>pretendard</code> 는{" "}
+        <code>optional</code> 이다. <code>next</code> 는 <code>ButtonLink</code>
+        (<code>@nui-kit/react/next</code>
+        )를, <code>react-hook-form</code> 은 RHF 래퍼를, <code>pretendard</code>{" "}
+        는 <Link href="/foundations/typography">글꼴</Link> 파일을 쓸 때
+        설치한다.
       </p>
       <pre className="doc-code">
         <code>{`import "@nui-kit/react/styles/index.css";
