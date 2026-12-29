@@ -9,12 +9,15 @@
 //
 // 스크롤 위치는 PopupHost 가 --nui-scroll-lock-top 에 기록하고,
 // 잠금 해제 시 그 위치로 복원한다.
+//
+// 스크롤바가 사라져 넓어진 만큼은 --nui-scroll-lock-gap 에 기록하고 폭에서 뺀다.
+// 스크롤바가 자리를 차지하지 않는 화면에서는 기록하지 않아 0 이다.
 // ═══════════════════════════════════════════════════════════════════
 @layer nui.base {
   body#{state("prevent-scroll")} {
     position: fixed;
     inset: 0 auto auto 0;
-    width: 100%;
+    width: calc(100% - var(#{v("scroll-lock-gap")}, 0px));
     top: calc(var(#{v("scroll-lock-top")}, 0px) * -1);
     overflow: hidden;
   }
