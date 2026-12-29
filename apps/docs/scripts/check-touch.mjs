@@ -18,12 +18,14 @@
  *   C  열어야 존재하는 자리(메뉴 옵션 · 달력 · 토스트 · 팝업)는 `opener` 로 연 뒤 A · B 와 같이 잰다
  *   D  문서 사이트 `globals.scss` 의 `:hover` 가 `@media (hover: hover)` 밖에 있나 — 패키지 쪽은 `check-token-layers` 6-a 가 본다
  *   E  선택 컨트롤(체크박스 · 라디오 · 스위치) 옆의 긴 글이 **컨트롤 옆에서** 줄을 바꾸나 — 폭 320 · 375 에서 라벨
- *      글자를 긴 글로 바꿔 잰다. 설명 글(footer)은 그 아래 줄에 남아야 한다. 컨트롤의 세로 맞춤은 판정하지 않는다
+ *      글자를 긴 글로 바꿔 잰다. 설명 글(footer)은 그 아래 줄에 남아야 한다. 컨트롤의 세로 맞춤은 판정하지 않는다.
+ *      쓰는 쪽이 라벨을 앞에 두고 `flex: 1` 을 준 설정 줄에서는 스위치가 `Item` 오른쪽 끝에 붙어야 한다
  *
  * 헛짚기 — 첫 실행(2026-09-17 · 파일럿 뒤 · 2판 전) 에서 잰다. 결과는 주석 아래에 적는다.
  * 검출력 — `--selftest` 가 페이지에 `<style>` 을 심어 A(`.nui-button` 을 기본값으로) · B(`.nui-select__control` 에
  *   `none`) 를 되돌리고, D 는 합성 SCSS 로 「밖 1 · 안 1」을 넣어 셋이 잡히고 하나는 통과하는지 본다.
- *   E 는 라벨의 기준 폭을 글자 폭으로 되돌려 라벨이 아래 줄로 떨어지는 것이 잡히는지 본다.
+ *   E 는 라벨의 상한을 걷어 라벨이 아래 줄로 떨어지는 것과, 상한을 글자 폭으로 되돌려 설정 줄의 스위치가
+ *   오른쪽 끝에서 떨어지는 것이 잡히는지 본다.
  *
  * 사용:
  *   node scripts/check-touch.mjs                 전체 (dev server 필요)
@@ -152,6 +154,13 @@ const CHOICE_CONTROLS = [
   { label: "Switch", page: "/components/switch", control: ".nui-switch" },
 ];
 
+/** 라벨을 앞에 두고 스위치를 오른쪽 끝에 붙이는 설정 줄을 만들어 잴 자리 */
+const SETTING_ROW = {
+  label: "설정 줄(Switch)",
+  page: "/components/switch",
+  control: ".nui-switch",
+};
+
 /** 설명 글이 있는 `Item` 을 찾는 차례. 앞 페이지에 있으면 거기서 잰다 */
 const FOOTER_PAGES = [
   "/components/field",
@@ -257,6 +266,28 @@ function readLongLabel({ partSel, text }) {
     part: box(item.querySelector(partSel)),
     lineHeight: Number.parseFloat(getComputedStyle(label).lineHeight),
   };
+}
+
+/**
+ * E · 스위치와 라벨을 직계로 가진 첫 `Item`(row)을 설정 줄로 만들고 자리를 읽는다 — 라벨을 스위치 앞으로
+ * 옮기고 `flex: 1` 을 준다. 글자는 그대로 둔다. 그런 `Item` 이 없으면 `null`
+ */
+function readSettingRow(switchSel) {
+  const item = [...document.querySelectorAll(".nui-field__item--row")].find(
+    (el) =>
+      el.querySelector(`:scope > ${switchSel}`) &&
+      el.querySelector(":scope > .nui-field__label"),
+  );
+  if (!item) return null;
+  const label = item.querySelector(":scope > .nui-field__label");
+  const control = item.querySelector(`:scope > ${switchSel}`);
+  item.insertBefore(label, control);
+  label.style.flex = "1";
+  const box = (el) => {
+    const { right, top, bottom } = el.getBoundingClientRect();
+    return { right, top, bottom };
+  };
+  return { item: box(item), label: box(label), control: box(control) };
 }
 
 // ── D · 문서 사이트 SCSS 의 :hover 가 hover 미디어 밖에 있나 ─────────────
@@ -391,6 +422,26 @@ async function judgeFooterBelow(where, width) {
   else ok(line);
 }
 
+/** E · 쓰는 쪽이 라벨에 `flex: 1` 을 준 설정 줄에서 스위치가 `Item` 오른쪽 끝에 있나 */
+async function judgeSwitchAtEnd(where, width, switchSel) {
+  await page.setViewportSize({ width, height: VIEWPORT_HEIGHT });
+  const m = await page.evaluate(readSettingRow, switchSel);
+  if (!m) {
+    bad(
+      `${where} ${width}: ${switchSel} 과 라벨을 직계로 가진 Item(row)이 없다`,
+    );
+    return;
+  }
+  counts.label += 1;
+  const isAtEnd = Math.abs(m.control.right - m.item.right) <= SUBPIXEL;
+  const isOverlapping =
+    m.label.top < m.control.bottom && m.control.top < m.label.bottom;
+  const line = `${where} ${width}: 스위치 오른쪽 ${m.control.right} · Item 오른쪽 ${m.item.right}`;
+  if (!isAtEnd) bad(`${line} — 스위치가 오른쪽 끝에 있지 않다`);
+  else if (!isOverlapping) bad(`${line} — 라벨과 스위치가 다른 줄에 있다`);
+  else ok(line);
+}
+
 /** E · 페이지를 연다. 못 열면 실패로 적고 `false` — 던지면 영수증 없이 죽는다 */
 async function openLabelPage(route) {
   try {
@@ -421,7 +472,7 @@ let exit = 0;
 if (SELFTEST) {
   console.log("\n■ 검출력 시험 — 기본값을 되돌린 채 잡히는지");
   let detected = 0;
-  const want = 5;
+  const want = 6;
   // A — .nui-button 을 브라우저 기본값으로 되돌린다
   await gotoPage("/components/button");
   await page.addStyleTag({
@@ -456,7 +507,7 @@ if (SELFTEST) {
     bad(
       `[selftest] hover 파서 — 기대 [.x:hover] · 실제 ${JSON.stringify(out)}`,
     );
-  // E — 라벨의 기준 폭을 글자 폭으로 되돌린다. 한 줄이라 난 실패는 검출로 세지 않는다
+  // E — 라벨의 상한을 걷어 아래 줄로 떨어지게 한다. 한 줄이라 난 실패는 검출로 세지 않는다
   await gotoPage("/components/checkbox");
   await page.addStyleTag({
     content:
@@ -469,6 +520,20 @@ if (SELFTEST) {
     CHOICE_CONTROLS[0].control,
   );
   if (failures.slice(before4).some((m) => m.includes("다른 줄에 있다")))
+    detected += 1;
+  // E' — 상한을 글자 폭으로 되돌리면 쓰는 쪽의 `flex: 1` 이 막혀 스위치가 라벨 옆으로 온다
+  await gotoPage(SETTING_ROW.page);
+  await page.addStyleTag({
+    content:
+      ".nui-field__item--row > .nui-field__label{max-width:max-content !important}",
+  });
+  const before5 = failures.length;
+  await judgeSwitchAtEnd(
+    `[selftest] ${SETTING_ROW.label}`,
+    NARROW_WIDTHS[0],
+    SETTING_ROW.control,
+  );
+  if (failures.slice(before5).some((m) => m.includes("오른쪽 끝에 있지 않다")))
     detected += 1;
   failures.length = 0; // 시험에서 난 실패는 진짜가 아니다
   exit = detected >= want ? 0 : 1;
@@ -593,6 +658,13 @@ for (const c of CHOICE_CONTROLS) {
   if (!(await openLabelPage(c.page))) continue;
   for (const width of NARROW_WIDTHS)
     await judgeLabelBeside(c.label, width, c.control);
+}
+// 위에서 라벨 글자를 바꿔 두었으므로 페이지를 새로 연다
+if (!inScope(SETTING_ROW.page)) {
+  console.log(`  ⏭️  ${SETTING_ROW.label} — 범위 밖`);
+} else if (await openLabelPage(SETTING_ROW.page)) {
+  for (const width of NARROW_WIDTHS)
+    await judgeSwitchAtEnd(SETTING_ROW.label, width, SETTING_ROW.control);
 }
 const footerPage = await openFooterPage();
 if (footerPage) {
