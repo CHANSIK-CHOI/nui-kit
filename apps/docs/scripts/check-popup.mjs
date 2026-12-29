@@ -213,12 +213,12 @@ const pressTwice = async (p, [, url, opener, closer], method) => {
   const box = await button.boundingBox();
   const centerX = box.x + box.width / 2;
   const centerY = box.y + box.height / 2;
-  const press = {
-    마우스: () => p.mouse.click(centerX, centerY),
-    Enter: () => p.keyboard.press("Enter"),
+  const press = new Map([
+    ["마우스", () => p.mouse.click(centerX, centerY)],
+    ["Enter", () => p.keyboard.press("Enter")],
     // 합성 이벤트가 아니라 브라우저가 처리하는 실제 터치 입력이다
-    터치: () => p.touchscreen.tap(centerX, centerY),
-  }[method];
+    ["터치", () => p.touchscreen.tap(centerX, centerY)],
+  ]).get(method);
   if (method === "Enter") await button.focus();
   await press();
   await p.waitForTimeout(PRESS_GAP_MS);
