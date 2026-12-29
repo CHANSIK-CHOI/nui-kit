@@ -15,9 +15,11 @@ import {
   useContext,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
   type PointerEvent as ReactPointerEvent,
+  type SyntheticEvent,
 } from "react";
 import { px } from "../../internal/prefix.js";
 import {
@@ -30,6 +32,7 @@ import Button from "../Button/Button.js";
 import ButtonGroup, { ButtonGroupItem } from "../Button/ButtonGroup.js";
 import type { PopupBaseProps, PopupVariant } from "./Popup.types.js";
 import { PopupHostContext, warnPopupHostMissing } from "./PopupHost.context.js";
+import { usePopupStore } from "./popup.store.js";
 import usePopupPanelA11y from "./usePopupPanelA11y.js";
 
 const block = px("popup");
@@ -266,6 +269,64 @@ function PopupBaseInner({
     shouldCloseOnEscape,
     onRequestClose: onRequestClose ? requestClose : undefined,
   });
+
+  // 나가는 요소의 props 는 마지막 렌더에 고정되므로 닫히는 동안의 막음은 ref 로 건다.
+  // 뿌리가 아니라 positioner 만 `inert` 다 — 딤까지 걸면 누름이 아래 팝업의 딤으로 샌다.
+  // `inert` 만으로는 포커스가 다음 프레임에야 떠나 Enter 가 한 번 새므로 바로 `blur()` 한다.
+  const positionerRef = useRef<HTMLDivElement>(null);
+  const isClosingRef = useRef(false);
+  const isPastClosingTaskRef = useRef(false);
+
+  // 다음 태스크 전에는 스크립트가 보낸 click 만 버린다 — 첫 누름이 낸 submit 과 label 이 체크박스로
+  // 전하는 click 은 이 커밋 **뒤에** 오므로, 바로 모두 버리면 그것까지 사라진다.
+  // 그 사이 실제 누름의 재입력은 `inert` 와 `blur()` 가 막는다.
+  useLayoutEffect(() => {
+    if (open) return;
+
+    isClosingRef.current = true;
+    const closingTimer = window.setTimeout(() => {
+      isPastClosingTaskRef.current = true;
+    }, 0);
+
+    return () => {
+      window.clearTimeout(closingTimer);
+      isClosingRef.current = false;
+      isPastClosingTaskRef.current = false;
+    };
+  }, [open]);
+
+  useLayoutEffect(() => {
+    const positioner = positionerRef.current;
+    if (!positioner) return;
+
+    positioner.inert = !open;
+
+    const activeElement = document.activeElement;
+    if (
+      !open &&
+      activeElement instanceof HTMLElement &&
+      positioner.contains(activeElement)
+    ) {
+      activeElement.blur();
+    }
+  }, [open]);
+
+  /** 닫히는 중에 온 click · submit 을 버린다 — 딤 누름과 보조기기의 click 은 `inert` 가 못 막는다 */
+  const discardWhileClosing = (event: SyntheticEvent) => {
+    // Host 는 소비자의 `onConfirm` 을 부른 뒤에 닫으므로, 거기서 예약한 마이크로태스크가 닫힘 커밋보다
+    // 먼저 돈다 — 그때 ref 는 아직 꺼져 있어 store 도 본다. ref 는 소비자가 `id` 를 바꿔 넘긴 때의 받침이다.
+    const isClosingInStore = usePopupStore
+      .getState()
+      .items.some((item) => item.id === id && item.status === "closing");
+    if (!isClosingRef.current && !isClosingInStore) return;
+
+    const isScriptedClick =
+      event.type === "click" && !event.nativeEvent.isTrusted;
+    if (!isPastClosingTaskRef.current && !isScriptedClick) return;
+
+    event.preventDefault();
+    event.stopPropagation();
+  };
 
   // 닫기 요청이 **거절됐다** — `onRequestClose` 를 불렀는데 `open` 이 그대로인 경우다(작성 중
   // 가드처럼 소비자가 닫기를 미루는 자리 · design-system.md §12-1). 그대로 두면 시트가 내려간
@@ -597,6 +658,8 @@ function PopupBaseInner({
               !resolvedFooter && `${block}--no-footer`,
               className,
             )}
+            onClickCapture={discardWhileClosing}
+            onSubmitCapture={discardWhileClosing}
           >
             <motion.div
               className={`${block}__dim`}
@@ -612,7 +675,7 @@ function PopupBaseInner({
               onClick={handleBackdropClick}
             />
 
-            <div className={`${block}__positioner`}>
+            <div ref={positionerRef} className={`${block}__positioner`}>
               <motion.section
                 ref={panelRef}
                 role="dialog"
