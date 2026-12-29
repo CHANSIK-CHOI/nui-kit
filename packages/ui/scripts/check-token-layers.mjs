@@ -132,6 +132,22 @@ function primitiveProblems(css) {
   );
 }
 
+/** 이름 하나를 속성 하나에 쓴 것이 어긋나는지 — 2) 절의 두 판정(바로 건 것, 내부 변수로 넘긴 것)이 함께 쓴다 */
+function roleMismatches(token, property) {
+  const rules = ROLE_RULES.filter((rule) => rule.token.test(token));
+  if (rules.length === 0 && SEMANTIC_COLOR.test(token)) {
+    return [
+      `역할을 모르는 색 이름 '${token}' — \`DESIGN.md\` 머리 값 colors 에 있는 이름을 쓴다. 새 이름이면 ROLE_RULES 에 더한다`,
+    ];
+  }
+  return rules
+    .filter((rule) => !rule.allow.test(property))
+    .map(
+      (rule) =>
+        `${rule.role} 토큰 '${token}' 을 '${property}' 에 쓴다 — 역할군과 속성을 맞출 것 (tokens.md §4-3)`,
+    );
+}
+
 /** 2) 절의 판정 — 역할군과 속성이 어긋난 선언 목록 */
 function roleProblems(css) {
   const out = [];
@@ -143,22 +159,78 @@ function roleProblems(css) {
       .map((v) => v[1])
       .filter((name) => SEMANTIC_COLOR.test(name));
     for (const token of new Set([...semantic, last])) {
-      const rules = ROLE_RULES.filter((rule) => rule.token.test(token));
-      if (rules.length === 0 && SEMANTIC_COLOR.test(token)) {
-        out.push(
-          `역할을 모르는 색 이름 '${token}' — \`DESIGN.md\` 머리 값 colors 에 있는 이름을 쓴다. 새 이름이면 ROLE_RULES 에 더한다`,
-        );
-      }
-      for (const rule of rules) {
-        if (!rule.allow.test(property)) {
-          out.push(
-            `${rule.role} 토큰 '${token}' 을 '${property}' 에 쓴다 — 역할군과 속성을 맞출 것 (tokens.md §4-3)`,
-          );
+      out.push(...roleMismatches(token, property));
+    }
+  }
+  return [...out, ...innerVarRoleProblems(css)];
+}
+
+/**
+ * 내부 변수(`iv()`)로 넘긴 색 — 넣는 자리에는 속성이 없어서, 같은 파일에서 그 변수를 받는 속성까지 따라간다.
+ * `DESIGN.md` 이름만 본다. 못 보는 것: 다른 파일이 받는 변수, 믹스인 인자나 Sass 변수로 넘긴 색.
+ * 어느 셀렉터가 이기는지는 보지 않는다. 한 파일에서 넣은 값과 받는 속성을 모두 짝짓는다.
+ *
+ * 주석을 걷고, 보간 `#{…}` 을 `«…»` 로 바꿔 남는 중괄호가 블록뿐이게 한다. `#{hook(…, var(#{v(…)}))}` 처럼
+ * 겹친 보간이 있어 더 바뀌지 않을 때까지 안쪽부터 바꾼다.
+ */
+function flattenScss(css) {
+  let code = css
+    .replace(/\/\*[\s\S]*?\*\//g, "")
+    .replace(/(^|[^:])\/\/.*$/gm, "$1");
+  for (let before = ""; before !== code;) {
+    before = code;
+    code = code.replace(/#\{([^{}]*)\}/g, "«$1»");
+  }
+  return code;
+}
+
+/** 값이 받는 내부 변수 이름 */
+const innerVarsIn = (value) =>
+  [...value.matchAll(/var\(\s*«iv\("([a-z0-9-]+)"\)»/g)].map((m) => m[1]);
+
+/** 내부 변수 이름 → 그 변수에 넣은 값 목록. 한 변수에 넣는 자리가 여럿이면(variant · 상태) 모두 모은다 */
+function innerVarValues(code) {
+  const values = new Map();
+  const assignment = /«iv\("([a-z0-9-]+)"\)»\s*:\s*([^;{}]*)[;}]/g;
+  for (const [, name, value] of code.matchAll(assignment)) {
+    values.set(name, [...(values.get(name) ?? []), value]);
+  }
+  return values;
+}
+
+/** 내부 변수에 들 수 있는 `DESIGN.md` 색 이름 — 내부 변수가 내부 변수를 받으면 끝까지 따라간다 */
+function innerVarColors(name, valuesOf, seen = new Set()) {
+  if (seen.has(name)) return [];
+  seen.add(name);
+  return (valuesOf(name) ?? []).flatMap((value) => [
+    ...[...value.matchAll(/«v\("([a-z0-9-]+)"\)»/g)]
+      .map((m) => m[1])
+      .filter((token) => SEMANTIC_COLOR.test(token)),
+    ...innerVarsIn(value).flatMap((next) =>
+      innerVarColors(next, valuesOf, seen),
+    ),
+  ]);
+}
+
+/** 속성 선언. 셀렉터(`a:hover {`)와 커스텀 속성(`--x:`)은 잡지 않는다 */
+const FLAT_DECLARATION =
+  /(?<=^|[;{}])\s*(-?[a-z][a-z-]*)\s*:\s*([^;{}]*)[;}]/gm;
+
+/** 2) 절의 판정 — 내부 변수로 넘긴 색의 역할군과 받는 속성이 어긋난 것 */
+function innerVarRoleProblems(css) {
+  const code = flattenScss(css);
+  const values = innerVarValues(code);
+  const out = new Set(); // 같은 변수를 여러 선언이 받아도 (이름, 변수, 속성) 하나에 한 줄
+  for (const [, property, value] of code.matchAll(FLAT_DECLARATION)) {
+    for (const name of innerVarsIn(value)) {
+      for (const token of innerVarColors(name, (n) => values.get(n))) {
+        for (const problem of roleMismatches(token, property)) {
+          out.add(`내부 변수 '${name}' 에 담긴 색: ${problem}`);
         }
       }
     }
   }
-  return out;
+  return [...out];
 }
 
 /** 4) 절의 판정 — hover 블록에 든, 가만히 있는 면의 이름 목록 */
@@ -177,7 +249,47 @@ function hoverFaceProblems(css) {
       }
     }
   }
-  return out;
+  return [...out, ...innerVarHoverProblems(css)];
+}
+
+/**
+ * 4) 절의 판정 — hover 밖에서 내부 변수에 넣고 hover 블록에서 받은, 가만히 있는 면의 이름 목록.
+ * 배경 속성과 다른 내부 변수가 받는 것만 본다. 테두리나 글자가 받으면 역할 판정이 잡는다.
+ */
+function innerVarHoverProblems(css) {
+  const code = flattenScss(css);
+  const values = innerVarValues(code);
+  const out = new Set();
+  for (const m of code.matchAll(/(?<!:not\():hover[^{};]*\{/g)) {
+    const start = m.index + m[0].length;
+    let end = start;
+    for (let depth = 1; depth > 0 && end < code.length; end++)
+      depth += { "{": 1, "}": -1 }[code[end]] ?? 0;
+    const block = code.slice(start, end);
+    // hover 블록 안에서 다시 넣은 내부 변수는 그 값만 본다
+    const inBlock = innerVarValues(block);
+    const received = [
+      ...[...block.matchAll(FLAT_DECLARATION)]
+        .filter(([, property]) => property.startsWith("background"))
+        .map(([, , value]) => value),
+      ...[...inBlock.values()].flat(),
+    ].flatMap(innerVarsIn);
+    for (const name of received) {
+      const tokens = innerVarColors(
+        name,
+        (n) => inBlock.get(n) ?? values.get(n),
+      );
+      for (const token of tokens) {
+        const next = HOVER_BG_FORBIDDEN.get(token);
+        if (next) {
+          out.add(
+            `내부 변수 '${name}' 에 담긴 색: hover 배경에 '${token}' 을 쓴다 — '${next}' 를 쓸 것 (design-system.md §2-3)`,
+          );
+        }
+      }
+    }
+  }
+  return [...out];
 }
 
 /**
@@ -603,7 +715,7 @@ function literalProblems(css, file = "components/_x.scss", used) {
   return out;
 }
 
-// 검출력 시험 — `--selftest` (scripts.md §4). 위반 48 · 함정 19 · 통과 33 (100 사례). 하나라도 어긋나면 exit 1.
+// 검출력 시험 — `--selftest` (scripts.md §4). 위반 53 · 함정 22 · 통과 38 (113 사례). 하나라도 어긋나면 exit 1.
 // 사례 꼴 [label, fn, input, want] — want 는 검출 수(배열이면 길이, 문자열이면 1, null 이면 0).
 if (process.argv.includes("--selftest")) {
   const cases = [
@@ -816,6 +928,84 @@ if (process.argv.includes("--selftest")) {
       "함정 hover 밖의 가만히 있는 면",
       hoverFaceProblems,
       'a:hover {\n  color: inherit;\n}\na {\n  background-color: var(#{v("color-bg-neutral-faint")});\n}',
+      0,
+    ],
+    [
+      "위반 내부 변수로 넘긴 면을 글자색에",
+      roleProblems,
+      'a {\n  #{iv("button-fg")}: var(#{v("color-bg-hover")});\n  color: var(#{iv("button-fg")});\n}',
+      1,
+    ],
+    [
+      "위반 내부 변수를 두 번 거친 선을 배경에",
+      roleProblems,
+      'a {\n  #{iv("a")}: var(#{v("color-line-strong")});\n  #{iv("b")}: var(#{iv("a")});\n  background-color: var(#{iv("b")});\n}',
+      1,
+    ],
+    [
+      "위반 내부 변수로 넘긴 채움 면을 배경과 테두리에 — 테두리만",
+      roleProblems,
+      'a {\n  background: var(#{iv("button-main")});\n  border: #{hook("button--border-width", var(#{v("border-width-1")}))} solid\n    var(#{iv("button-main")});\n  &--primary {\n    #{iv("button-main")}: var(#{v("color-bg-brand")});\n  }\n}',
+      1,
+    ],
+    [
+      "통과 내부 변수로 넘긴 채움 면을 배경에",
+      roleProblems,
+      'a {\n  #{iv("button-main")}: var(#{v("color-bg-brand")});\n  background-color: var(#{iv("button-main")});\n}',
+      0,
+    ],
+    [
+      "통과 받는 속성이 이 파일에 없는 내부 변수",
+      roleProblems,
+      'a {\n  #{iv("selector-accent")}: var(#{v("color-bg-neutral")});\n  color: var(#{iv("selector-accent-fg")});\n}',
+      0,
+    ],
+    [
+      "통과 옛 이름 — 내부 변수로 넘긴 것은 보지 않음",
+      roleProblems,
+      'a {\n  #{iv("button-fg")}: var(#{v("surface-neutral-soft")});\n  color: var(#{iv("button-fg")});\n}',
+      0,
+    ],
+    [
+      "함정 주석에 적힌 내부 변수 대입",
+      roleProblems,
+      'a {\n  // #{iv("button-fg")}: var(#{v("color-bg-hover")});\n  #{iv("button-fg")}: var(#{v("color-text-default")}); // 전에는 #{iv("button-fg")}: var(#{v("color-bg-brand")});\n  color: var(#{iv("button-fg")});\n}',
+      0,
+    ],
+    [
+      "함정 서로를 가리키는 내부 변수 (끝없이 돌지 않음)",
+      roleProblems,
+      'a {\n  #{iv("a")}: var(#{iv("b")});\n  #{iv("b")}: var(#{iv("a")});\n  color: var(#{iv("a")});\n}',
+      0,
+    ],
+    [
+      "위반 밖에서 내부 변수에 넣은 기본 면을 hover 에서 받음",
+      hoverFaceProblems,
+      'a {\n  #{iv("button-main-hover")}: var(#{v("color-bg-brand-soft")});\n  &:not(#{state("disabled")}):hover {\n    border-color: transparent;\n    background-color: var(#{iv("button-main-hover")});\n  }\n}',
+      1,
+    ],
+    [
+      "위반 hover 용 내부 변수가 다른 내부 변수의 기본 면을 받음",
+      hoverFaceProblems,
+      'a {\n  #{iv("button-soft-hover")}: var(#{v("color-bg-brand-soft")});\n  #{iv("button-main-hover")}: var(#{iv("button-soft-hover")});\n  &:hover {\n    background-color: var(#{iv("button-main-hover")});\n  }\n}',
+      1,
+    ],
+    [
+      "통과 밖에서 내부 변수에 넣은 hover 이름을 hover 에서 받음",
+      hoverFaceProblems,
+      'a {\n  #{iv("button-main-hover")}: var(#{v("color-bg-brand-soft-hover")});\n  &:hover {\n    background-color: var(#{iv("button-main-hover")});\n  }\n}',
+      0,
+    ],
+    [
+      "통과 옛 이름 — 내부 변수로 넘겨 hover 에서 받은 것은 보지 않음",
+      hoverFaceProblems,
+      'a {\n  #{iv("button-main-hover")}: var(#{v("control-bg-subtle")});\n  &:hover {\n    background-color: var(#{iv("button-main-hover")});\n  }\n}',
+      0,
+    ],
+    [
+      "함정 hover 안에서 hover 이름으로 바꿔 넣은 내부 변수",
+      hoverFaceProblems,
+      'a {\n  #{iv("button-main")}: var(#{v("color-bg-brand")});\n  &:hover {\n    #{iv("button-main")}: var(#{v("color-bg-brand-hover")});\n    background-color: var(#{iv("button-main")});\n  }\n}',
       0,
     ],
     [
