@@ -231,7 +231,7 @@ export function FieldFullDemo() {
             </CheckboxGroup>
             <Field.Message
               data-demo="channels"
-              infoMessage="받을 채널을 하나 이상 고르세요"
+              infoMessage="받을 채널을 하나 이상 골라 주세요"
               errorMessage={
                 channels.length === 0 ? "채널을 하나 이상 골라 주세요" : ""
               }
