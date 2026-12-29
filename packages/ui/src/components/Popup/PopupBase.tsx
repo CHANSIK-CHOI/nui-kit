@@ -32,6 +32,7 @@ import Button from "../Button/Button.js";
 import ButtonGroup, { ButtonGroupItem } from "../Button/ButtonGroup.js";
 import type { PopupBaseProps, PopupVariant } from "./Popup.types.js";
 import { PopupHostContext, warnPopupHostMissing } from "./PopupHost.context.js";
+import { usePopupStore } from "./popup.store.js";
 import usePopupPanelA11y from "./usePopupPanelA11y.js";
 
 const block = px("popup");
@@ -312,7 +313,12 @@ function PopupBaseInner({
 
   /** 닫히는 중에 온 click · submit 을 버린다 — 딤 누름과 보조기기의 click 은 `inert` 가 못 막는다 */
   const discardWhileClosing = (event: SyntheticEvent) => {
-    if (!isClosingRef.current) return;
+    // Host 는 소비자의 `onConfirm` 을 부른 뒤에 닫으므로, 거기서 예약한 마이크로태스크가 닫힘 커밋보다
+    // 먼저 돈다 — 그때 ref 는 아직 꺼져 있어 store 도 본다. ref 는 소비자가 `id` 를 바꿔 넘긴 때의 받침이다.
+    const isClosingInStore = usePopupStore
+      .getState()
+      .items.some((item) => item.id === id && item.status === "closing");
+    if (!isClosingRef.current && !isClosingInStore) return;
 
     const isScriptedClick =
       event.type === "click" && !event.nativeEvent.isTrusted;

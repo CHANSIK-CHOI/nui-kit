@@ -401,6 +401,31 @@ if (!SELFTEST) {
     `닫기를 요청한 바로 뒤의 스크립트 click: 버튼에 닿은 수 ${measured.clicks} · 제출 ${measured.submits}번 (기대 1 · 1 · 그때 버튼이 DOM 에 있었나 ${measured.wasConnectedInMicrotask})`,
   );
 }
+// 닫힘이 커밋되기 전의 스크립트 click — 이어서 두 번 부르면 사이에 마이크로태스크가 못 돌아,
+// store 는 닫혔는데 React 커밋은 아직인 틈이 된다. Confirm 의 `onConfirm` 이 예약한 click 이 이 틈에 온다
+if (!SELFTEST) {
+  await page.goto(`${BASE}/components/confirm`, { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "발송" }).first().click();
+  await wait(500);
+  const clicks = await page
+    .locator(".nui-popup__panel")
+    .getByRole("button", { name: "취소" })
+    .evaluate((el) => {
+      let clickCount = 0;
+      el.addEventListener("click", () => {
+        clickCount += 1;
+      });
+      el.click();
+      el.click();
+      return clickCount;
+    });
+  await wait(700);
+  const panelsAfter = await panels();
+  pressResult(
+    clicks === 1 && panelsAfter === 0,
+    `닫힘이 커밋되기 전의 스크립트 click: 버튼에 닿은 수 ${clicks} (기대 1) · 남은 패널 ${panelsAfter}`,
+  );
+}
 // 라벨이 전하는 click 은 산다 — 라벨을 누르며 닫아도, 브라우저가 이어서 체크박스에 보내는 click 은 버리지 않는다
 if (!SELFTEST) {
   await page.goto(`${BASE}/components/layer-popup`, {
