@@ -198,7 +198,6 @@ const DEPRECATED = {
   "radius-2_5": "radius-4",
   "font-size-6": "font-size-5",
   "line-height-6": "line-height-5",
-  "letter-spacing-6": "letter-spacing-5",
   // 둥근 정도 최대 12 (KRDS C1) — 16 · 24 는 지웠다
   // `radius-6`(12px) · `space-6`(32px) · `space-8`(48px)은 2026-12-29 DESIGN.md 의 치수로 **새 이름이 됐다** — 여기서 뺐다
   // semi-bold 는 bold 로 (KRDS B1, 2026-09-04)

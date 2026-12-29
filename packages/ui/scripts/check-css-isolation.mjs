@@ -9,6 +9,9 @@
  * 7) fallback 없이 참조한 `var(--nui-…)` 는 18 장 어딘가에 정의돼 있어야 한다. scss `v()` 는 이름을
  *    확인하지 않으므로 오타 하나면 그 속성이 브라우저에서 조용히 초기값이 된다. `--selftest` 로 검출력.
  *    못 보는 것 — JS 인라인 style 로만 넣는 변수는 CSS 정의나 fallback 이 있어야 이 검사를 지난다.
+ * 8) container 이름도 전역이다. `card` 처럼 흔한 이름이면 프로젝트의 `@container card` 가 킷 상자를 재고,
+ *    킷의 규칙이 프로젝트 상자를 잰다. `--selftest` 로 검출력.
+ *    못 보는 것 — 이름 없는 `@container (…)` 와 `var()` 로 넣은 이름.
  */
 import { readdirSync, readFileSync, existsSync } from "node:fs";
 import { join, dirname } from "node:path";
@@ -69,7 +72,49 @@ function undefinedVarProblems(sources) {
   return { problems: out, defs: defined.size, refs: referenced.size };
 }
 
-// 검출력 시험 — `--selftest` (scripts.md §4). 위반 5 · 함정 3 · 통과 4 (12 사례). 하나라도 어긋나면 exit 1.
+// 이름 자리에 오지만 이름이 아닌 낱말
+const NOT_CONTAINER_NAMES = new Set([
+  "none",
+  "not",
+  "and",
+  "or",
+  "inherit",
+  "initial",
+  "unset",
+  "revert",
+  "revert-layer",
+]);
+
+/**
+ * 8) `container` · `container-name` 선언과 `@container` 가 쓰는 이름 가운데 프리픽스 없는 것.
+ * `style(…)` · `scroll-state(…)` 처럼 괄호가 바로 붙은 낱말은 이름이 아니라 조건 함수다.
+ * @param {{ file: string, css: string }} source
+ * @returns {{ problems: string[], names: string[] }}
+ */
+function containerNameProblems({ file, css }) {
+  const code = css.replace(/\/\*[\s\S]*?\*\//g, "");
+  const names = new Set();
+  const add = (text) => {
+    for (const m of text.matchAll(/(?:^|\s)(-{0,2}[a-zA-Z_][\w-]*)(?![\w(-])/g))
+      if (!NOT_CONTAINER_NAMES.has(m[1].toLowerCase())) names.add(m[1]);
+  };
+  // 축약형은 `/` 앞이 이름이다. 이름은 여럿일 수 있다
+  for (const m of code.matchAll(
+    /[{;]\s*container(?:-name)?\s*:\s*([^;}/!]+)/gi,
+  ))
+    add(m[1]);
+  for (const m of code.matchAll(/@container\s+([a-zA-Z_-][\w-]*)(?![\w(-])/gi))
+    add(m[1]);
+  return {
+    problems: [...names]
+      .filter((name) => !name.startsWith(`${PREFIX}-`))
+      .map((name) => `${file}: 프리픽스 없는 container 이름 ${name}`),
+    names: [...names],
+  };
+}
+
+// 검출력 시험 — `--selftest` (scripts.md §4). 변수 참조 12 사례(위반 5 · 함정 3 · 통과 4)와
+// container 이름 11 사례(위반 5 · 함정 3 · 통과 3). 하나라도 어긋나면 exit 1.
 // 사례 꼴 [label, sources, want] — want 는 문제 수. styles/ 있음 확인보다 먼저 돈다.
 if (process.argv.includes("--selftest")) {
   const cases = [
@@ -183,15 +228,48 @@ if (process.argv.includes("--selftest")) {
       0,
     ],
   ];
+  /** [label, css, want] */
+  const containerCases = [
+    ["위반 축약형", ".nui-a{container:card/inline-size}", 1],
+    ["위반 container-name", ".nui-a{container-name:card}", 1],
+    ["위반 이름 둘 가운데 하나", ".nui-a{container-name:nui-a card}", 1],
+    ["위반 @container", "@container card (min-width: 1px){.nui-a{top:0}}", 1],
+    ["위반 @container 뒤 not", "@container card not (width>1px){.nui-a{}}", 1],
+    ["함정 앞이 같은 이름", ".nui-a{container:nuipage/inline-size}", 1],
+    ["함정 주석 속 이름", ".nui-a{top:0}/* {container:card/size} */", 0],
+    [
+      "함정 이름 없는 조건",
+      "@container (min-width: 1px){.nui-a{}}@container not (width>1px){.nui-a{}}@container style(--nui-x: 1){.nui-a{}}",
+      0,
+    ],
+    [
+      "통과 축약형과 @container",
+      ".nui-page{container:nui-page/inline-size}@container nui-page (min-width: 768px){.nui-a{top:0}}",
+      0,
+    ],
+    ["통과 종류만", ".nui-a{container-type:inline-size}", 0],
+    ["통과 none", ".nui-a{container:none;container-name:none}", 0],
+  ];
   let bad = 0;
-  for (const [label, sources, want] of cases) {
-    const got = undefinedVarProblems(sources).problems.length;
+  const results = [
+    ...cases.map(([label, sources, want]) => [
+      label,
+      undefinedVarProblems(sources).problems.length,
+      want,
+    ]),
+    ...containerCases.map(([label, css, want]) => [
+      `container ${label}`,
+      containerNameProblems({ file: "a.css", css }).problems.length,
+      want,
+    ]),
+  ];
+  for (const [label, got, want] of results) {
     const ok = got === want;
     if (!ok) bad += 1;
     console.log(`  ${ok ? "✅" : "❌"} ${label} — 검출 ${got} (기대 ${want})`);
   }
   console.log(
-    `RECEIPT check-css-isolation selftest cases=${cases.length} failed=${bad} exit=${bad ? 1 : 0}`,
+    `RECEIPT check-css-isolation selftest cases=${results.length} failed=${bad} exit=${bad ? 1 : 0}`,
   );
   process.exit(bad ? 1 : 0);
 }
@@ -201,11 +279,13 @@ const problems = [];
 let receiptFiles = 0;
 let varDefs = 0;
 let varRefs = 0;
+const containerNames = new Set();
 onExitReceipt("check-css-isolation", () => ({
   files: receiptFiles,
   problems: problems.length,
   defs: varDefs,
   refs: varRefs,
+  containers: containerNames.size,
 }));
 
 function check(file, css) {
@@ -291,6 +371,15 @@ const sources = files.map((file) => ({
 }));
 for (const { file, css } of sources) check(file, css);
 
+// 8) container 이름 — 글자 클래스가 nui-page 를 쓰므로 0 이면 정규식이 늙은 것이다 (scripts.md §2)
+for (const source of sources) {
+  const found = containerNameProblems(source);
+  for (const name of found.names) containerNames.add(name);
+  problems.push(...found.problems);
+}
+if (containerNames.size === 0)
+  problems.push("8) container 이름을 0 개 셌다 — 정규식이 늙었다");
+
 // 7) 정의 없는 CSS 변수 참조 — 정의나 참조가 0 이면 정규식이 늙은 것이다 (scripts.md §2)
 const varResult = undefinedVarProblems(sources);
 varDefs = varResult.defs;
@@ -305,7 +394,7 @@ if (problems.length > 0) {
   console.error("❌ CSS 격리 검사 실패\n");
   for (const p of problems) console.error("  - " + p);
   console.error(
-    `\n총 ${problems.length}건. 격리 원칙 — 클래스는 nui- 프리픽스 · CSS 는 @layer nui.* 안 · 전역 셀렉터 금지 · fallback 없는 var() 는 정의가 있어야 한다.`,
+    `\n총 ${problems.length}건. 격리 원칙 — 클래스와 container 이름은 nui- 프리픽스 · CSS 는 @layer nui.* 안 · 전역 셀렉터 금지 · fallback 없는 var() 는 정의가 있어야 한다.`,
   );
   process.exit(1);
 }

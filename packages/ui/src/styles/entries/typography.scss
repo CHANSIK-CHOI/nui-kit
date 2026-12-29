@@ -1,0 +1,4 @@
+// → styles/typography.css
+// 글자 클래스(nui-typography-*)와 페이지 바깥 상자(nui-page). 자간 변수를 읽으므로 tokens.css 와 함께 부른다.
+@use "abstracts/layer";
+@use "utilities/typography";
