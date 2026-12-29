@@ -69,9 +69,21 @@ const ROLE_RULES = [
     allow: /^(border[a-z-]*|outline[a-z-]*|box-shadow)$/,
   },
   {
-    role: "포커스 링과 오류 테두리색",
-    // 링은 outline 으로 그리고 그림자로 그리지 않는다(`DESIGN.md` Shapes 포커스 링). 오류 입력 칸의 링은 status 의 line 이다.
-    token: /^color-(line-focus(-on-inverse)?|status-[a-z]+-line)$/,
+    role: "포커스 색",
+    // 링은 outline 으로 그리고 그림자로 그리지 않는다(`DESIGN.md` Shapes 포커스 링). 포커스가 온 입력 칸은 테두리도 이
+    // 색으로 바뀐다(머리 값 line.focus 주석). 색만 바꾼다 — 두께까지 적는 `border` 는 자리를 밀 수 있어 막는다.
+    token: /^color-line-focus$/,
+    allow: /^(border(-[a-z]+)*-color|outline[a-z-]*)$/,
+  },
+  {
+    role: "반전 면 위 포커스 링색",
+    token: /^color-line-focus-on-inverse$/,
+    allow: /^outline[a-z-]*$/,
+  },
+  {
+    role: "상태 테두리색",
+    // 오류 입력 칸은 테두리와 포커스 링이 함께 쓴다. 링이라 그림자에는 쓰지 않는다.
+    token: /^color-status-[a-z]+-line$/,
     allow: /^(border[a-z-]*|outline[a-z-]*)$/,
   },
   {
@@ -591,7 +603,7 @@ function literalProblems(css, file = "components/_x.scss", used) {
   return out;
 }
 
-// 검출력 시험 — `--selftest` (scripts.md §4). 위반 46 · 함정 19 · 통과 31 (96 사례). 하나라도 어긋나면 exit 1.
+// 검출력 시험 — `--selftest` (scripts.md §4). 위반 48 · 함정 19 · 통과 33 (100 사례). 하나라도 어긋나면 exit 1.
 // 사례 꼴 [label, fn, input, want] — want 는 검출 수(배열이면 길이, 문자열이면 1, null 이면 0).
 if (process.argv.includes("--selftest")) {
   const cases = [
@@ -715,6 +727,30 @@ if (process.argv.includes("--selftest")) {
       roleProblems,
       'a {\n  outline: var(#{v("focus-width")}) solid var(#{v("color-line-focus")});\n}',
       0,
+    ],
+    [
+      "통과 포커스가 온 입력 칸의 테두리 색",
+      roleProblems,
+      'a {\n  border-color: var(#{v("color-line-focus")});\n}',
+      0,
+    ],
+    [
+      "위반 포커스 색을 두께까지 적는 border 에",
+      roleProblems,
+      'a {\n  border: var(#{v("focus-width")}) solid var(#{v("color-line-focus")});\n}',
+      1,
+    ],
+    [
+      "통과 반전 면 위 포커스 색을 outline 에",
+      roleProblems,
+      'a {\n  outline: var(#{v("focus-width")}) solid\n    var(#{v("color-line-focus-on-inverse")});\n}',
+      0,
+    ],
+    [
+      "위반 반전 면 위 포커스 색을 테두리에",
+      roleProblems,
+      'a {\n  border-color: var(#{v("color-line-focus-on-inverse")});\n}',
+      1,
     ],
     [
       "위반 한 선언에 둘 — 앞에 든 포커스 색",
