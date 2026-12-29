@@ -15,9 +15,11 @@ import {
   useContext,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
   type PointerEvent as ReactPointerEvent,
+  type SyntheticEvent,
 } from "react";
 import { px } from "../../internal/prefix.js";
 import {
@@ -266,6 +268,51 @@ function PopupBaseInner({
     shouldCloseOnEscape,
     onRequestClose: onRequestClose ? requestClose : undefined,
   });
+
+  // 나가는 요소의 props 는 마지막 렌더에 고정되므로 닫히는 동안의 막음은 ref 로 건다.
+  // 뿌리가 아니라 positioner 만 `inert` 다 — 딤까지 걸면 누름이 아래 팝업의 딤으로 샌다.
+  // `inert` 만으로는 포커스가 다음 프레임에야 떠나 Enter 가 한 번 새므로 바로 `blur()` 한다.
+  const positionerRef = useRef<HTMLDivElement>(null);
+  const isClosingRef = useRef(false);
+
+  // 버리기는 다음 태스크부터다 — 닫기를 부른 첫 click 이 낸 submit 은 이 커밋 **뒤에** 오므로,
+  // 바로 켜면 누르면 닫히는 제출 버튼의 첫 제출까지 사라진다.
+  useLayoutEffect(() => {
+    if (open) return;
+
+    const closingTimer = window.setTimeout(() => {
+      isClosingRef.current = true;
+    }, 0);
+
+    return () => {
+      window.clearTimeout(closingTimer);
+      isClosingRef.current = false;
+    };
+  }, [open]);
+
+  useLayoutEffect(() => {
+    const positioner = positionerRef.current;
+    if (!positioner) return;
+
+    positioner.inert = !open;
+
+    const activeElement = document.activeElement;
+    if (
+      !open &&
+      activeElement instanceof HTMLElement &&
+      positioner.contains(activeElement)
+    ) {
+      activeElement.blur();
+    }
+  }, [open]);
+
+  /** 닫히는 중에 온 click · submit 을 버린다 — 딤 누름과 보조기기의 click 은 `inert` 가 못 막는다 */
+  const discardWhileClosing = (event: SyntheticEvent) => {
+    if (!isClosingRef.current) return;
+
+    event.preventDefault();
+    event.stopPropagation();
+  };
 
   // 닫기 요청이 **거절됐다** — `onRequestClose` 를 불렀는데 `open` 이 그대로인 경우다(작성 중
   // 가드처럼 소비자가 닫기를 미루는 자리 · design-system.md §12-1). 그대로 두면 시트가 내려간
@@ -597,6 +644,8 @@ function PopupBaseInner({
               !resolvedFooter && `${block}--no-footer`,
               className,
             )}
+            onClickCapture={discardWhileClosing}
+            onSubmitCapture={discardWhileClosing}
           >
             <motion.div
               className={`${block}__dim`}
@@ -612,7 +661,7 @@ function PopupBaseInner({
               onClick={handleBackdropClick}
             />
 
-            <div className={`${block}__positioner`}>
+            <div ref={positionerRef} className={`${block}__positioner`}>
               <motion.section
                 ref={panelRef}
                 role="dialog"

@@ -7,10 +7,12 @@
  *      검사 전부 통과한 채였다.
  *   2. Alert · Confirm 은 dim 과 Esc 로 닫히지 않는다 (KRDS 398).
  *   3. 겹쳐 열면 Esc 는 맨 위만 닫는다.
+ *   4. 닫히는 동안 같은 버튼을 마우스나 Enter 로 또 눌러도 한 번만 눌린다 (다섯 종 · 모션 감소 포함).
  *
  * 사용: dev server 기동 후  node scripts/check-popup.mjs [baseUrl]
  */
 import { chromium } from "playwright";
+import { onExitReceipt } from "../../../.github/scripts/lib/script-kit.mjs";
 
 const BASE =
   process.argv.find((a) => a.startsWith("http")) ??
@@ -35,12 +37,17 @@ let sheetChecks = 0;
 let lockChecks = 0;
 // 주소가 바뀐 채 닫기 절이 본 수 — 0 이면 실패 (2026-09-17). 영수증 콜백이 읽으므로 여기서 선언한다
 let routeChecks = 0;
+// 닫히는 동안 또 누르기 절이 본 수 — 0 이면 실패
+let pressChecks = 0;
 // 영수증 — 어느 길로 끝나든 마지막 줄. dev server 가 없어 위에서 죽으면 이 줄이 없다 = 미실시 (2026-09-11)
-process.on("exit", (code) =>
-  console.log(
-    `RECEIPT check-popup failures=${failures.length} sheet=${sheetChecks} lock=${lockChecks} route=${routeChecks} selftest=${SELFTEST ? "on" : "off"} exit=${code}`,
-  ),
-);
+onExitReceipt("check-popup", () => ({
+  failures: failures.length,
+  sheet: sheetChecks,
+  lock: lockChecks,
+  press: pressChecks,
+  route: routeChecks,
+  selftest: SELFTEST ? "on" : "off",
+}));
 const ok = (m) => console.log("  ✅", m);
 const bad = (m) => {
   console.log("  ❌", m);
@@ -129,13 +136,14 @@ const lockBad = (m) => {
   lockChecks += 1;
   bad(m);
 };
-for (const [label, url, opener, closer] of [
+const POPUPS = [
   ["Alert", "/components/alert", "저장", "확인"],
   ["Confirm", "/components/confirm", "발송", "취소"],
   ["LayerPopup", "/components/layer-popup", "약관 보기", "동의합니다"],
   ["BottomSheet", "/components/bottom-sheet", "정렬 바꾸기", "최신순"],
   ["FullPopup", "/components/full-popup", "상품 상세 보기", "장바구니 담기"],
-]) {
+];
+for (const [label, url, opener, closer] of POPUPS) {
   await page.goto(`${BASE}${url}`, { waitUntil: "networkidle" });
   if (!SELFTEST) {
     await page.getByRole("button", { name: opener }).first().click();
@@ -152,6 +160,226 @@ for (const [label, url, opener, closer] of [
     ? lockOk(`${label}: 닫히면 잠금이 풀린다`)
     : lockBad(`${label}: 닫혔는데 잠금이 남아 있다`);
 }
+
+// ── 닫히는 동안 또 누르기 — 다섯 종 전부 (spec Popup.md §6-2 · §10)
+//
+// 닫히는 200ms 동안 버튼이 살아 있어, 확인 버튼을 빠르게 두 번 누르면 `onConfirm` 이 두 번
+// 실행됐다. 데모는 실행 수를 세지 않으므로 누름이 버튼에 닿은 수를 DOM 에서 센다.
+// 둘째 누름 때 패널이 이미 없었으면 못 잰 것이라 실패다. 수(`press=`)가 0 이면 실패.
+// `--selftest` 는 첫 누름이 React 에 닿지 않게 막아 팝업을 열어 둔 채 두 번 누른다 — 전부 실패해야 한다.
+console.log("\n■ 닫히는 동안 또 누르기 (다섯 종)");
+const pressFailuresBefore = failures.length;
+const PRESS_GAP_MS = 90;
+const PRESS_METHODS = ["마우스", "Enter", "터치"];
+const pressResult = (passed, message) => {
+  pressChecks += 1;
+  if (passed) ok(message);
+  else bad(message);
+};
+
+/** 버튼을 두 번 누르고, 버튼에 닿은 수와 누를 때마다의 패널 수, 닫힌 뒤 포커스를 돌려준다 */
+const pressTwice = async (p, [, url, opener, closer], method) => {
+  await p.goto(`${BASE}${url}`, { waitUntil: "networkidle" });
+  const openButton = p.getByRole("button", { name: opener }).first();
+  // 열고 나면 배경이 inert 라 역할로 못 찾는다 — 먼저 잡아 둔다
+  await openButton.evaluate((el) => {
+    window.__opener = el;
+  });
+  await openButton.click();
+  await p.waitForTimeout(500);
+  const button = p
+    .locator(".nui-popup__panel")
+    .getByRole("button", { name: closer })
+    .first();
+  await button.evaluate((el, keepOpen) => {
+    window.__clicks = 0;
+    window.__panelsAtPress = [];
+    el.addEventListener("click", (event) => {
+      window.__clicks += 1;
+      if (keepOpen) event.stopPropagation();
+    });
+    // 누름이 어디에 닿든 그 순간의 패널 수를 적는다
+    for (const type of ["pointerdown", "keydown"]) {
+      window.addEventListener(
+        type,
+        () =>
+          window.__panelsAtPress.push(
+            document.querySelectorAll(".nui-popup__panel").length,
+          ),
+        true,
+      );
+    }
+  }, SELFTEST);
+  const box = await button.boundingBox();
+  const centerX = box.x + box.width / 2;
+  const centerY = box.y + box.height / 2;
+  const press = {
+    마우스: () => p.mouse.click(centerX, centerY),
+    Enter: () => p.keyboard.press("Enter"),
+    // 합성 이벤트가 아니라 브라우저가 처리하는 실제 터치 입력이다
+    터치: () => p.touchscreen.tap(centerX, centerY),
+  }[method];
+  if (method === "Enter") await button.focus();
+  await press();
+  await p.waitForTimeout(PRESS_GAP_MS);
+  await press();
+  await p.waitForTimeout(700);
+  return p.evaluate(() => ({
+    clicks: window.__clicks,
+    panelsAtPress: window.__panelsAtPress,
+    panelsAfter: document.querySelectorAll(".nui-popup__panel").length,
+    isFocusOnOpener: document.activeElement === window.__opener,
+  }));
+};
+
+/** 한 모션 설정에서 다섯 종 × 세 방법을 잰다. 두 설정을 함께 돌리므로 출력은 모아서 한다 */
+const measurePresses = async (reducedMotion) => {
+  const context = await browser.newContext({
+    reducedMotion,
+    hasTouch: true,
+    viewport: { width: 1280, height: 900 },
+  });
+  const p = await context.newPage();
+  const results = [];
+  for (const popup of POPUPS) {
+    for (const method of PRESS_METHODS) {
+      const measured = await pressTwice(p, popup, method);
+      const motionLabel = reducedMotion === "reduce" ? " · 모션 감소" : "";
+      results.push({
+        name: `${popup[0]} · ${method}${motionLabel}`,
+        ...measured,
+      });
+    }
+  }
+  await context.close();
+  return results;
+};
+
+const pressResults = await Promise.all(
+  ["no-preference", "reduce"].map(measurePresses),
+);
+for (const result of pressResults.flat()) {
+  const { name, clicks, panelsAtPress, panelsAfter, isFocusOnOpener } = result;
+  if (panelsAtPress.length !== 2 || panelsAtPress[1] === 0) {
+    pressResult(
+      false,
+      `${name}: 닫히는 동안 두 번째로 누르지 못했다 (누를 때 패널 ${panelsAtPress.join(" → ")}) — 못 쟀다`,
+    );
+    continue;
+  }
+  pressResult(
+    clicks === 1,
+    `${name}: 이어서 두 번 눌러 버튼에 닿은 수 ${clicks} (기대 1)`,
+  );
+  pressResult(
+    panelsAfter === 0 && isFocusOnOpener,
+    `${name}: 닫힌 뒤 포커스가 연 버튼에 ${isFocusOnOpener ? "있다" : "없다"} · 남은 패널 ${panelsAfter}`,
+  );
+}
+
+// 겹침 — 위 팝업이 닫히는 동안 그 자리를 또 눌러도 아래 팝업이 닫히지 않는다
+if (!SELFTEST) {
+  await page.goto(`${BASE}/components/layer-popup`, {
+    waitUntil: "networkidle",
+  });
+  await page.getByRole("button", { name: "겹쳐 열기" }).click();
+  await wait(500);
+  await page.getByRole("button", { name: "주소 찾기" }).click();
+  await wait(500);
+  const upperButton = await page
+    .getByRole("button", { name: "선택", exact: true })
+    .boundingBox();
+  const pressUpper = () =>
+    page.mouse.click(
+      upperButton.x + upperButton.width / 2,
+      upperButton.y + upperButton.height / 2,
+    );
+  await pressUpper();
+  await wait(PRESS_GAP_MS);
+  const panelsWhileClosing = await panels();
+  await pressUpper();
+  await wait(700);
+  const panelsAfter = await panels();
+  pressResult(
+    panelsWhileClosing === 2 && panelsAfter === 1,
+    `겹침: 위 팝업 자리를 또 눌러도 아래 팝업은 남는다 (닫히는 중 ${panelsWhileClosing} → 뒤 ${panelsAfter} · 기대 2 → 1)`,
+  );
+}
+// 누르면 닫히는 제출 버튼 — 첫 제출은 살고, 닫히는 중에 스크립트나 보조기기가 보낸 click 은 버려진다.
+// 데모에 팝업 안 폼이 없어 확인 버튼에 폼을 붙여 잰다
+if (!SELFTEST) {
+  await page.goto(`${BASE}/components/layer-popup`, {
+    waitUntil: "networkidle",
+  });
+  await page.getByRole("button", { name: "약관 보기" }).click();
+  await wait(500);
+  const submitButton = page.getByRole("button", { name: "동의합니다" });
+  await submitButton.evaluate((el) => {
+    const form = document.createElement("form");
+    form.id = "nui-press-probe";
+    el.closest(".nui-popup__panel").append(form);
+    el.type = "submit";
+    el.setAttribute("form", form.id);
+    window.__submits = 0;
+    window.__clicks = 0;
+    window.__closingButton = el;
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      window.__submits += 1;
+    });
+    el.addEventListener("click", () => {
+      window.__clicks += 1;
+    });
+  });
+  await submitButton.click();
+  await wait(PRESS_GAP_MS);
+  const measured = await page.evaluate(() => {
+    const isStillClosing = window.__closingButton.isConnected;
+    window.__closingButton.click();
+    return {
+      isStillClosing,
+      submits: window.__submits,
+      clicks: window.__clicks,
+    };
+  });
+  pressResult(
+    measured.isStillClosing && measured.submits === 1,
+    `누르면 닫히는 제출 버튼: 제출 ${measured.submits}번 (기대 1)`,
+  );
+  pressResult(
+    measured.isStillClosing && measured.clicks === 1,
+    `닫히는 중의 element.click(): 버튼에 닿은 수 ${measured.clicks} (기대 1)`,
+  );
+  await wait(700);
+}
+// 닫기 시작하면 포커스가 다음 화면 갱신 전에 떠난다 — `inert` 만으로는 한 프레임 남아 Enter 가 샌다.
+// `--selftest` 는 `blur()` 를 빈 함수로 바꿔, 포커스가 남은 것을 잡는지 본다
+await page.goto(`${BASE}/components/layer-popup`, {
+  waitUntil: "networkidle",
+});
+await page.getByRole("button", { name: "약관 보기" }).click();
+await wait(500);
+const isFocusLeftInside = await page
+  .getByRole("button", { name: "동의합니다" })
+  .evaluate(async (el, isBlurDisabled) => {
+    if (isBlurDisabled) HTMLElement.prototype.blur = () => {};
+    const panel = el.closest(".nui-popup__panel");
+    el.focus();
+    el.click();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    return panel.contains(document.activeElement);
+  }, SELFTEST);
+pressResult(
+  !isFocusLeftInside,
+  `닫기 시작한 직후 포커스가 닫히는 패널 안에 ${isFocusLeftInside ? "남아 있다" : "없다"}`,
+);
+await wait(700);
+// 아래 낱개 항목이 늘 수를 올리므로 `pressChecks` 가 아니라 전수 반복이 본 수를 센다
+const pressExpected = POPUPS.length * PRESS_METHODS.length * 2;
+const pressMeasuredCount = pressResults.flat().length;
+(pressMeasuredCount > 0 && pressMeasuredCount === pressExpected) ||
+  bad(`또 누르기 절이 ${pressMeasuredCount}건만 봤다 (기대 ${pressExpected})`);
+const pressDetected = failures.length - pressFailuresBefore;
 
 // ── 주소가 바뀐 채 닫기 (2026-09-17 · spec LayerPopup.md §6 「스크롤 잠금과 주소」 · §10)
 //
@@ -632,14 +860,22 @@ if (SELFTEST) {
   console.log("\n■ 자기 시험 — 드래그 없는 시트에서 절이 실패를 내는가");
   await browser.close();
   // 주소 절은 pathname 을 안 바꾼 채 「되돌리지 않는다」를 기대했으니 그 한 줄이 실패해야 한다
-  const passed = detected >= 3 && routeDetected >= 1;
+  // 또 누르기 절은 팝업을 열어 둔 채 쟀으니 닿은 수가 전부 2 로 나와야 한다. 합계만 보면 못 잰 것도 섞인다
+  const pressMeasured = pressResults.flat();
+  const pressCaught = pressMeasured.filter((r) => r.clicks === 2).length;
+  const passed =
+    detected >= 3 &&
+    routeDetected >= 1 &&
+    pressMeasured.length > 0 &&
+    pressCaught === pressMeasured.length &&
+    isFocusLeftInside;
   console.log(
     passed
-      ? `  ✅ 검출 시트 ${detected}건 (기대 3 이상) · 주소 ${routeDetected}건 (기대 1 이상) — 절이 실제로 본다`
-      : `  ❌ 검출 시트 ${detected}건 · 주소 ${routeDetected}건 — 절이 아무것도 못 본다`,
+      ? `  ✅ 검출 시트 ${detected}건 (기대 3 이상) · 주소 ${routeDetected}건 (기대 1 이상) · 두 번 눌림 ${pressCaught}/${pressMeasured.length} — 절이 실제로 본다`
+      : `  ❌ 검출 시트 ${detected}건 · 주소 ${routeDetected}건 · 두 번 눌림 ${pressCaught}/${pressMeasured.length} · 남은 포커스 ${isFocusLeftInside ? "잡음" : "못 잡음"} — 못 보는 절이 있다`,
   );
   console.log(
-    `RECEIPT check-popup selftest=on detected=${detected} route-detected=${routeDetected}`,
+    `RECEIPT check-popup selftest=on detected=${detected} route-detected=${routeDetected} press-detected=${pressDetected}`,
   );
   process.exit(passed ? 0 : 1);
 }
@@ -655,4 +891,6 @@ if (failures.length > 0) {
   console.error(`\n❌ Popup 검사 실패 — ${failures.length}건`);
   process.exit(1);
 }
-console.log("\n✅ Popup 검사 통과 — dim · Esc · 쌓임 · 시트 드래그");
+console.log(
+  "\n✅ Popup 검사 통과 — dim · Esc · 쌓임 · 또 누르기 · 시트 드래그",
+);
