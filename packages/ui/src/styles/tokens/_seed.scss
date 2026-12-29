@@ -27,8 +27,8 @@
 //
 // semantic 이름은 그대로 두고 참조하는 primitive 값만 바꾼다.
 // 그래서 컴포넌트 SCSS 는 한 줄도 수정하지 않아도 다크가 적용된다.
-// 예외는 다섯 — layer-*(반전 포함) · 반전 짝 text-on-inverse · 반전 표면 위의 면
-// control-bg-hover/-active-on-inverse · 3:1 선 control-border-error · focus-color(다크 11번) · 다크 그림자
+// 예외는 다크에서 다른 번호나 다른 섞기를 쓰는 이름이다 — layer-*(반전 포함) · 반전 짝 text-on-inverse · 반전 표면 위의 면
+// control-bg-hover/-active-on-inverse · focus-color(다크 11번) · action-danger-active · control-accent-brand · 확정한 색 이름 열일곱 · 다크 그림자
 // (아래 주석 참조 · tokens.md §4-1-1).
 //
 // 적용 순서
@@ -38,128 +38,132 @@
 // ═══════════════════════════════════════════════════════════════════
 @mixin dark-scheme {
   // ── brand
-  #{v("color-brand-1")}: #0b1312;
-  #{v("color-brand-2")}: #101c1a;
-  #{v("color-brand-3")}: #0b2d2a;
-  #{v("color-brand-4")}: #003b36;
-  #{v("color-brand-5")}: #024842;
-  #{v("color-brand-6")}: #0d5750;
-  #{v("color-brand-7")}: #146a61;
-  #{v("color-brand-8")}: #127f75;
-  #{v("color-brand-9")}: #01796f;
-  #{v("color-brand-10")}: #126960;
-  #{v("color-brand-11")}: #70cdc2;
-  #{v("color-brand-12")}: #a5f1e6;
-  #{v("color-brand-a4")}: #00ffe32d;
-  #{v("color-brand-a5")}: #00ffe53b;
-  #{v("color-brand-a6")}: #04ffe84b;
-  #{v("color-brand-a7")}: #19fde560;
+  #{v("color-brand-1")}: #110f12;
+  #{v("color-brand-2")}: #18171b;
+  #{v("color-brand-3")}: #27222d;
+  #{v("color-brand-4")}: #352d3e;
+  #{v("color-brand-5")}: #41384c;
+  #{v("color-brand-6")}: #4c4258;
+  #{v("color-brand-7")}: #574c65;
+  #{v("color-brand-8")}: #615472;
+  #{v("color-brand-9")}: #6a5c7b;
+  #{v("color-brand-10")}: #7d718c;
+  #{v("color-brand-11")}: #bfafd2;
+  #{v("color-brand-12")}: #e5d8f6;
+  #{v("color-brand-a4")}: #d0a6fc30;
+  #{v("color-brand-a5")}: #d3affd3f;
+  #{v("color-brand-a6")}: #d7b5fd4c;
+  #{v("color-brand-a7")}: #d7b8fd5a;
 
-  // ── secondary (KRDS A1 — 브랜드에서 파생. generate.mjs SECONDARY_REF)
-  #{v("color-secondary-1")}: #0e1211;
-  #{v("color-secondary-2")}: #131a19;
-  #{v("color-secondary-3")}: #182a27;
-  #{v("color-secondary-4")}: #1b3733;
-  #{v("color-secondary-5")}: #244440;
-  #{v("color-secondary-6")}: #30524d;
-  #{v("color-secondary-7")}: #3d635e;
-  #{v("color-secondary-8")}: #4b7973;
-  #{v("color-secondary-9")}: #507e78;
-  #{v("color-secondary-10")}: #43716b;
-  #{v("color-secondary-11")}: #97c8c1;
-  #{v("color-secondary-12")}: #d0f0eb;
-  #{v("color-secondary-a4")}: #50fee529;
-  #{v("color-secondary-a5")}: #6afeeb37;
-  #{v("color-secondary-a6")}: #82feec46;
-  #{v("color-secondary-a7")}: #91fff158;
+  // ── secondary (`DESIGN.color-values.md` Dark Values. 다크는 밝은 색이라 9번 위 글자가 검정이다)
+  #{v("color-secondary-1")}: #121113;
+  #{v("color-secondary-2")}: #1a191b;
+  #{v("color-secondary-3")}: #312e35;
+  #{v("color-secondary-4")}: #47434d;
+  #{v("color-secondary-5")}: #5c5763;
+  #{v("color-secondary-6")}: #706a77;
+  #{v("color-secondary-7")}: #827c8b;
+  #{v("color-secondary-8")}: #948c9e;
+  #{v("color-secondary-9")}: #a39bae;
+  #{v("color-secondary-10")}: #afa8b9;
+  #{v("color-secondary-11")}: #d8cfe3;
+  #{v("color-secondary-12")}: #efe8f9;
+  #{v("color-secondary-a4")}: #e8d8fd40;
+  #{v("color-secondary-a5")}: #eadcfd58;
+  #{v("color-secondary-a6")}: #efe1fe6d;
+  #{v("color-secondary-a7")}: #ede1fe83;
 
   // ── gray
-  #{v("color-gray-1")}: #101210;
-  #{v("color-gray-2")}: #181919;
-  #{v("color-gray-3")}: #212322;
-  #{v("color-gray-4")}: #262b27;
-  #{v("color-gray-5")}: #2d332f;
-  #{v("color-gray-6")}: #373c38;
-  #{v("color-gray-7")}: #444a46;
-  #{v("color-gray-8")}: #5c615d;
-  #{v("color-gray-9")}: #6a706b;
-  #{v("color-gray-10")}: #797d7a;
-  #{v("color-gray-11")}: #b0b6b1;
-  #{v("color-gray-12")}: #e9f0eb;
-  #{v("color-gray-a3")}: #ddf7ea14;
-  #{v("color-gray-a4")}: #d1feda1c;
-  #{v("color-gray-a5")}: #d2fbdf25;
-  #{v("color-gray-a6")}: #e0fbe52f;
-  #{v("color-gray-a7")}: #e3fceb3e;
+  #{v("color-gray-1")}: #111112;
+  #{v("color-gray-2")}: #1a191a;
+  #{v("color-gray-3")}: #232224;
+  #{v("color-gray-4")}: #2a292c;
+  #{v("color-gray-5")}: #323033;
+  #{v("color-gray-6")}: #3b3a3d;
+  #{v("color-gray-7")}: #49474b;
+  #{v("color-gray-8")}: #625f65;
+  #{v("color-gray-9")}: #706d73;
+  #{v("color-gray-10")}: #7d7a80;
+  #{v("color-gray-11")}: #b5b3b8;
+  #{v("color-gray-12")}: #eeeeef;
+  #{v("color-gray-a3")}: #f7eaf714;
+  #{v("color-gray-a4")}: #f5ecff1c;
+  #{v("color-gray-a5")}: #fbedfc24;
+  #{v("color-gray-a6")}: #f5effb2f;
+  #{v("color-gray-a7")}: #f7effc3e;
 
   // ── danger
-  #{v("color-danger-1")}: #180e0d;
-  #{v("color-danger-2")}: #221110;
-  #{v("color-danger-3")}: #42090a;
-  #{v("color-danger-4")}: #5b0002;
-  #{v("color-danger-5")}: #6d0006;
-  #{v("color-danger-6")}: #800713;
-  #{v("color-danger-7")}: #9c1c21;
-  #{v("color-danger-8")}: #c9262d;
-  #{v("color-danger-9")}: #ce2c31;
-  #{v("color-danger-10")}: #be1523;
-  #{v("color-danger-11")}: #ff8f87;
-  #{v("color-danger-12")}: #ffcdc7;
-  #{v("color-danger-a4")}: #fd000050;
-  #{v("color-danger-a5")}: #fe000063;
-  #{v("color-danger-a6")}: #ff001677;
-  #{v("color-danger-a7")}: #ff242d95;
+  #{v("color-danger-1")}: #1c0c09;
+  #{v("color-danger-2")}: #29120e;
+  #{v("color-danger-3")}: #4e1406;
+  #{v("color-danger-4")}: #6e1200;
+  #{v("color-danger-5")}: #871c05;
+  #{v("color-danger-6")}: #9d2710;
+  #{v("color-danger-7")}: #b52911;
+  #{v("color-danger-8")}: #ce2800;
+  #{v("color-danger-9")}: #de3412;
+  #{v("color-danger-10")}: #e65941;
+  #{v("color-danger-11")}: #ffab98;
+  #{v("color-danger-12")}: #ffdbd3;
+  #{v("color-danger-a4")}: #ff140064;
+  #{v("color-danger-a5")}: #fe28007f;
+  #{v("color-danger-a6")}: #ff371096;
+  #{v("color-danger-a7")}: #ff3411b0;
 
   // ── warning
-  #{v("color-warning-1")}: #13110c;
-  #{v("color-warning-2")}: #1c1810;
-  #{v("color-warning-3")}: #2c220c;
-  #{v("color-warning-4")}: #3b2900;
-  #{v("color-warning-5")}: #483300;
-  #{v("color-warning-6")}: #554112;
-  #{v("color-warning-7")}: #695323;
-  #{v("color-warning-8")}: #84692e;
-  #{v("color-warning-9")}: #ffc53d;
-  #{v("color-warning-10")}: #f4bb2e;
-  #{v("color-warning-11")}: #ffcc4c;
-  #{v("color-warning-12")}: #fee7ba;
-  #{v("color-warning-a5")}: #ffa4003b;
-  #{v("color-warning-a6")}: #ffb91549;
-  #{v("color-warning-a7")}: #fdc2415f;
+  #{v("color-warning-1")}: #171006;
+  #{v("color-warning-2")}: #221707;
+  #{v("color-warning-3")}: #483000;
+  #{v("color-warning-4")}: #6b4800;
+  #{v("color-warning-5")}: #8d6000;
+  #{v("color-warning-6")}: #ac7606;
+  #{v("color-warning-7")}: #cc8b01;
+  #{v("color-warning-8")}: #e69f00;
+  #{v("color-warning-9")}: #ffb114;
+  #{v("color-warning-10")}: #ffbd55;
+  #{v("color-warning-11")}: #ffdfb0;
+  #{v("color-warning-12")}: #fff1dd;
+  #{v("color-warning-a5")}: #ffa90085;
+  #{v("color-warning-a6")}: #feac01a7;
+  #{v("color-warning-a7")}: #ffac00c9;
 
   // ── success
-  #{v("color-success-1")}: #0b130f;
-  #{v("color-success-2")}: #111b15;
-  #{v("color-success-3")}: #102d1f;
-  #{v("color-success-4")}: #083c26;
-  #{v("color-success-5")}: #0c4a30;
-  #{v("color-success-6")}: #13593a;
-  #{v("color-success-7")}: #196a46;
-  #{v("color-success-8")}: #1a7e54;
-  #{v("color-success-9")}: #218358;
-  #{v("color-success-10")}: #24734e;
-  #{v("color-success-11")}: #73cd9e;
-  #{v("color-success-12")}: #a7f4c9;
-  #{v("color-success-a5")}: #00fc913e;
-  #{v("color-success-a6")}: #18fd984e;
-  #{v("color-success-a7")}: #26fd9e60;
+  #{v("color-success-1")}: #0a1310;
+  #{v("color-success-2")}: #0f1d17;
+  #{v("color-success-3")}: #083227;
+  #{v("color-success-4")}: #004535;
+  #{v("color-success-5")}: #035743;
+  #{v("color-success-6")}: #0e6650;
+  #{v("color-success-7")}: #0a765b;
+  #{v("color-success-8")}: #008467;
+  #{v("color-success-9")}: #079171;
+  #{v("color-success-10")}: #45a083;
+  #{v("color-success-11")}: #6ddbb9;
+  #{v("color-success-12")}: #a1f9da;
+  #{v("color-success-a5")}: #00ffbb4b;
+  #{v("color-success-a6")}: #09fdc05c;
+  #{v("color-success-a7")}: #01febf6d;
 
   // ── info
-  #{v("color-info-1")}: #07121e;
-  #{v("color-info-2")}: #0c1928;
-  #{v("color-info-3")}: #02274c;
-  #{v("color-info-4")}: #00316a;
-  #{v("color-info-5")}: #003d7d;
-  #{v("color-info-6")}: #004b8f;
-  #{v("color-info-7")}: #025ca7;
-  #{v("color-info-8")}: #006ec7;
-  #{v("color-info-9")}: #0d74ce;
-  #{v("color-info-10")}: #0066bf;
-  #{v("color-info-11")}: #6bb8ff;
-  #{v("color-info-12")}: #c6e4ff;
-  #{v("color-info-a5")}: #0072ff74;
-  #{v("color-info-a6")}: #007fff87;
-  #{v("color-info-a7")}: #0088ffa1;
+  #{v("color-info-1")}: #0a111d;
+  #{v("color-info-2")}: #0d1a2b;
+  #{v("color-info-3")}: #0f2956;
+  #{v("color-info-4")}: #09387c;
+  #{v("color-info-5")}: #114897;
+  #{v("color-info-6")}: #1a57af;
+  #{v("color-info-7")}: #1565cb;
+  #{v("color-info-8")}: #106feb;
+  #{v("color-info-9")}: #217cf9;
+  #{v("color-info-10")}: #4590fb;
+  #{v("color-info-11")}: #a4c8ff;
+  #{v("color-info-12")}: #d7e7ff;
+  #{v("color-info-a5")}: #1173ff90;
+  #{v("color-info-a6")}: #1f7affaa;
+  #{v("color-info-a7")}: #177dffc8;
+
+  // 9단계 배경 위 글자색이 라이트와 다른 둘. 위험은 hover(10번) 위에서도 4.5:1 이어야 해서 검정이다 — 흰색은 3.58
+  #{v("color-secondary-contrast")}: #000000;
+  #{v("color-danger-contrast")}: #000000;
 
   // layer 는 테마별로 참조가 달라지는 유일한 semantic 이다.
   // 고도가 높을수록 밝아져야 하므로 basement 와 default 가 자리를 바꾼다.
@@ -171,113 +175,63 @@
   //    라이트를 고정값으로 바꾸는 순간 다크도 검정이 되어 글자(gray-1, 거의 검정)와 겹친다.
   //    **테마 한쪽을 고정값으로 바꾸면 반대쪽 선언이 따라와야 한다.**
   #{v("layer-inverse")}: var(#{v("color-gray-12")});
-  // 반전 표면이 밝아졌으므로 그 위 글자는 어두워진다. 실측 1.16:1 → 15.2:1
+  // 반전 표면이 밝아졌으므로 그 위 글자는 어두워진다. 실측 1.16:1 → 16.28:1
   #{v("text-on-inverse")}: var(#{v("color-gray-1")});
   // 반전 표면이 밝아졌으므로 그 위 hover 면은 검정 알파다. 량은 라이트 gray a3 · a4(16 · 24/255).
-  // `#e9f0eb` 위 6.3% → 1.13 · 9.4% → 1.22
+  // `#eeeeef` 위 6.3% → 1.15 · 9.4% → 1.23
   #{v("control-bg-hover-on-inverse")}: rgb(0 0 0 / 6.3%);
   #{v("control-bg-active-on-inverse")}: rgb(0 0 0 / 9.4%);
   // 반전 표면 위의 브랜드·상태 글자(토스트 액션 · 접두 아이콘).
   // 낮은 단계는 테마마다 밝고 어두워지므로 반전 표면과 언제나 반대다.
   //
   // **7단계가 색이 보이는 마지막 자리다.** 두 테마의 낮은 쪽으로 재면 —
-  //   3  brand 12.74 · success 12.79 · danger 14.22   (거의 흰색이라 브랜드로 안 읽힌다)
-  //   7  brand  5.55 · success  5.68 · danger  6.97   ← 여기
-  //   8  brand  4.20 · success  4.36                  (AA 미달)
-  // 9·11단계는 라이트에서 3.9~4.0 이라 애초에 쓸 수 없다.
+  //   3  brand 13.39 · success 12.11 · danger 12.70   (거의 흰색이라 브랜드로 안 읽힌다)
+  //   7  brand  6.89 · success  4.82 · danger  5.51   ← 여기
+  //   8  brand  6.00 · success  4.03 · danger  4.61   (success 가 AA 미달)
+  // 11단계는 라이트에서 2.5~3.7 이라 애초에 쓸 수 없다.
   #{v("text-brand-on-inverse")}: var(#{v("color-brand-7")});
   #{v("text-success-on-inverse")}: var(#{v("color-success-7")});
   #{v("text-danger-on-inverse")}: var(#{v("color-danger-7")});
 
   // 3:1 을 지켜야 하는 선 — 다크 회색 2·3(카드 · 떠 있는 면) 위에서 3:1 아래면 11번이다 (tokens.md §4-1-1 · §4-2).
-  // danger-8 은 gray-2 위 3.19 · gray-3 위 2.86, brand-9 는 3.33 · 2.99 였다. 라이트는 둘 다 9번이다.
-  #{v("control-border-error")}: var(#{v("color-danger-11")});
+  // brand-9 는 gray-2 위 2.86 · gray-3 위 2.59 라 11번(8.58 · 7.75)이다. 라이트는 9번이다.
+  // 오류 테두리(`control-border-error`)는 danger-9 가 3.84 · 3.47 이라 라이트와 같은 9번이고 여기 적지 않는다.
   #{v("focus-color")}: var(#{v("color-brand-11")});
 
-  // ── 확정한 색 이름의 다크 값 — `DESIGN.color-values.md` Dark Values. 라이트와 값이 같은 일곱은 적지 않는다
-  // (bg-brand · text-on-brand · text-on-accent · text-icon-brand · layer-overlay · status-danger-solid · status-danger-line).
-  // 색표를 옮기면 번호가 같은 이름은 저절로 뒤집히므로, 다크에서 다른 번호나 다른 섞기를 쓰는 이름만 여기 남는다.
-  #{v("color-bg-brand-hover")}: #7d718c; // 브랜드 10번
+  // 위험 채움 버튼의 누름 — 다크는 글자가 검정이라 라이트처럼 검정을 섞으면 4.32 로 AA 아래다. 확정한 누름 색을 쓴다(7.86).
+  #{v("action-danger-active")}: var(#{v("color-status-danger-solid-pressed")});
+
+  // 켠 브랜드 체크박스 · 라디오 · 스위치의 채움과 ghost 의 체크. brand-9 는 카드 위 2.86 이라 흰색 8% 를 섞는다(gray-2 위 3.40 · gray-3 위 3.07).
+  // 세 컨트롤을 고칠 때 `DESIGN.md` 대로 채움은 9번, 테두리는 `color-line-selected`(다크 11번)로 나누고 이 줄을 지운다.
+  #{v("control-accent-brand")}: color-mix(
+    in oklab,
+    var(#{v("color-brand-9")}),
+    var(#{v("color-white")}) 8%
+  );
+
+  // ── 확정한 색 이름의 다크 값 — `DESIGN.color-values.md` Dark Values. 가리키는 번호가 라이트와 같은 이름은
+  // 색표가 뒤집혀 저절로 따라오므로 적지 않는다. 다크에서 다른 번호나 다른 섞기를 쓰는 열일곱만 여기 둔다.
   #{v("color-bg-brand-pressed")}: #5b5267; // hover 에 검정 20%
-  #{v("color-bg-brand-soft")}: #27222d; // 브랜드 3번
-  #{v("color-bg-brand-soft-hover")}: #352d3e; // 브랜드 4번
-  #{v("color-bg-brand-soft-pressed")}: #41384c; // 브랜드 5번
-  #{v("color-bg-secondary")}: #a39bae; // 보조 9번
-  #{v("color-bg-secondary-hover")}: #afa8b9; // 보조 10번
   #{v("color-bg-secondary-pressed")}: #bfb9c7; // hover 에 흰색 20%
-  #{v("color-bg-secondary-soft")}: #312e35; // 보조 3번
-  #{v("color-bg-secondary-soft-hover")}: #47434d; // 보조 4번
-  #{v("color-bg-secondary-soft-pressed")}: #5c5763; // 보조 5번
-  #{v("color-bg-neutral")}: #eeeeef; // 회색 12번
   #{v("color-bg-neutral-hover")}: #cfcfd0; // 회색 12번에 검정 10%
   #{v("color-bg-neutral-pressed")}: #b1b1b1; // 회색 12번에 검정 20%
-  #{v("color-bg-neutral-soft")}: #232224; // 회색 3번
-  #{v("color-bg-neutral-soft-hover")}: #2a292c; // 회색 4번
-  #{v("color-bg-neutral-soft-pressed")}: #323033; // 회색 5번
-  #{v("color-bg-neutral-subtle")}: #f5ecff1c; // 회색 투명 4번
-  #{v("color-bg-neutral-faint")}: #f7eaf714; // 회색 투명 3번
-  #{v("color-bg-hover")}: #f7eaf714; // 회색 투명 3번
-  #{v("color-bg-pressed")}: #f5ecff1c; // 회색 투명 4번
   #{v("color-bg-hover-on-inverse")}: #0000001a; // 검정 10%
   #{v("color-bg-pressed-on-inverse")}: #00000033; // 검정 20%
-  #{v("color-bg-disabled")}: #232224; // 회색 3번
-  #{v("color-bg-field")}: #1a191a; // 회색 2번
-  #{v("color-bg-field-readonly")}: #111112; // 회색 1번
-  #{v("color-bg-subtle")}: #232224; // 회색 3번
-  #{v("color-bg-track")}: #706d73; // 회색 9번
-  #{v("color-bg-thumb")}: #111112; // 회색 1번
-  #{v("color-bg-handle")}: #625f65; // 회색 8번
-  #{v("color-bg-selected")}: #27222d; // 브랜드 3번
+  #{v("color-bg-field")}: var(#{v("color-gray-2")});
+  #{v("color-bg-field-readonly")}: var(#{v("color-gray-1")});
+  #{v("color-bg-thumb")}: var(#{v("color-gray-1")});
 
-  #{v("color-text-default")}: #eeeeef; // 회색 12번
-  #{v("color-text-muted")}: #b5b3b8; // 회색 11번
-  #{v("color-text-placeholder")}: #b5b3b8; // 회색 11번
-  #{v("color-text-disabled")}: #706d73; // 회색 9번
-  #{v("color-text-brand")}: #bfafd2; // 브랜드 11번
-  #{v("color-text-brand-strong")}: #e5d8f6; // 브랜드 12번
-  #{v("color-text-secondary")}: #d8cfe3; // 보조 11번
-  #{v("color-text-secondary-strong")}: #efe8f9; // 보조 12번
-  #{v("color-text-on-secondary")}: #000000; // 보조 9번 위 글자색
-  #{v("color-text-on-neutral")}: #111112; // 회색 1번
-  #{v("color-text-on-inverse")}: #111112; // 회색 1번
-  #{v("color-text-brand-on-inverse")}: #574c65; // 브랜드 7번
-  #{v("color-text-icon")}: #7d7a80; // 회색 10번
-  #{v("color-text-icon-strong")}: #eeeeef; // 회색 12번
-  #{v("color-text-icon-disabled")}: #706d73; // 회색 9번
-  #{v("color-text-link")}: #bfafd2; // 브랜드 11번
+  #{v("color-text-on-inverse")}: var(#{v("color-gray-1")});
 
-  #{v("color-line-strong")}: #706d73; // 회색 9번
-  #{v("color-line-strong-hover")}: #7d7a80; // 회색 10번
-  #{v("color-line-strong-pressed")}: #b5b3b8; // 회색 11번
-  #{v("color-line-default")}: #3b3a3d; // 회색 6번
-  #{v("color-line-section")}: #fbedfc24; // 회색 투명 5번
-  #{v("color-line-subtle")}: #f7eaf714; // 회색 투명 3번
-  #{v("color-line-floating")}: #f5ecff1c; // 회색 투명 4번
-  #{v("color-line-focus")}: #bfafd2; // 브랜드 11번
-  #{v("color-line-focus-on-inverse")}: #574c65; // 브랜드 7번
-  #{v("color-line-selected")}: #bfafd2; // 브랜드 11번
+  #{v("color-line-focus")}: var(#{v("color-brand-11")});
+  #{v("color-line-selected")}: var(#{v("color-brand-11")});
 
-  #{v("color-layer-basement")}: #111112; // 회색 1번
-  #{v("color-layer-default")}: #1a191a; // 회색 2번
-  #{v("color-layer-floating")}: #232224; // 회색 3번
-  #{v("color-layer-inverse")}: #eeeeef; // 회색 12번
+  #{v("color-layer-basement")}: var(#{v("color-gray-1")});
+  #{v("color-layer-default")}: var(#{v("color-gray-2")});
+  #{v("color-layer-floating")}: var(#{v("color-gray-3")});
+  #{v("color-layer-inverse")}: var(#{v("color-gray-12")});
 
-  #{v("color-status-danger-solid-hover")}: #e65941; // 위험 10번
   #{v("color-status-danger-solid-pressed")}: #ef7e69; // hover 에 흰색 20%
-  #{v("color-status-danger-on-solid")}: #000000; // 위험 9번 위 글자색
-  #{v("color-status-danger-soft")}: #4e1406; // 위험 3번
-  #{v("color-status-danger-soft-hover")}: #6e1200; // 위험 4번
-  #{v("color-status-danger-soft-pressed")}: #871c05; // 위험 5번
-  #{v("color-status-danger-text")}: #ffab98; // 위험 11번
-  #{v("color-status-danger-text-strong")}: #ffdbd3; // 위험 12번
-  #{v("color-status-danger-text-on-inverse")}: #b52911; // 위험 7번
-  #{v("color-status-warning-soft")}: #483000; // 경고 3번
-  #{v("color-status-warning-text")}: #ffdfb0; // 경고 11번
-  #{v("color-status-success-soft")}: #083227; // 성공 3번
-  #{v("color-status-success-text")}: #6ddbb9; // 성공 11번
-  #{v("color-status-success-text-on-inverse")}: #0a765b; // 성공 7번
-  #{v("color-status-info-soft")}: #0f2956; // 정보 3번
-  #{v("color-status-info-text")}: #a4c8ff; // 정보 11번
 
   // ── shadow ★ 그림자는 primitive 가 아니라 고정 색이라 테마를 따라오지 않는다
   // `rgb(17 24 39 / …)` 는 남색이 섞인 어두운 색이다. 흰 바닥에서는 보이지만
@@ -315,141 +269,142 @@
     // 아래 SEMANTIC 을 거친다 (tokens.md §1).
     // ═════════════════════════════════════════════════════════════
 
-    #{v("color-white")}: #fff;
+    #{v("color-white")}: #ffffff;
 
     // ── brand
-    #{v("color-brand-1")}: #f9fefd;
-    #{v("color-brand-2")}: #f2fbfa;
-    #{v("color-brand-3")}: #def8f4;
-    #{v("color-brand-4")}: #c9f3ed;
-    #{v("color-brand-5")}: #b3ebe3;
-    #{v("color-brand-6")}: #9cdfd5;
-    #{v("color-brand-7")}: #7ecec4;
-    #{v("color-brand-8")}: #4dbaad;
-    #{v("color-brand-9")}: #01796f;
-    #{v("color-brand-10")}: #006b61;
-    #{v("color-brand-11")}: #00776d;
-    #{v("color-brand-12")}: #18423d;
-    #{v("color-brand-a4")}: #00c7aa36;
-    #{v("color-brand-a5")}: #00bca24c;
-    #{v("color-brand-a6")}: #00ad9363;
-    #{v("color-brand-a7")}: #009f8b81;
+    #{v("color-brand-1")}: #fdfcfe;
+    #{v("color-brand-2")}: #faf8fb;
+    #{v("color-brand-3")}: #f4effa;
+    #{v("color-brand-4")}: #ebe3f5;
+    #{v("color-brand-5")}: #ded4eb;
+    #{v("color-brand-6")}: #ccc1dc;
+    #{v("color-brand-7")}: #b5a7c5;
+    #{v("color-brand-8")}: #9585aa;
+    #{v("color-brand-9")}: #6a5c7b;
+    #{v("color-brand-10")}: #5d516d;
+    #{v("color-brand-11")}: #564966;
+    #{v("color-brand-12")}: #3a3442;
+    #{v("color-brand-a4")}: #5507af1a;
+    #{v("color-brand-a5")}: #41038d29;
+    #{v("color-brand-a6")}: #3001713c;
+    #{v("color-brand-a7")}: #2c035957;
 
-    // ── secondary — 보조 색. 브랜드와 같은 색조에서 채도 0.57 배 · 라이트는 한 단계 어둡게.
-    //    KRDS 색 체계의 두 번째 주요 색(가이드 80~83쪽). 생성기가 프리셋마다 함께 만든다.
-    #{v("color-secondary-1")}: #fafdfd;
-    #{v("color-secondary-2")}: #f4fbfa;
-    #{v("color-secondary-3")}: #e6f5f2;
-    #{v("color-secondary-4")}: #d8eeeb;
-    #{v("color-secondary-5")}: #cae7e2;
-    #{v("color-secondary-6")}: #bcded9;
-    #{v("color-secondary-7")}: #a9d1cb;
-    #{v("color-secondary-8")}: #8cbfb7;
-    #{v("color-secondary-9")}: #33615b;
-    #{v("color-secondary-10")}: #24524c;
-    #{v("color-secondary-11")}: #406e68;
-    #{v("color-secondary-12")}: #172e2b;
-    #{v("color-secondary-a4")}: #00907d27;
-    #{v("color-secondary-a5")}: #008c7435;
-    #{v("color-secondary-a6")}: #00826f43;
-    #{v("color-secondary-a7")}: #00776556;
+    // ── secondary — 보조 색. 브랜드와 같은 색조에서 채도를 낮췄다 (`DESIGN.md` Colors Customizing).
+    //    KRDS 색 체계의 두 번째 주요 색(가이드 80~83쪽). 프리셋은 생성기가 저마다 함께 만든다.
+    #{v("color-secondary-1")}: #fcfcfd;
+    #{v("color-secondary-2")}: #f8f7f9;
+    #{v("color-secondary-3")}: #f0eef4;
+    #{v("color-secondary-4")}: #e6e2eb;
+    #{v("color-secondary-5")}: #d7d2de;
+    #{v("color-secondary-6")}: #c2bdcc;
+    #{v("color-secondary-7")}: #a8a1b2;
+    #{v("color-secondary-8")}: #847c91;
+    #{v("color-secondary-9")}: #564f60;
+    #{v("color-secondary-10")}: #4b4555;
+    #{v("color-secondary-11")}: #453e4f;
+    #{v("color-secondary-12")}: #2e2b33;
+    #{v("color-secondary-a4")}: #2c06531b;
+    #{v("color-secondary-a5")}: #2103452b;
+    #{v("color-secondary-a6")}: #15013a40;
+    #{v("color-secondary-a7")}: #16022f5d;
 
     // ── gray
-    #{v("color-gray-1")}: #fcfdfc;
-    #{v("color-gray-2")}: #f8f9f8;
-    #{v("color-gray-3")}: #eff1ef;
-    #{v("color-gray-4")}: #e7e9e7;
-    #{v("color-gray-5")}: #e0e1e0;
-    #{v("color-gray-6")}: #d8dad8;
-    #{v("color-gray-7")}: #cdcfcd;
-    #{v("color-gray-8")}: #b9bcba;
-    #{v("color-gray-9")}: #898d8a;
-    #{v("color-gray-10")}: #7f8380;
-    #{v("color-gray-11")}: #616462;
-    #{v("color-gray-12")}: #1c201d;
-    #{v("color-gray-a3")}: #00200010;
-    #{v("color-gray-a4")}: #00160018;
-    #{v("color-gray-a5")}: #0009001f;
-    #{v("color-gray-a6")}: #000e0027;
-    #{v("color-gray-a7")}: #000b0032;
+    #{v("color-gray-1")}: #fcfcfd;
+    #{v("color-gray-2")}: #f9f9f9;
+    #{v("color-gray-3")}: #efeff0;
+    #{v("color-gray-4")}: #e8e8e8;
+    #{v("color-gray-5")}: #e0e0e1;
+    #{v("color-gray-6")}: #d8d8d9;
+    #{v("color-gray-7")}: #cececf;
+    #{v("color-gray-8")}: #bbbbbc;
+    #{v("color-gray-9")}: #8d8d8f;
+    #{v("color-gray-10")}: #828284;
+    #{v("color-gray-11")}: #646465;
+    #{v("color-gray-12")}: #202022;
+    #{v("color-gray-a3")}: #0f0f100e;
+    #{v("color-gray-a4")}: #14140a16;
+    #{v("color-gray-a5")}: #0606071d;
+    #{v("color-gray-a6")}: #04040525;
+    #{v("color-gray-a7")}: #0202032f;
 
     // ── danger
     #{v("color-danger-1")}: #fffcfc;
-    #{v("color-danger-2")}: #fff7f7;
-    #{v("color-danger-3")}: #feebe9;
-    #{v("color-danger-4")}: #ffdcd7;
-    #{v("color-danger-5")}: #ffcec8;
-    #{v("color-danger-6")}: #fdbeb7;
-    #{v("color-danger-7")}: #f5aaa3;
-    #{v("color-danger-8")}: #eb8f88;
-    #{v("color-danger-9")}: #ce2c31;
-    #{v("color-danger-10")}: #be1523;
-    #{v("color-danger-11")}: #ce2c31;
-    #{v("color-danger-12")}: #641818;
-    #{v("color-danger-a4")}: #ff200028;
-    #{v("color-danger-a5")}: #ff1c0037;
-    #{v("color-danger-a6")}: #f8190048;
-    #{v("color-danger-a7")}: #e414005c;
+    #{v("color-danger-2")}: #fff8f6;
+    #{v("color-danger-3")}: #fff0ec;
+    #{v("color-danger-4")}: #ffe4de;
+    #{v("color-danger-5")}: #ffd5cb;
+    #{v("color-danger-6")}: #ffbeb1;
+    #{v("color-danger-7")}: #ff9f89;
+    #{v("color-danger-8")}: #ff6b50;
+    #{v("color-danger-9")}: #de3412;
+    #{v("color-danger-10")}: #c62b14;
+    #{v("color-danger-11")}: #b82100;
+    #{v("color-danger-12")}: #762b1d;
+    #{v("color-danger-a4")}: #ff2f0021;
+    #{v("color-danger-a5")}: #ff320034;
+    #{v("color-danger-a6")}: #ff2b004e;
+    #{v("color-danger-a7")}: #ff300076;
 
     // ── warning
-    #{v("color-warning-1")}: #fefdfb;
-    #{v("color-warning-2")}: #fffaea;
-    #{v("color-warning-3")}: #fff2c3;
-    #{v("color-warning-4")}: #ffe9a0;
-    #{v("color-warning-5")}: #ffde7f;
-    #{v("color-warning-6")}: #fcd27a;
-    #{v("color-warning-7")}: #e9c16e;
-    #{v("color-warning-8")}: #d7a944;
-    #{v("color-warning-9")}: #ffca2f;
-    #{v("color-warning-10")}: #fac137;
-    #{v("color-warning-11")}: #9b6f00;
-    #{v("color-warning-12")}: #463a20;
-    #{v("color-warning-a5")}: #ffbe0080;
-    #{v("color-warning-a6")}: #faa90085;
-    #{v("color-warning-a7")}: #d9920091;
+    #{v("color-warning-1")}: #fffdfb;
+    #{v("color-warning-2")}: #fffaf2;
+    #{v("color-warning-3")}: #fff4e5;
+    #{v("color-warning-4")}: #ffedd4;
+    #{v("color-warning-5")}: #ffe4be;
+    #{v("color-warning-6")}: #ffdfb1;
+    #{v("color-warning-7")}: #ffd69a;
+    #{v("color-warning-8")}: #ffc877;
+    #{v("color-warning-9")}: #ffb114;
+    #{v("color-warning-10")}: #e49c0e;
+    #{v("color-warning-11")}: #986700;
+    #{v("color-warning-12")}: #664400;
+    #{v("color-warning-a5")}: #ff960041;
+    #{v("color-warning-a6")}: #ff97004e;
+    #{v("color-warning-a7")}: #ff980065;
 
     // ── success
-    #{v("color-success-1")}: #fbfefc;
-    #{v("color-success-2")}: #f5fbf7;
-    #{v("color-success-3")}: #e7f6ed;
-    #{v("color-success-4")}: #d9f0e2;
-    #{v("color-success-5")}: #c8e7d5;
-    #{v("color-success-6")}: #b3dcc4;
-    #{v("color-success-7")}: #97ccae;
-    #{v("color-success-8")}: #6eb68f;
-    #{v("color-success-9")}: #218358;
-    #{v("color-success-10")}: #06754b;
-    #{v("color-success-11")}: #1a7f54;
-    #{v("color-success-12")}: #223a2d;
-    #{v("color-success-a5")}: #00903d37;
-    #{v("color-success-a6")}: #008a3a4c;
-    #{v("color-success-a7")}: #00823968;
+    #{v("color-success-1")}: #f9fffc;
+    #{v("color-success-2")}: #f2fcf9;
+    #{v("color-success-3")}: #ddfbf0;
+    #{v("color-success-4")}: #c7f7e6;
+    #{v("color-success-5")}: #aeefd8;
+    #{v("color-success-6")}: #95e3c6;
+    #{v("color-success-7")}: #72d0b2;
+    #{v("color-success-8")}: #30b993;
+    #{v("color-success-9")}: #079171;
+    #{v("color-success-10")}: #078062;
+    #{v("color-success-11")}: #00765b;
+    #{v("color-success-12")}: #1f5041;
+    #{v("color-success-a5")}: #00cd8551;
+    #{v("color-success-a6")}: #01bc766a;
+    #{v("color-success-a7")}: #01ab748d;
 
     // ── info
-    #{v("color-info-1")}: #fbfdff;
-    #{v("color-info-2")}: #f5f9fe;
-    #{v("color-info-3")}: #eaf3fd;
-    #{v("color-info-4")}: #dcecff;
-    #{v("color-info-5")}: #cbe3fe;
-    #{v("color-info-6")}: #b7d5f9;
-    #{v("color-info-7")}: #9dc4f1;
-    #{v("color-info-8")}: #78ade9;
-    #{v("color-info-9")}: #0d74ce;
-    #{v("color-info-10")}: #0066bf;
-    #{v("color-info-11")}: #0e75cf;
-    #{v("color-info-12")}: #0d355c;
-    #{v("color-info-a5")}: #0076fb34;
-    #{v("color-info-a6")}: #006bea48;
-    #{v("color-info-a7")}: #0066db62;
+    #{v("color-info-1")}: #fcfdff;
+    #{v("color-info-2")}: #f7faff;
+    #{v("color-info-3")}: #eef4ff;
+    #{v("color-info-4")}: #e1edff;
+    #{v("color-info-5")}: #d0e2ff;
+    #{v("color-info-6")}: #b7d4ff;
+    #{v("color-info-7")}: #98c0ff;
+    #{v("color-info-8")}: #67a5ff;
+    #{v("color-info-9")}: #217cf9;
+    #{v("color-info-10")}: #116ede;
+    #{v("color-info-11")}: #0062d5;
+    #{v("color-info-12")}: #214982;
+    #{v("color-info-a5")}: #0062ff2f;
+    #{v("color-info-a6")}: #0067ff48;
+    #{v("color-info-a7")}: #0064ff67;
 
     // 9단계 배경 위에서 AA(4.5:1)를 넘는 글자색. 스케일마다 다르다 —
     // 노랑은 어둡게 하면 갈색이 되어 "주의"의 의미를 잃으므로 밝게 두고 글자를 어둡게 한다.
+    // success · info 는 흰색이 3.96 · 3.95 라 검정이다(5.30 · 5.32).
     #{v("color-brand-contrast")}: #ffffff;
     #{v("color-secondary-contrast")}: #ffffff;
     #{v("color-danger-contrast")}: #ffffff;
     #{v("color-warning-contrast")}: #2b2009;
-    #{v("color-success-contrast")}: #ffffff;
-    #{v("color-info-contrast")}: #ffffff;
+    #{v("color-success-contrast")}: #000000;
+    #{v("color-info-contrast")}: #000000;
 
     // ═════════════════════════════════════════════════════════════
     // SEMANTIC — 역할 이름. 컴포넌트는 여기서만 색을 가져온다
@@ -466,8 +421,8 @@
     #{v("text-disabled")}: var(#{v("color-gray-9")});
     #{v("text-danger")}: var(#{v("color-danger-11")});
     #{v("text-info")}: var(#{v("color-info-11")});
-    // 브랜드로 강조하는 글자 — 열린 Accordion 제목 (2026-09-13). `layer-default` 위 라이트 5.34 ·
-    // 다크 9.40. `action-primary-fg-line` 과 값이 같지만 역할이 다르다(tokens.md §5-1) — 그쪽은
+    // 브랜드로 강조하는 글자 — 열린 Accordion 제목 (2026-09-13). `layer-default` 위 라이트 8.06 ·
+    // 다크 8.58. `action-primary-fg-line` 과 값이 같지만 역할이 다르다(tokens.md §5-1) — 그쪽은
     // 면 없는 버튼의 글자다. 반전 표면 위에는 `text-brand-on-inverse` 가 따로 있다
     #{v("text-brand")}: var(#{v("color-brand-11")});
     // 상태 글자색은 넷이 한 세트다 (tokens.md §5-3). success · warning 은 2026-09-11 에
@@ -512,7 +467,7 @@
     #{v("surface-neutral-soft")}: var(#{v("color-gray-a3")});
     #{v("surface-neutral-subtle")}: var(#{v("color-gray-a4")});
     // 시트 손잡이 막대 — 컴포넌트가 쓰는 첫 surface 다 (2026-09-15 · Popup.md §9). 알파가 아니라
-    // gray-8 인 이유: 실측 대비 라이트 1.68 · 다크 2.48. a4 는 1.23 으로 거의 안 보였다. `control-*`
+    // gray-8 인 이유: 실측 대비 라이트 1.87 · 다크 2.79. a4 는 1.20 으로 거의 안 보였다. `control-*`
     // 는 입력 컨트롤 본체 전용이라 여기 못 쓴다 (design-system.md §2-5-1). 다크는 primitive 가 뒤집힌다.
     #{v("surface-handle")}: var(#{v("color-gray-8")});
 
@@ -543,8 +498,8 @@
     // ── control state (입력 컨트롤 공통 배선)
     #{v("control-text")}: var(#{v("color-gray-12")});
     #{v("control-text-muted")}: var(#{v("color-gray-11")});
-    // placeholder 도 글자다 — AA 4.5 를 지킨다 (06 D14). gray-10 은 라이트 3.77 ·
-    // 다크 4.22 로 미달이었고, 11 이 두 테마에서 4.5 를 넘는 첫 단계다(5.87 · 8.53).
+    // placeholder 도 글자다 — AA 4.5 를 지킨다 (06 D14). gray-10 은 라이트 3.74 ·
+    // 다크 4.15 로 미달이고, 11 이 두 테마에서 4.5 를 넘는 첫 단계다(5.77 · 8.44).
     // `control-text-muted`(readonly)와 지금 값이 같지만 역할이 달라 이름을 나눈다
     // — 입력값(gray-12)보다 연해야 "아직 안 쓴 자리"로 읽힌다 (tokens.md §5-1).
     #{v("control-text-placeholder")}: var(#{v("color-gray-11")});
@@ -570,7 +525,7 @@
     // 라이트 `#000` 위에서 사라진다(≈1.00). `text-on-inverse` 와 같은 **반전 짝**이다 (tokens.md §4-1-2) —
     // 라이트는 흰 알파, 다크는 검정 알파. 표면이 프리셋과 무관한 고정값이라 여기도 정적이다
     // (`layer-overlay` 와 같은 꼴 · Radix Black/White Alpha · SEED static-*-alpha). 알파량은 gray a3 · a4
-    // 그대로(다크 a3 = 20/255 · a4 = 28/255) — 흰 7.8% 는 `#000` 위 1.14 로 라이트 투명 요소(1.15)와
+    // 그대로(다크 a3 = 20/255 · a4 = 28/255) — 흰 7.8% 는 `#000` 위 1.14 로 라이트 투명 요소(1.12)와
     // 같은 세기다. 안 보이던 원인은 양이 아니라 부호였다 (2026-09-14).
     #{v("control-bg-hover-on-inverse")}: rgb(255 255 255 / 7.8%);
     #{v("control-bg-active-on-inverse")}: rgb(255 255 255 / 11%);
@@ -579,11 +534,11 @@
     #{v("control-border")}: var(#{v("color-gray-9")});
     #{v("control-border-hover")}: var(#{v("color-gray-10")});
     // 비활성·읽기 전용 선도 하한 2.0 을 지킨다 (06 D12 · design-system.md §2).
-    // gray-8 은 라이트 1.69 로 미달이었다. Radix 회색은 8 에서 9 로 크게 뛰므로
-    // 2.0 을 넘는 첫 단계가 9 다(라이트 2.96 · 다크 3.12).
+    // gray-8 은 라이트 1.87 로 미달이다. Radix 회색은 8 에서 9 로 크게 뛰므로
+    // 2.0 을 넘는 첫 단계가 9 다(라이트 3.23 · 다크 3.44).
     #{v("control-border-disabled")}: var(#{v("color-gray-9")});
     // 에러 테두리도 배경과 3:1 이상이어야 한다 (`DESIGN.md` `status.danger.line`).
-    // 8단계는 gray-1 위 2.34 라 9단계다(5.11). 다크는 11단계 — `dark-scheme` 참조.
+    // 8단계는 라이트 gray-1 위 2.74 라 9단계다(4.45). 다크도 9단계다(gray-2 위 3.84 · gray-3 위 3.47).
     #{v("control-border-error")}: var(#{v("color-danger-9")});
     // 선택 컨트롤의 채움 ★ (2026-09-08 · prototype S1)
     // **기본은 중립(먹색)이다.** 브랜드는 `tone="brand"` 로 명시한 자리에만 쓴다 —
@@ -603,7 +558,7 @@
     //   브랜드·에러·비활성 채움은 두 테마에서 값이 고정이라 흰색 그대로다
     #{v("control-accent-fg")}: var(#{v("text-on-inverse")});
     #{v("control-accent-fg-static")}: var(#{v("text-on-accent")});
-    // 채워진 비활성 선택 컨트롤도 같은 하한 — gray-8 은 라이트 1.88 이었다
+    // 채워진 비활성 선택 컨트롤도 같은 하한 — gray-8 은 라이트 1.92 다
     #{v("control-selection-disabled")}: var(#{v("color-gray-9")});
     // 스위치 꺼짐 트랙도 3:1 (KRDS 578쪽)
     #{v("control-track")}: var(#{v("color-gray-9")});
@@ -620,8 +575,8 @@
     // 색이 아니라 역할이 이름이다 — "이 버튼은 삭제인가"만 물으면 된다.
     #{v("action-neutral")}: var(#{v("color-gray-12")});
     // quiet — neutral 보다 한 단계 낮은 강조 (2026-09-11). 취소 · 닫기 · 목록 행의 부차 액션.
-    // 채움은 gray-11 — 흰 글자 위 gray-9 는 3.30 으로 미달이고 11 이 4.5 를 넘는 첫 단계다
-    // (실측 라이트 5.87 · 다크 9.11). 이름이 색(gray)이 아니라 역할인 이유는 위와 같다.
+    // 채움은 gray-11 — 흰 글자 위 gray-9 는 3.31 로 미달이고 11 이 4.5 를 넘는 첫 단계다
+    // (실측 라이트 5.77 · 다크 9.08). 이름이 색(gray)이 아니라 역할인 이유는 위와 같다.
     #{v("action-quiet")}: var(#{v("color-gray-11")});
     #{v("action-primary")}: var(#{v("color-brand-9")});
     #{v("action-secondary")}: var(#{v("color-secondary-9")});
@@ -700,24 +655,24 @@
     //    (design-system.md §2-5-1). 값이 같아도 역할이 다르면 이름을 나눈다 (§5-1).
     //
     // 세 단계인 이유 — 안쪽 면이 hover·active 에서 어두워지는데(`action-bg-*` 알파)
-    // 테두리가 제자리면 대비가 깎인다. gray-10 은 active 면(a4) 위에서 3.15(라이트)·3.14(다크)로
-    // 경계에 걸린다 — 옛 a5 면에서는 실측 2.87 이었다. 면이 한 단계 갈 때 선도 한 단계 간다.
+    // 테두리가 제자리면 대비가 깎인다. gray-10 은 active 면(a4) 위에서 3.13(라이트)·3.09(다크)로
+    // 경계에 걸린다 — a5 면에서는 실측 2.91 · 2.78 이다. 면이 한 단계 갈 때 선도 한 단계 간다.
     #{v("action-border")}: var(#{v("color-gray-9")});
     #{v("action-border-hover")}: var(#{v("color-gray-10")});
     #{v("action-border-active")}: var(#{v("color-gray-11")});
-    // 비활성 line 버튼의 테두리. gray-6 은 라이트 1.38 · 다크 1.57 로 사실상 안 보였다 (06 D12).
+    // 비활성 line 버튼의 테두리. gray-6 은 라이트 1.39 · 다크 1.55 로 사실상 안 보였다 (06 D12).
     #{v("action-border-disabled")}: var(#{v("color-gray-9")});
 
     // ── 면이 없는 액션(line · text)의 글자 ★ (06 D9 를 다섯 색으로 일반화 · 2026-09-07)
     //
     // `action-*` 는 **채워진 배경** 자리다(Radix 9단계). 같은 값을 글자로 돌려쓰면
-    // 배경이 없는 line·text 에서 대비가 무너진다 — 실측으로 여덟 자리가 AA 미달이었다:
-    //   라이트 warning 1.50 / 다크 primary 3.33 · secondary 3.86 · danger 3.38 (line·text 각각)
+    // 배경이 없는 line·text 에서 대비가 무너진다 — 9단계를 글자로 쓰면 다크에서 AA 미달이다:
+    //   primary 2.86 · danger 3.84 (line·text 각각)
     //
     // 글자 자리는 Radix **11단계**(저대비 본문)다. 값이 같아도(neutral) 대칭 세트로
     // 함께 둔다 — 하나만 없으면 다음 사람이 이유를 알 수 없다 (tokens.md §5-3).
     #{v("action-neutral-fg-line")}: var(#{v("color-gray-12")});
-    // quiet 은 진짜 11 — text-secondary 와 같은 자리 (라이트 5.87 · 다크 8.53)
+    // quiet 은 진짜 11 — text-secondary 와 같은 자리 (라이트 5.77 · 다크 8.44)
     #{v("action-quiet-fg-line")}: var(#{v("color-gray-11")});
     #{v("action-primary-fg-line")}: var(#{v("color-brand-11")});
     #{v("action-secondary-fg-line")}: var(#{v("color-secondary-11")});
@@ -726,13 +681,12 @@
     // 면이 깔린 동안(hover · active)의 글자. **같은 색조의 다음 단계**라는 원칙(§2-4)을
     // 글자 스케일에서 적용한 것이다 — 11(저대비) → 12(고대비).
     //
-    // 라이트의 11단계는 배경이 조금만 어두워져도 AA 를 못 버틴다. 실측 —
-    //   primary  5.34 → hover 4.37 → active 4.06     danger 5.11 → 4.18 → 3.89
-    // 배경을 같은 색조의 연한 면으로 바꿔도 마찬가지였다(danger active 3.70).
-    // 12 로 옮기면 최저가 8.31 이 된다.
+    // 11단계는 배경이 어두워지는 만큼 대비가 깎인다. 기본 색은 AA 를 버티지만(라이트 실측 —
+    //   primary  8.06 → hover 7.19 → active 6.75     danger 6.29 → 5.61 → 5.26)
+    // 프리셋은 고른 색에 따라 못 버틴다. 12 로 옮기면 기본 색 라이트의 최저가 8.03 이 된다.
     //
     // ⚠️ 예전에는 **10단계**로 옮겼는데 그게 잘못이었다. 10 은 채움 스케일의 다음 단계라
-    //    다크에서 오히려 나빠졌다(brand 3.33 → 2.70). "다음 단계"를 글자 스케일에서 찾는다.
+    //    다크에서 오히려 나빠졌다(옛 기본 색 brand 3.33 → 2.70). "다음 단계"를 글자 스케일에서 찾는다.
     #{v("action-neutral-fg-line-strong")}: var(#{v("color-gray-12")});
     // quiet 이 한 단계 올라간 자리(12)가 neutral 의 쉬는 자리다 — 의도한 결과
     #{v("action-quiet-fg-line-strong")}: var(#{v("color-gray-12")});
@@ -747,7 +701,7 @@
     // 어기지 않고 위계를 넷으로 늘린다.
     //
     // **면은 Radix 3단계(컴포넌트 배경), 글자는 11단계**다. 그 짝이 라이트 4.5 를
-    // 넘는다 — 실측 primary 4.88 · danger 4.54, 다크 7.87 · 7.47.
+    // 넘는다 — 실측 primary 7.31 · danger 5.81, 다크 7.60 · 8.08.
     // hover · active 는 같은 색조의 다음 단계(4 · 5)다 — §2-4 의 원칙 그대로다.
     //
     // ⚠️ 글자는 `action-{역할}-fg-line` 을 그대로 쓴다. 여기에 짝 토큰을 따로 만들면
@@ -772,107 +726,107 @@
     #{v("action-secondary-soft-active")}: var(#{v("color-secondary-5")});
     #{v("action-danger-soft-active")}: var(#{v("color-danger-5")});
 
-    // ── semantic / focus — 포커스 표시도 배경과 3:1 이상 (WCAG 2.4.11). Radix 8단계는 라이트에서
-    //    2.3:1 이라 미달이었다. 9단계는 라이트 5.2 다 (A4). 다크는 11단계 — `dark-scheme` 참조.
+    // ── semantic / focus — 포커스 표시도 배경과 3:1 이상 (WCAG 2.4.11). 옛 기본 색의 8단계는 라이트에서
+    //    2.3:1 이라 미달이었다. 9단계는 라이트 5.97 이다 (A4). 다크는 11단계 — `dark-scheme` 참조.
     #{v("focus-color")}: var(#{v("color-brand-9")});
     //    반전 짝 — 반전 표면(토스트) 위의 포커스 표시. focus-color 는 다크 11번이라 밝은 반전 표면에서
-    //    1.62 로 녹는다. 액션 라벨(text-brand-on-inverse)과 같은 7단계 — 다크 5.55 · 라이트 11.51 (tokens.md §4-1-2).
+    //    1.76 으로 녹는다. 액션 라벨(text-brand-on-inverse)과 같은 7단계 — 다크 6.89 · 라이트 9.30 (tokens.md §4-1-2).
     #{v("focus-color-on-inverse")}: var(#{v("color-brand-7")});
 
     // ── 확정한 색 이름 84 — `DESIGN.md` 머리 `colors` 의 이름과 값 그대로다 (점이 하이픈이 된다)
     // 아직 읽는 컴포넌트가 없다. 컴포넌트는 고칠 차례에 위 옛 이름에서 이리로 옮기고, 옛 이름은 마지막에 지운다.
     //
-    // ⚠️ 값이 hex 인 것은 **색표를 옮길 때까지만**이다. `color-brand-9` 꼴의 색표는 아직 옛 색이라 번호를
-    //    가리키면 `DESIGN.md` 와 다른 색이 된다. 색표를 확정한 값으로 바꿀 때 줄 끝에 적은 번호를 가리키게 고친다.
-    //    그때까지 이 이름들은 브랜드 프리셋을 바꿔도 따라오지 않는다.
-    #{v("color-bg-brand")}: #6a5c7b; // 브랜드 9번
-    #{v("color-bg-brand-hover")}: #5d516d; // 브랜드 10번
+    // 색표 번호를 가리키므로 브랜드 프리셋을 따라온다. 상태 색(`status`)은 프리셋과 무관하게 고정이다.
+    // ⚠️ 다른 색을 섞어 만드는 값(누름, 검정 채움 버튼의 hover)만 hex 다. `bg-brand-pressed` · `bg-secondary-pressed` ·
+    //    `bg-neutral-hover` · `bg-neutral-pressed` 는 기본 브랜드 색에서 셈한 값이라 프리셋을 따라오지 않는다.
+    #{v("color-bg-brand")}: var(#{v("color-brand-9")});
+    #{v("color-bg-brand-hover")}: var(#{v("color-brand-10")});
     #{v("color-bg-brand-pressed")}: #433a4f; // hover 에 검정 20%
-    #{v("color-bg-brand-soft")}: #f4effa; // 브랜드 3번
-    #{v("color-bg-brand-soft-hover")}: #ebe3f5; // 브랜드 4번
-    #{v("color-bg-brand-soft-pressed")}: #ded4eb; // 브랜드 5번
-    #{v("color-bg-secondary")}: #564f60; // 보조 9번
-    #{v("color-bg-secondary-hover")}: #4b4555; // 보조 10번
+    #{v("color-bg-brand-soft")}: var(#{v("color-brand-3")});
+    #{v("color-bg-brand-soft-hover")}: var(#{v("color-brand-4")});
+    #{v("color-bg-brand-soft-pressed")}: var(#{v("color-brand-5")});
+    #{v("color-bg-secondary")}: var(#{v("color-secondary-9")});
+    #{v("color-bg-secondary-hover")}: var(#{v("color-secondary-10")});
     #{v("color-bg-secondary-pressed")}: #35313d; // hover 에 검정 20%
-    #{v("color-bg-secondary-soft")}: #f0eef4; // 보조 3번
-    #{v("color-bg-secondary-soft-hover")}: #e6e2eb; // 보조 4번
-    #{v("color-bg-secondary-soft-pressed")}: #d7d2de; // 보조 5번
-    #{v("color-bg-neutral")}: #202022; // 회색 12번
+    #{v("color-bg-secondary-soft")}: var(#{v("color-secondary-3")});
+    #{v("color-bg-secondary-soft-hover")}: var(#{v("color-secondary-4")});
+    #{v("color-bg-secondary-soft-pressed")}: var(#{v("color-secondary-5")});
+    #{v("color-bg-neutral")}: var(#{v("color-gray-12")});
     #{v("color-bg-neutral-hover")}: #333334; // 회색 12번에 흰색 10%
     #{v("color-bg-neutral-pressed")}: #464648; // 회색 12번에 흰색 20%
-    #{v("color-bg-neutral-soft")}: #efeff0; // 회색 3번
-    #{v("color-bg-neutral-soft-hover")}: #e8e8e8; // 회색 4번
-    #{v("color-bg-neutral-soft-pressed")}: #e0e0e1; // 회색 5번
-    #{v("color-bg-neutral-subtle")}: #14140a16; // 회색 투명 4번
-    #{v("color-bg-neutral-faint")}: #0f0f100e; // 회색 투명 3번
-    #{v("color-bg-hover")}: #0f0f100e; // 회색 투명 3번
-    #{v("color-bg-pressed")}: #14140a16; // 회색 투명 4번
+    #{v("color-bg-neutral-soft")}: var(#{v("color-gray-3")});
+    #{v("color-bg-neutral-soft-hover")}: var(#{v("color-gray-4")});
+    #{v("color-bg-neutral-soft-pressed")}: var(#{v("color-gray-5")});
+    #{v("color-bg-neutral-subtle")}: var(#{v("color-gray-a4")});
+    #{v("color-bg-neutral-faint")}: var(#{v("color-gray-a3")});
+    #{v("color-bg-hover")}: var(#{v("color-gray-a3")});
+    #{v("color-bg-pressed")}: var(#{v("color-gray-a4")});
     #{v("color-bg-hover-on-inverse")}: #ffffff1a; // 흰색 10%
     #{v("color-bg-pressed-on-inverse")}: #ffffff33; // 흰색 20%
-    #{v("color-bg-disabled")}: #efeff0; // 회색 3번
-    #{v("color-bg-field")}: #fcfcfd; // 회색 1번
-    #{v("color-bg-field-readonly")}: #f9f9f9; // 회색 2번
-    #{v("color-bg-subtle")}: #efeff0; // 회색 3번
-    #{v("color-bg-track")}: #8d8d8f; // 회색 9번
-    #{v("color-bg-thumb")}: #ffffff; // 흰색
-    #{v("color-bg-handle")}: #bbbbbc; // 회색 8번
-    #{v("color-bg-selected")}: #f4effa; // 브랜드 3번
+    #{v("color-bg-disabled")}: var(#{v("color-gray-3")});
+    #{v("color-bg-field")}: var(#{v("color-gray-1")});
+    #{v("color-bg-field-readonly")}: var(#{v("color-gray-2")});
+    #{v("color-bg-subtle")}: var(#{v("color-gray-3")});
+    #{v("color-bg-track")}: var(#{v("color-gray-9")});
+    #{v("color-bg-thumb")}: var(#{v("color-white")});
+    #{v("color-bg-handle")}: var(#{v("color-gray-8")});
+    #{v("color-bg-selected")}: var(#{v("color-brand-3")});
 
-    #{v("color-text-default")}: #202022; // 회색 12번
-    #{v("color-text-muted")}: #646465; // 회색 11번
-    #{v("color-text-placeholder")}: #646465; // 회색 11번
-    #{v("color-text-disabled")}: #8d8d8f; // 회색 9번
-    #{v("color-text-brand")}: #564966; // 브랜드 11번
-    #{v("color-text-brand-strong")}: #3a3442; // 브랜드 12번
-    #{v("color-text-secondary")}: #453e4f; // 보조 11번
-    #{v("color-text-secondary-strong")}: #2e2b33; // 보조 12번
-    #{v("color-text-on-brand")}: #ffffff; // 브랜드 9번 위 글자색
-    #{v("color-text-on-secondary")}: #ffffff; // 보조 9번 위 글자색
-    #{v("color-text-on-neutral")}: #fcfcfd; // 회색 1번
-    #{v("color-text-on-inverse")}: #ffffff; // 흰색
-    #{v("color-text-on-accent")}: #ffffff; // 브랜드 9번 위 글자색
-    #{v("color-text-brand-on-inverse")}: #b5a7c5; // 브랜드 7번
-    #{v("color-text-icon")}: #828284; // 회색 10번
-    #{v("color-text-icon-strong")}: #202022; // 회색 12번
-    #{v("color-text-icon-disabled")}: #8d8d8f; // 회색 9번
-    #{v("color-text-icon-brand")}: #6a5c7b; // 브랜드 9번
-    #{v("color-text-link")}: #564966; // 브랜드 11번
+    #{v("color-text-default")}: var(#{v("color-gray-12")});
+    #{v("color-text-muted")}: var(#{v("color-gray-11")});
+    #{v("color-text-placeholder")}: var(#{v("color-gray-11")});
+    #{v("color-text-disabled")}: var(#{v("color-gray-9")});
+    #{v("color-text-brand")}: var(#{v("color-brand-11")});
+    #{v("color-text-brand-strong")}: var(#{v("color-brand-12")});
+    #{v("color-text-secondary")}: var(#{v("color-secondary-11")});
+    #{v("color-text-secondary-strong")}: var(#{v("color-secondary-12")});
+    #{v("color-text-on-brand")}: var(#{v("color-brand-contrast")});
+    #{v("color-text-on-secondary")}: var(#{v("color-secondary-contrast")});
+    #{v("color-text-on-neutral")}: var(#{v("color-gray-1")});
+    #{v("color-text-on-inverse")}: var(#{v("color-white")});
+    #{v("color-text-on-accent")}: var(#{v("color-brand-contrast")});
+    #{v("color-text-brand-on-inverse")}: var(#{v("color-brand-7")});
+    #{v("color-text-icon")}: var(#{v("color-gray-10")});
+    #{v("color-text-icon-strong")}: var(#{v("color-gray-12")});
+    #{v("color-text-icon-disabled")}: var(#{v("color-gray-9")});
+    #{v("color-text-icon-brand")}: var(#{v("color-brand-9")});
+    #{v("color-text-link")}: var(#{v("color-brand-11")});
 
-    #{v("color-line-strong")}: #8d8d8f; // 회색 9번
-    #{v("color-line-strong-hover")}: #828284; // 회색 10번
-    #{v("color-line-strong-pressed")}: #646465; // 회색 11번
-    #{v("color-line-default")}: #d8d8d9; // 회색 6번
-    #{v("color-line-section")}: #0606071d; // 회색 투명 5번
-    #{v("color-line-subtle")}: #0f0f100e; // 회색 투명 3번
-    #{v("color-line-floating")}: #14140a16; // 회색 투명 4번
-    #{v("color-line-focus")}: #6a5c7b; // 브랜드 9번
-    #{v("color-line-focus-on-inverse")}: #b5a7c5; // 브랜드 7번
-    #{v("color-line-selected")}: #6a5c7b; // 브랜드 9번
+    #{v("color-line-strong")}: var(#{v("color-gray-9")});
+    #{v("color-line-strong-hover")}: var(#{v("color-gray-10")});
+    #{v("color-line-strong-pressed")}: var(#{v("color-gray-11")});
+    #{v("color-line-default")}: var(#{v("color-gray-6")});
+    #{v("color-line-section")}: var(#{v("color-gray-a5")});
+    #{v("color-line-subtle")}: var(#{v("color-gray-a3")});
+    #{v("color-line-floating")}: var(#{v("color-gray-a4")});
+    #{v("color-line-focus")}: var(#{v("color-brand-9")});
+    #{v("color-line-focus-on-inverse")}: var(#{v("color-brand-7")});
+    #{v("color-line-selected")}: var(#{v("color-brand-9")});
 
-    #{v("color-layer-basement")}: #f9f9f9; // 회색 2번
-    #{v("color-layer-default")}: #fcfcfd; // 회색 1번
-    #{v("color-layer-floating")}: #fcfcfd; // 회색 1번
+    #{v("color-layer-basement")}: var(#{v("color-gray-2")});
+    #{v("color-layer-default")}: var(#{v("color-gray-1")});
+    #{v("color-layer-floating")}: var(#{v("color-gray-1")});
     #{v("color-layer-inverse")}: #000000; // 검정
     #{v("color-layer-overlay")}: #00000080; // 검정 50%
 
-    #{v("color-status-danger-solid")}: #de3412; // 위험 9번
-    #{v("color-status-danger-solid-hover")}: #c62b14; // 위험 10번
+    #{v("color-status-danger-solid")}: var(#{v("color-danger-9")});
+    #{v("color-status-danger-solid-hover")}: var(#{v("color-danger-10")});
     #{v("color-status-danger-solid-pressed")}: #921d0c; // hover 에 검정 20%
-    #{v("color-status-danger-on-solid")}: #ffffff; // 위험 9번 위 글자색
-    #{v("color-status-danger-soft")}: #fff0ec; // 위험 3번
-    #{v("color-status-danger-soft-hover")}: #ffe4de; // 위험 4번
-    #{v("color-status-danger-soft-pressed")}: #ffd5cb; // 위험 5번
-    #{v("color-status-danger-text")}: #b82100; // 위험 11번
-    #{v("color-status-danger-text-strong")}: #762b1d; // 위험 12번
-    #{v("color-status-danger-text-on-inverse")}: #ff9f89; // 위험 7번
-    #{v("color-status-danger-line")}: #de3412; // 위험 9번
-    #{v("color-status-warning-soft")}: #fff4e5; // 경고 3번
-    #{v("color-status-warning-text")}: #986700; // 경고 11번
-    #{v("color-status-success-soft")}: #ddfbf0; // 성공 3번
-    #{v("color-status-success-text")}: #00765b; // 성공 11번
-    #{v("color-status-success-text-on-inverse")}: #72d0b2; // 성공 7번
-    #{v("color-status-info-soft")}: #eef4ff; // 정보 3번
-    #{v("color-status-info-text")}: #0062d5; // 정보 11번
+    #{v("color-status-danger-on-solid")}: var(#{v("color-danger-contrast")});
+    #{v("color-status-danger-soft")}: var(#{v("color-danger-3")});
+    #{v("color-status-danger-soft-hover")}: var(#{v("color-danger-4")});
+    #{v("color-status-danger-soft-pressed")}: var(#{v("color-danger-5")});
+    #{v("color-status-danger-text")}: var(#{v("color-danger-11")});
+    #{v("color-status-danger-text-strong")}: var(#{v("color-danger-12")});
+    #{v("color-status-danger-text-on-inverse")}: var(#{v("color-danger-7")});
+    #{v("color-status-danger-line")}: var(#{v("color-danger-9")});
+    #{v("color-status-warning-soft")}: var(#{v("color-warning-3")});
+    #{v("color-status-warning-text")}: var(#{v("color-warning-11")});
+    #{v("color-status-success-soft")}: var(#{v("color-success-3")});
+    #{v("color-status-success-text")}: var(#{v("color-success-11")});
+    #{v("color-status-success-text-on-inverse")}: var(#{v("color-success-7")});
+    #{v("color-status-info-soft")}: var(#{v("color-info-3")});
+    #{v("color-status-info-text")}: var(#{v("color-info-11")});
 
     // ═════════════════════════════════════════════════════════════
     // SCALE — 등간격은 숫자, 불규칙 실측값은 역할 이름
