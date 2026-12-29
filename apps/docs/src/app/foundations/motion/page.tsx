@@ -15,7 +15,7 @@ const DURATIONS: [number, string, string][] = [
 const CURVES: [string, [number, number, number, number], string][] = [
   ["standard", [0.2, 0, 0, 1], "색 · 테두리 전환"],
   ["enter", [0, 0, 0.15, 1], "나타남 · 사라짐 · 눌림"],
-  ["enter-emphasized", [0.16, 1, 0.3, 1], "강조가 필요한 등장 · 퇴장"],
+  ["enter-emphasized", [0.23, 1, 0.32, 1], "강조가 필요한 등장"],
   ["expand", [0.5, 1, 0.89, 1], "크기가 변하는 것"],
 ];
 
@@ -29,7 +29,7 @@ const EASINGS: [string, string][] = [
   ["easing-enter-emphasized", "강조가 필요한 등장"],
   [
     "easing-exit-emphasized",
-    "강조가 필요한 퇴장 — enter-emphasized 와 같은 값",
+    "강조가 필요한 퇴장 — enter-emphasized 보다 초반이 조금 더 가파르다",
   ],
   [
     "easing-expand",
@@ -160,7 +160,7 @@ export default function MotionPage() {
                 aria-label={`easing-${k} 곡선`}
                 style={{
                   border: "1px solid var(--nui-border-form)",
-                  borderRadius: "var(--nui-radius-1)",
+                  borderRadius: "var(--nui-radius-2)",
                 }}
               >
                 <path

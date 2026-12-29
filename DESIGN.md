@@ -763,13 +763,13 @@ Writing 절 규칙의 예문과 표기 표다. 예문은 프로젝트에서 새 
 | 갈래 | 킷에 없는 이름 | 이름은 같고 값이 다른 것 |
 | --- | --- | --- |
 | 색 | 없음. `colors.bg`, `colors.text`, `colors.line`, `colors.layer`, `colors.status` 의 이름 84개는 0.2.0 에는 없고 그 뒤에 더했다. 킷 컴포넌트는 아직 옛 이름(`--nui-action-primary` 꼴)을 읽는다 | 상태 색 1~12번(`--nui-color-danger-9` 꼴). 48개 가운데 `danger-1` 하나만 같다. 기본 브랜드 색도 이 파일은 #6A5C7B, 킷은 #01796F 라 브랜드, 보조, 회색 1~12번이 다르다. `color.black` 은 킷에 없고 `color.white` 는 `--nui-color-white` 하나뿐이다 |
-| 글자 | 글자 스타일 열넷(CSS 이름 글자를 아직 정하지 않았다). 킷에 있는 크기는 13, 14, 16, 18, 20 다섯, 굵기는 400 과 700 둘이다 | 자간 `letter-spacing-1` 에서 `letter-spacing-5`. 킷은 모두 0, 이 파일은 크기에 따라 -1% 에서 -3.5% 다 |
-| 모서리 | `radius-6` 에서 `radius-10` | `radius-1` 에서 `radius-5`. 이 파일은 2, 4, 6, 8, 10 이고 킷은 4, 6, 8, 10, 12 다 |
-| 간격 | `space-6` 에서 `space-10` | 없음. `space-1` 에서 `space-5` 는 같다 |
+| 글자 | 글자 스타일 열넷(CSS 이름 글자를 아직 정하지 않았다). 킷에 있는 크기는 13, 14, 16, 18, 20 다섯, 굵기는 400 과 700 둘이다 | 없음. 자간 `letter-spacing-1` 에서 `letter-spacing-5` 는 0.2.0 에서 모두 0 이고, 그 뒤에 이 파일 값(-1%, -2.5%)으로 바꿨다. 킷 컴포넌트 글자는 아직 0 이라 자간 스위치(`--nui-letter-spacing-*`)를 따라오지 않는다 |
+| 모서리 | 없음. `radius-6` 에서 `radius-10` 은 0.2.0 에는 없고 그 뒤에 더했다 | 없음. `radius-1` 에서 `radius-5` 는 0.2.0 에서 4, 6, 8, 10, 12 이고, 그 뒤에 이 파일 값 2, 4, 6, 8, 10 으로 바꿨다. 킷 컴포넌트의 모서리는 아직 옛 값이다 |
+| 간격 | 없음. `space-6` 에서 `space-10` 은 0.2.0 에는 없고 그 뒤에 더했다 | 없음 |
 | 페이지 | `page-*` 전부. 공개 변수 이름 글자도 아직 정하지 않았다 | |
-| 크기 | `height-*`, `target-*`, `size-icon-1` 에서 `size-icon-3` | |
-| 그림자와 흐림 | `shadow-floating`, `blur-1`, `overlay-blur` | `shadow-1` 에서 `shadow-3` |
-| 포커스 | | `focus-offset`. 이 파일은 2px, 킷은 4px 이다 |
-| 움직임 | 쓰임 시간 다섯(`feedback`, `floating-enter`, `floating-exit`, `overlay-enter`, `overlay-exit`), 곡선 `drawer` 와 `color`, 배율 다섯(`press-*`, `enter-floating`). CSS 이름 글자는 아직 정하지 않았다 | `enter-emphasized` 곡선 |
+| 크기 | 없음. `height-*`, `target-*`, `size-icon-1` 에서 `size-icon-3` 은 0.2.0 에는 없고 그 뒤에 더했다. 킷 컴포넌트는 아직 옛 이름(`size-control-md` 꼴)을 읽는다 | 없음 |
+| 그림자와 흐림 | 없음. `shadow-floating`, `blur-1`, `overlay-blur` 는 0.2.0 에는 없고 그 뒤에 더했다 | 없음. `shadow-1` 에서 `shadow-3` 은 0.2.0 뒤에 이 파일 값으로 바꿨다. 킷 컴포넌트의 그림자는 아직 옛 두 겹이다 |
+| 포커스 | 없음 | 없음. `focus-offset` 은 0.2.0 에서 4px 이고, 그 뒤에 이 파일 값 2px 로 바꿨다. 킷 컴포넌트는 아직 4px 을 띄운다 |
+| 움직임 | 없음. 쓰임 시간 다섯(`--nui-duration-feedback` 꼴), 곡선 `--nui-easing-drawer` 와 `--nui-easing-color`, 배율 다섯(`--nui-scale-press-small` 꼴, `--nui-scale-enter-floating`)은 0.2.0 에는 없고 그 뒤에 더했다 | 없음. `easing-enter-emphasized` 는 0.2.0 뒤에 이 파일 값으로 바꿨다. 킷의 대화 상자, 목록, 달력, 툴팁, 토스트는 아직 옛 곡선으로 움직인다 |
 
 컴포넌트 이름 토큰 가운데 버튼, 아이콘 버튼, 입력 칸, 셀렉트의 높이와 모서리는 같은 이름의 변수를 킷 컴포넌트 CSS 가 이미 읽는다(`--nui-button--medium-height` 꼴). 기본값은 높이와 small 모서리(6)가 이 파일과 같고, medium 과 large 모서리는 킷이 6 과 8, 이 파일이 8 과 10 이다.

@@ -122,13 +122,13 @@ body {
 // `user-select: none` 을 걸면 문단을 드래그로 복사할 때 링크 글자만 빠진다.
 .doc-shell a:not([class]) {
   -webkit-tap-highlight-color: transparent;
-  border-radius: var(--nui-radius-1);
+  border-radius: var(--nui-radius-2);
 }
 
 .doc-nav-link {
   display: block;
   padding: 5px 8px;
-  border-radius: var(--nui-radius-3);
+  border-radius: var(--nui-radius-4);
   color: var(--nui-text-secondary);
   text-decoration: none;
   font-size: var(--nui-font-size-2);
@@ -160,7 +160,7 @@ body {
 //    아코디언 항목이 `24px + 8px` 를 받아 닫힌 항목 69 → 101px 였다.
 .doc-main h1:not([class^="nui-"]) {
   font-size: var(--nui-font-size-5);
-  letter-spacing: var(--nui-letter-spacing-5);
+  letter-spacing: 0;
   margin: 0 0 8px;
 }
 
@@ -214,7 +214,7 @@ body {
   // 가로 스크롤이 남는다 — Field 페이지 400px 에서 95px 이 실제로 남았다
   position: relative;
   border: 1px solid var(--doc-border);
-  border-radius: var(--nui-radius-3);
+  border-radius: var(--nui-radius-4);
   margin-bottom: 16px;
 }
 
@@ -266,7 +266,7 @@ body {
 //    예제는 데모가 자기 상자에 직접 건다 (Tooltip 의 hasPortal 예제).
 .doc-example {
   border: 1px solid var(--doc-border);
-  border-radius: var(--nui-radius-3);
+  border-radius: var(--nui-radius-4);
   margin-bottom: 20px;
 }
 
@@ -366,7 +366,7 @@ body {
   background: var(--doc-code-bg);
   color: var(--doc-code-fg);
   padding: 14px 16px;
-  border-radius: var(--nui-radius-3);
+  border-radius: var(--nui-radius-4);
   overflow-x: auto;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 0.8rem;
@@ -399,7 +399,7 @@ body {
   border-left: 3px solid var(--nui-color-info-9);
   background: var(--nui-status-info-soft);
   padding: 10px 14px;
-  border-radius: 0 var(--nui-radius-3) var(--nui-radius-3) 0;
+  border-radius: 0 var(--nui-radius-4) var(--nui-radius-4) 0;
   margin: 0 0 16px;
   font-size: var(--nui-font-size-2);
 }
@@ -454,7 +454,7 @@ body {
 
 .doc-badge__label:focus-visible {
   outline: var(--nui-focus-width) solid var(--nui-focus-color);
-  outline-offset: var(--nui-focus-offset);
+  outline-offset: 4px;
 }
 
 .doc-badge__hint {
@@ -464,7 +464,7 @@ body {
 .doc-why {
   margin: 0 0 24px;
   border: 1px solid var(--doc-border);
-  border-radius: var(--nui-radius-3);
+  border-radius: var(--nui-radius-4);
   background: var(--doc-bg-subtle);
 }
 
@@ -495,7 +495,7 @@ body {
 .doc-why__summary:focus-visible {
   outline: var(--nui-focus-width) solid var(--nui-focus-color);
   outline-offset: calc(-1 * var(--nui-focus-width));
-  border-radius: var(--nui-radius-3);
+  border-radius: var(--nui-radius-4);
 }
 
 .doc-why__body {
@@ -566,8 +566,12 @@ body {
   top: 16px;
   right: 20px;
   z-index: 20;
-  box-shadow: var(--nui-shadow-1);
+  box-shadow: 0 0.75rem 1.75rem rgb(17 24 39 / 6%);
   backdrop-filter: blur(8px);
+
+  [data-theme="dark"] & {
+    box-shadow: 0 0.75rem 1.75rem rgb(0 0 0 / 40%);
+  }
 }
 
 // 모바일 헤더 안 — 헤더가 이미 면이라 pill 을 그리지 않는다
@@ -646,7 +650,7 @@ body {
 .doc-scale__row {
   display: grid;
   grid-template-columns: repeat(12, 1fr);
-  border-radius: var(--nui-radius-3);
+  border-radius: var(--nui-radius-4);
   overflow: hidden;
   border: 1px solid var(--doc-border);
 }

@@ -196,12 +196,11 @@ const DEPRECATED = {
   //      (같은 이름이 옛 뜻으로 남아 있어도 검사가 못 가른다 — 값 표로 본다). 겹치지 않는 옛 이름만 잡는다.
   "radius-1_5": "radius-2",
   "radius-2_5": "radius-4",
-  "space-6": "space-5",
   "font-size-6": "font-size-5",
   "line-height-6": "line-height-5",
   "letter-spacing-6": "letter-spacing-5",
   // 둥근 정도 최대 12 (KRDS C1) — 16 · 24 는 지웠다
-  "radius-6": "(삭제 — 최대 12 · radius-5)",
+  // `radius-6`(12px) · `space-6`(32px) · `space-8`(48px)은 2026-12-29 DESIGN.md 의 치수로 **새 이름이 됐다** — 여기서 뺐다
   // semi-bold 는 bold 로 (KRDS B1, 2026-09-04)
   // font-weight-medium 은 2026-11-19 design.md TY4(굵기 셋 400 · 500 · 700)로 되살아나 경고에서 뺐다
   "font-weight-semi-bold": "font-weight-bold",
@@ -260,7 +259,6 @@ const DEPRECATED = {
   "font-size-8": "(삭제 — 매트릭스 밖)",
   "line-height-8": "(삭제)",
   "letter-spacing-8": "(삭제)",
-  "space-8": "(삭제 — 참조 0건)",
 };
 
 /** `typo()` / `motion()` 믹스인이 이름을 조립할 때 쓰는 구 스케일 키 (값은 2026-09-11 재번호 기준) */
@@ -501,6 +499,12 @@ if (process.argv.includes("--selftest")) {
       "통과 font-weight-medium (TY4 로 되살아남)",
       deprecatedHits,
       'a { font-weight: var(#{v("font-weight-medium")}); }',
+      0,
+    ],
+    [
+      "통과 radius-6 · space-6 · space-8 (DESIGN.md 치수로 새로 생김)",
+      deprecatedHits,
+      'a { border-radius: var(#{v("radius-6")}); padding: var(#{v("space-6")}) var(#{v("space-8")}); }',
       0,
     ],
     [

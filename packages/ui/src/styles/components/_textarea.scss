@@ -23,7 +23,7 @@
       background-color: var(#{iv("textarea-surface")});
       border: #{hook("textarea--border-width", var(#{v("border-width-1")}))}
         solid var(#{v("control-border")});
-      border-radius: #{hook("textarea--radius", var(#{v("radius-2")}))};
+      border-radius: #{hook("textarea--radius", var(#{iv("tmp-radius-2")}))};
 
       @include motion((border-color, background-color, box-shadow), "3");
     }
