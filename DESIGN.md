@@ -109,7 +109,7 @@ colors:
   success: {"1": "#f9fffc", "2": "#f2fcf9", "3": "#ddfbf0", "4": "#c7f7e6", "5": "#aeefd8", "6": "#95e3c6", "7": "#72d0b2", "8": "#30b993", "9": "#079171", "10": "#078062", "11": "#00765b", "12": "#1f5041"}
   info: {"1": "#fcfdff", "2": "#f7faff", "3": "#eef4ff", "4": "#e1edff", "5": "#d0e2ff", "6": "#b7d4ff", "7": "#98c0ff", "8": "#67a5ff", "9": "#217cf9", "10": "#116ede", "11": "#0062d5", "12": "#214982"}
 typography:
-  # semantic token: 공통 글자 스타일 여섯과, 여러 컴포넌트가 함께 쓰는 글자 역할 이름 여덟(Typography 두 겹 문단). 역할 이름은 표준 웹 요소 이름이고, 값이 같아도 역할이 다르면 따로 둔다. 한 컴포넌트만 쓰는 글자 이름과 값은 그 컴포넌트의 설계 글에 있다(Components 머리 문단). CSS 이름 글자는 아직 정하지 않았다(Known Gaps). 자간은 크기 구간 값([Typography 3번])
+  # semantic token: 공통 글자 스타일 여섯과, 여러 컴포넌트가 함께 쓰는 글자 역할 이름 여덟(Typography 두 겹 문단). 역할 이름은 표준 웹 요소 이름이고, 값이 같아도 역할이 다르면 따로 둔다. 한 컴포넌트만 쓰는 글자 이름과 값은 그 컴포넌트의 설계 글에 있다(Components 머리 문단). 공통 글자 스타일 여섯의 CSS 클래스는 아래 차례대로 `nui-typography-page-title`, `nui-typography-section-title`, `nui-typography-subsection-title`, `nui-typography-body`, `nui-typography-body-sub`, `nui-typography-caption` 이다. 역할 이름 여덟은 킷 안에서만 쓰고 클래스로 내지 않는다. 자간은 크기 구간 값([Typography 3번])
   pageTitle: {fontFamily: inherit, fontSize: 2rem, fontWeight: 600, lineHeight: 1.4, letterSpacing: -0.035em}
   sectionTitle: {fontFamily: inherit, fontSize: 1.5rem, fontWeight: 600, lineHeight: 1.4, letterSpacing: -0.03em}
   subsectionTitle: {fontFamily: inherit, fontSize: 1.25rem, fontWeight: 600, lineHeight: 1.5, letterSpacing: -0.025em}
@@ -379,6 +379,8 @@ scale token 이름은 `color.<팔레트>.<번호>` 이고 투명 계단은 번�
 - [Typography 3번] 자간은 글자 크기 구간마다 다르다. 12px 에서 14px 은 -1%, 15px 에서 20px 은 -2.5%, 22px 에서 28px 은 -3%, 32px 에서 48px 은 -3.5% 이고, 글자 scale token, 공통 글자 스타일, 컴포넌트 글자의 `letterSpacing` 이 이 값이다. 0% 도 고를 수 있고, 글자마다가 아니라 프로젝트 전체 스위치(`--nui-letter-spacing-*`)로 고른다. 고르면 모든 구간이 0% 다
 
 글자 스타일은 두 층이다. scale token 층은 크기, 행간, 굵기, 자간 묶음(색 없음)이고 68 개다(크기 열다섯 단 × 400, 500, 600, 700, 그리고 32px 이상 넷의 300 과 900). semantic token 층은 어느 화면에나 나오는 제목과 본문의 공통 글자 스타일 여섯(`pageTitle`, `sectionTitle`, `subsectionTitle`, `body`, `bodySub`, `caption`)과 여러 컴포넌트가 함께 쓰는 글자 역할 이름 여덟이고, 머리 YAML `typography` 에 둔다. 킷 컴포넌트는 역할 이름만 쓴다. 공통 글자 스타일은 화면이 처음 쓰는 기본값이고, 머리 YAML `typography` 의 크기는 기본 크기다. 화면 꼴에 맞지 않으면 scale token 에서 같은 자리의 크기 범위 안의 다른 크기로 바꿔 고른다. 쓰임마다 고르는 크기 범위는 아래 계단 표의 묶음이다(본문, 보조 본문, 캡션, 소제목은 12px 에서 20px, 단 12px 은 칩과 배지 자리 [Typography 5번]. 페이지 제목과 절 제목은 22px 에서 32px, 히어로 같은 큰 제목은 36px 에서 48px). 역할 이름은 표준 웹 요소 이름이고(버튼 라벨 `buttonLabel`, `buttonLabelSmall`, `buttonLabelLarge`, 입력 칸 글자 `inputText`, 폼 라벨 `fieldLabel`, 도움말 `helperText`, 오류 메시지 `errorMessage`, 선택지 라벨 `choiceLabel`), 값이 같아도 역할이 다르면 따로 둔다. 상태는 이름 끝 낱말로 붙인다(`navItemCurrent`). 한 컴포넌트만 쓰는 글자(목록 항목, 날짜 칸, 대화 상자, 토스트, 툴팁, nav, 아코디언 머리, 표, 칩)도 같은 꼴로 이름을 짓고, 이름과 값은 그 컴포넌트의 설계 글에 둔다(Components 머리 문단). 여덟의 값은 디자인 시스템을 정한 뒤 컴포넌트 디자인을 Figma 로 하나씩 옮기며 바뀔 수 있다. 화면이 킷에 없는 요소를 디자인할 때와 semantic token 줄이 없는 자리(h4 에서 h6 까지, 히어로, 가격, 표 숫자)는 공통 글자 스타일이나 글자 scale token 에서 고른다. scale token 에서 고를 때도 [Typography 1번] 에서 [Typography 6번] 까지와 [Layout 2번] 을 지킨다(굵기는 [Typography 4번], 글자색은 [Typography 6번] 의 자리별 색). 공통 글자 스타일과 컴포넌트 글자에 줄을 더하는 일은 킷 저장소에서 한다.
+
+화면은 글자 스타일을 CSS 클래스로 건다. 공통 글자 스타일은 `nui-typography-<이름>` 이고 이름의 낱말은 하이픈으로 잇는다(`pageTitle` → `nui-typography-page-title`). 글자 scale token 은 `nui-typography-<px>-<굵기>` 다(`nui-typography-16-600` 은 16px, 굵기 600). 앞 숫자는 차례 번호가 아니라 px 이다. scale token 클래스 끝에 `-md` 를 붙이면 페이지 바깥 상자 폭 768 이상, `-lg` 를 붙이면 1328 이상에서만 걸린다(`nui-typography-48-600-lg`). 폭은 `nui-page` 클래스를 건 페이지 바깥 상자에서 잰다. 이 상자가 없으면 넓은 화면에서도 `pageTitle`, `sectionTitle`, `subsectionTitle` 이 768 미만 값([Typography 10번])으로 나오고, `-md` 와 `-lg` 는 걸리지 않는다. 클래스는 색을 정하지 않으므로 글자색은 [Typography 6번] 대로 따로 준다.
 
 | 크기(px) | 행간 | 이 크기를 쓰는 자리 |
 | --- | --- | --- |
@@ -735,7 +737,7 @@ Writing 절 규칙의 예문과 표기 표다. 예문은 프로젝트에서 새 
 2. 상태는 이름 끝 낱말로 더한다(`bg.brand-hover`)
 3. 자리마다 그림자는 Elevation & Depth 표가 정한다
 4. 본문은 값을 다시 적지 않고 `{colors.bg.brand}` 처럼 토큰 이름으로 부른다
-5. `npx @google/design.md lint DESIGN.md` 를 돌려 오류 0 을 지킨다. 받아들인 경고는 확장 키 넷(`borders`, `sizes`, `elevation`, `focus`), 형식이 정한 이름 `primary` 와 절 차례가 우리와 다른 것이다. `components` 묶음이 없어 이 검사는 글자와 바탕의 대비를 재지 않는다. 대비는 [Accessibility 9번] 대로 따로 잰다
+5. `npx @google/design.md lint DESIGN.md` 를 돌려 오류 0 을 지킨다. 받아들인 경고는 확장 키 넷(`borders`, `sizes`, `elevation`, `focus`), `motion` 안의 이름, 형식이 정한 이름 `primary` 와 절 차례가 우리와 다른 것이다. `motion` 은 형식에 있는 키지만, 형식은 이름마다 `duration`, `delay`, `timingFunction` 을 적고 우리는 `duration`, `easing`, `scale` 로 묶는다. 이 도구의 `export` 는 확장 키 넷과 `motion` 을 내보내지 않으므로 그 값은 머리 YAML 에서 바로 읽는다. `components` 묶음이 없어 이 검사는 글자와 바탕의 대비를 재지 않는다. 대비는 [Accessibility 9번] 대로 따로 잰다
 6. 킷 컴포넌트나 프로젝트 화면을 짓다 새 패턴이 나오면, 여러 컴포넌트가 함께 쓰는 값은 이 파일에(아래 8번), 한 컴포넌트에만 걸린 값은 그 컴포넌트의 설계 글에 먼저 더하고 그 값으로 짓는다. Figma 시안에서는 새 값을 `tmp` 변수로 먼저 그리고, 첫 검토를 지난 뒤 이 파일에 더한다
 7. 생성기가 뽑은 다크 값과 프리셋 값의 설명은 `DESIGN.color-values.md`에 두고, 원칙과 값은 이 파일에 둔다. 파일 크기를 이유로 값이나 규칙을 덜거나 옮기지 않는다
 8. 값은 이 파일 머리 YAML 이 정본이다. 값을 바꿀 때는 머리 YAML 을 먼저 고치고, 커밋 메시지에 바뀜 번호(`DS-YYYYMMDD-NN`)를 적는다. 반영 확정은 병합된 그 커밋이고, Figma 라이브러리는 그 커밋에서만 칠한다. Figma 변수 이름 짝을 적은 `tokens.yml` 과 바뀜 장부 `design-changes.md` 는 이 저장소에 없고, 디자인하는 쪽이 이 파일에 맞춘다
@@ -762,7 +764,7 @@ Writing 절 규칙의 예문과 표기 표다. 예문은 프로젝트에서 새 
 | 갈래 | 킷에 없는 이름 | 이름은 같고 값이 다른 것 |
 | --- | --- | --- |
 | 색 | 없음. `colors.bg`, `colors.text`, `colors.line`, `colors.layer`, `colors.status` 의 이름 84개는 0.2.0 에는 없고 그 뒤에 더했다. 킷 컴포넌트는 아직 옛 이름(`--nui-action-primary` 꼴)을 읽는다 | 없음. 상태 색 1~12번(`--nui-color-danger-9` 꼴)과 기본 브랜드 색(브랜드, 보조, 회색 1~12번)은 0.2.0 뒤에 이 파일 값으로 바꿨다. `color.black` 은 킷에 없고 `color.white` 는 `--nui-color-white` 하나뿐이다 |
-| 글자 | 글자 스타일 열넷(CSS 이름 글자를 아직 정하지 않았다). 킷에 있는 크기는 13, 14, 16, 18, 20 다섯, 굵기는 400 과 700 둘이다 | 없음. 자간 `letter-spacing-1` 에서 `letter-spacing-5` 는 0.2.0 에서 모두 0 이고, 그 뒤에 이 파일 값(-1%, -2.5%)으로 바꿨다. 킷 컴포넌트 글자는 아직 0 이라 자간 스위치(`--nui-letter-spacing-*`)를 따라오지 않는다 |
+| 글자 | 없음. 글자 클래스 `nui-typography-*`(공통 글자 스타일 여섯과 글자 scale token 68개), 폭을 재는 상자 `nui-page`, 자간 `letter-spacing-6` 과 `letter-spacing-7` 은 0.2.0 에는 없고 그 뒤에 더했다. 크기와 굵기의 CSS 변수는 13, 14, 16, 18, 20px 과 400, 700 뿐이라, 다른 크기와 굵기는 클래스로 건다. 역할 이름 여덟의 값은 킷 안에 있고, 킷 컴포넌트는 아직 그 값을 읽지 않는다 | 없음. 자간 `letter-spacing-1` 에서 `letter-spacing-5` 는 0.2.0 에서 모두 0 이고, 그 뒤에 이 파일 값(-1%, -2.5%)으로 바꿨다. 킷 컴포넌트 글자는 아직 0 이라 자간 스위치(`--nui-letter-spacing-*`)를 따라오지 않는다 |
 | 모서리 | 없음. `radius-6` 에서 `radius-10` 은 0.2.0 에는 없고 그 뒤에 더했다 | 없음. `radius-1` 에서 `radius-5` 는 0.2.0 에서 4, 6, 8, 10, 12 이고, 그 뒤에 이 파일 값 2, 4, 6, 8, 10 으로 바꿨다. 킷 컴포넌트의 모서리는 아직 옛 값이다 |
 | 간격 | 없음. `space-6` 에서 `space-10` 은 0.2.0 에는 없고 그 뒤에 더했다 | 없음 |
 | 페이지 | `page-*` 전부. 공개 변수 이름 글자도 아직 정하지 않았다 | |
