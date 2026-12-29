@@ -81,7 +81,7 @@ const COLOR_HOOK = /-(bg|dim|color)$/;
 
 /**
  * 훅 이름의 속성 부분. **긴 것부터** 매칭한다(`max-width` 가 `width` 보다 먼저)
- * `font-weight` · `shadow` · `blur` — design.md OV5 · CP4 · EL6 (2026-11-19)
+ * `font-weight` · `shadow` · `blur` 도 이름에 쓸 수 있는 속성이다 (tokens.md §1-3). 흐림을 켜는 설정은 `DESIGN.md` Elevation 5번.
  */
 const HOOK_PROPS = [
   "border-width",
@@ -182,7 +182,7 @@ function hookProblem(name) {
     );
   }
   const bad = checkHookName(name);
-  return bad ? `훅 이름 '${name}' — ${bad} (design-plan 2-3)` : null;
+  return bad ? `훅 이름 '${name}' — ${bad} (tokens.md §1-3)` : null;
 }
 
 /**
@@ -202,7 +202,7 @@ const DEPRECATED = {
   // 둥근 정도 최대 12 (KRDS C1) — 16 · 24 는 지웠다
   // `radius-6`(12px) · `space-6`(32px) · `space-8`(48px)은 2026-12-29 DESIGN.md 의 치수로 **새 이름이 됐다** — 여기서 뺐다
   // semi-bold 는 bold 로 (KRDS B1, 2026-09-04)
-  // font-weight-medium 은 2026-11-19 design.md TY4(굵기 셋 400 · 500 · 700)로 되살아나 경고에서 뺐다
+  // font-weight-medium(500)은 `DESIGN.md` Typography 4번의 굵기 여섯에 들어 경고하지 않는다
   "font-weight-semi-bold": "font-weight-bold",
   // 상태를 투명도로 표현하지 않는다 (KRDS A3)
   "opacity-icon-disabled": "control-icon-disabled",
@@ -315,7 +315,8 @@ function layoutTransitions(code) {
 }
 
 /**
- * 6-j) `infinite` 반복은 스피너 keyframes 만 (design.md MO1 — 2초 넘게 이어지는 움직임은 없다, 예외 스피너).
+ * 6-j) `infinite` 반복은 스피너 keyframes 만 (`DESIGN.md` Motion 1번 — 2초 넘게 이어지는 움직임은 없다).
+ * Motion 1번의 예외는 스피너와 스켈레톤 둘인데, 스켈레톤은 아직 킷에 없어 스피너만 지나게 한다.
  * 항목마다 따로 본다 — infinite 인 항목은 모두 spin keyframes(`kf("spin")` · `kf("spin-<낱말>")`)여야 한다.
  * 롱핸드는 같은 블록의 `animation-name` 과 `animation-iteration-count` 를 i % 길이로 짝짓는다.
  * `toast-spin` · `spinner` 처럼 spin 이 머리가 아닌 이름은 안 된다.
@@ -388,28 +389,71 @@ function infiniteProblems(code) {
 }
 
 /**
- * 6-k) 컴포넌트 SCSS 의 색 hex 리터럴과 간격 px 리터럴 금지 — 색은 semantic 토큰(design-system.md §1),
- * 간격은 space 토큰(tokens.md §3-1). 막는다(경고가 아니다).
+ * 6-k) 컴포넌트 SCSS 의 색 hex 리터럴과 간격 길이 리터럴(px · rem · em) 금지 — 색은 semantic 토큰(design-system.md §1),
+ * 간격은 space 토큰이나 다른 치수 토큰의 calc(tokens.md §3-1). 막는다(경고가 아니다).
  * 색은 속성과 상관없이 `#` 뒤 hex 3 · 4 · 6 · 8 자리를 모두 잡는다 — Sass 변수 · 내부 변수에 숨기는 길도 막는다.
  * `#{` 보간은 hex 가 아니다. 간격은 선언 머리(줄 머리 · `{` · `;` 뒤)의 padding · margin · scroll-padding ·
- * scroll-margin · gap 계열 값에서 숫자 + px 를 잡는다. 0 인 px(`max(0px, …)` 바닥값)는 허락, 음수는 잡는다.
+ * scroll-margin · gap 계열 값에서 숫자 + px · rem · em 을 잡는다. 0 인 값(`max(0px, …)` 바닥값 · `0rem` · `0em`)은
+ * 허락, 음수는 잡는다.
  * 값은 `;` 나 블록 닫기 `}` 에서 끝난다(블록 끝 선언은 세미콜론을 빼도 된다). `#{…}` 보간은 한 겹 중첩까지 값 안으로 친다.
  * Sass 중첩 속성(`padding: { top: 12px }` · `margin: 0 { top: 4px }`)은 padding · margin · scroll-padding ·
  * scroll-margin 에서 줄임 값과 블록 안 값을 함께 본다 — 선택자 콜론(`a:hover {`)은 대상 속성 이름이 아니라 걸리지 않는다.
- * `--` · `$` · `#{` 로 시작하는 선언은 간격 규칙의 대상이 아니다. rem · em 리터럴은 범위 밖(따로 판단한다).
+ * 보간 `#{` 의 `{` 는 중첩 블록이 아니다(`padding: #{hook(…, 0.75rem)}` 을 두 번 세던 것을 막는다).
+ * `--` · `$` · `#{` 로 시작하는 선언은 간격 규칙의 대상이 아니다.
+ * 예외는 `SPACE_LITERAL_ALLOW` 두 줄 — 토큰으로 셈할 수 없는 눈맞춤 보정(Accordion 화살표 1px · Field 메시지 -2px)이다.
+ * 파일 · 속성 · 값이 모두 맞을 때만 빠지고, 트리에서 한 번도 안 맞은 예외는 문제로 낸다(목록이 낡으면 「0건」이 거짓말이 된다).
  * `tokens/` 로 시작하는 파일은 토큰 정의라 보지 않는다. 주석(블록 · 줄 머리 · 선언 뒤 꼬리)은 스스로 걷는다.
  * 도입 전에 재 봤다: 2026-12-07 컴포넌트 SCSS 18 파일, hex 진짜 0(주석 속 1 — `_toast.scss` 151행),
  * 간격 px 진짜 0(`0px` 바닥값 1 — `_switch.scss` 40행).
+ * 2026-12-07 rem 5(다른 치수에서 나온 값 3 은 calc 로 바꿨다 — datepicker, toast, tooltip / 눈맞춤 보정 2 는 예외 —
+ * accordion, field), em 0.
  */
 const HEX_LITERAL = /#([0-9a-fA-F]{3,8})(?![\w])/g;
 const HEX_LENGTHS = new Set([3, 4, 6, 8]);
 const SPACE_DECLARATION =
   /(?:^|[{;])\s*(padding(?:-[a-z-]+)?|margin(?:-[a-z-]+)?|scroll-padding(?:-[a-z-]+)?|scroll-margin(?:-[a-z-]+)?|gap|row-gap|column-gap)\s*:((?:#\{(?:#\{[^{}]*\}|[^{}])*\}|[^;{}])*)(?=[;}])/gm;
 const SPACE_NESTED_PROPERTY =
-  /(?:^|[{;])\s*(padding|margin|scroll-padding|scroll-margin)\s*:((?:#\{(?:#\{[^{}]*\}|[^{}])*\}|[^;{}])*)\{((?:#\{(?:#\{[^{}]*\}|[^{}])*\}|[^{}])*)\}/gm;
-const PX_LITERAL = /(?<![\w.])(-?\d*\.?\d+)px(?![\w-])/g;
+  /(?:^|[{;])\s*(padding|margin|scroll-padding|scroll-margin)\s*:((?:#\{(?:#\{[^{}]*\}|[^{}])*\}|[^;{}])*)(?<!#)\{((?:#\{(?:#\{[^{}]*\}|[^{}])*\}|[^{}])*)\}/gm;
+const SPACE_LITERAL = /(?<![\w.])(-?\d*\.?\d+)(px|rem|em)(?![\w-])/g;
 
-function literalProblems(css, file = "components/_x.scss") {
+/**
+ * 간격 리터럴 예외 — 파일 · 속성 · 값(리터럴 글자 그대로) 세 칸이 모두 맞을 때만 빠진다.
+ * 같은 값이라도 다른 파일이나 다른 속성이면 잡는다. 한 번도 안 맞은 예외는 unusedAllowances() 가 문제로 낸다.
+ */
+const SPACE_LITERAL_ALLOW = [
+  {
+    file: "components/_accordion.scss",
+    property: "margin-top",
+    value: "0.0625rem",
+    reason:
+      "화살표 자리를 제목 쪽으로 1px 내리는 눈맞춤 보정 — Accordion.md 훅 표가 닫힌 항목 높이를 『36 + 1』로 셈한다",
+  },
+  {
+    file: "components/_field.scss",
+    property: "margin-top",
+    value: "-0.125rem",
+    reason:
+      "Footer 와 직접 배치 메시지를 라벨·컨트롤에 2px 더 붙이는 광학 보정 — Field.md 고유 치수",
+  },
+];
+const allowanceKey = (a) => `${a.file}|${a.property}|${a.value}`;
+
+/** 예외에 맞으면 그 키를 used 에 적고 true */
+function isAllowedSpaceLiteral(file, property, value, used) {
+  const allowance = SPACE_LITERAL_ALLOW.find(
+    (a) => a.file === file && a.property === property && a.value === value,
+  );
+  if (!allowance) return false;
+  used?.add(allowanceKey(allowance));
+  return true;
+}
+
+/** used 에 한 번도 안 적힌 예외 — 목록이 낡았다는 뜻이다 */
+function unusedAllowances(used) {
+  return SPACE_LITERAL_ALLOW.filter((a) => !used.has(allowanceKey(a)));
+}
+
+function literalProblems(css, file = "components/_x.scss", used) {
   if (file.startsWith("tokens/")) return [];
   const code = css
     .replace(/\/\*[\s\S]*?\*\//g, "")
@@ -422,19 +466,21 @@ function literalProblems(css, file = "components/_x.scss") {
     );
   }
   for (const m of code.matchAll(SPACE_DECLARATION)) {
-    for (const px of m[2].matchAll(PX_LITERAL)) {
-      if (Number.parseFloat(px[1]) === 0) continue;
+    for (const lit of m[2].matchAll(SPACE_LITERAL)) {
+      if (Number.parseFloat(lit[1]) === 0) continue;
+      if (isAllowedSpaceLiteral(file, m[1], lit[0], used)) continue;
       out.push(
-        `'${m[1]}' 에 px 리터럴 '${px[0]}' — space 토큰을 쓴다 (tokens.md §3-1)`,
+        `'${m[1]}' 에 ${lit[2]} 리터럴 '${lit[0]}' — space 토큰이나 다른 치수 토큰의 calc 를 쓴다 (tokens.md §3-1)`,
       );
     }
   }
   for (const m of code.matchAll(SPACE_NESTED_PROPERTY)) {
     for (const value of [m[2], m[3]]) {
-      for (const px of value.matchAll(PX_LITERAL)) {
-        if (Number.parseFloat(px[1]) === 0) continue;
+      for (const lit of value.matchAll(SPACE_LITERAL)) {
+        if (Number.parseFloat(lit[1]) === 0) continue;
+        if (isAllowedSpaceLiteral(file, m[1], lit[0], used)) continue;
         out.push(
-          `'${m[1]}' 중첩 블록에 px 리터럴 '${px[0]}' — space 토큰을 쓴다 (tokens.md §3-1)`,
+          `'${m[1]}' 중첩 블록에 ${lit[2]} 리터럴 '${lit[0]}' — space 토큰이나 다른 치수 토큰의 calc 를 쓴다 (tokens.md §3-1)`,
         );
       }
     }
@@ -442,7 +488,7 @@ function literalProblems(css, file = "components/_x.scss") {
   return out;
 }
 
-// 검출력 시험 — `--selftest` (scripts.md §4). 위반 23 · 함정 12 · 통과 17 (52 사례). 하나라도 어긋나면 exit 1.
+// 검출력 시험 — `--selftest` (scripts.md §4). 위반 30 · 함정 18 · 통과 20 (68 사례). 하나라도 어긋나면 exit 1.
 // 사례 꼴 [label, fn, input, want] — want 는 검출 수(배열이면 길이, 문자열이면 1, null 이면 0).
 if (process.argv.includes("--selftest")) {
   const cases = [
@@ -476,7 +522,7 @@ if (process.argv.includes("--selftest")) {
       'a { @include motion((background-color, border-color, color), "3"); }',
       0,
     ],
-    // hookProblem — design.md OV5 · CP4 · EL6
+    // hookProblem — tokens.md §1-3 · §6-1 (흐림 통과 사례는 `DESIGN.md` Elevation 5번)
     ["위반 색 훅", hookProblem, "popup--backdrop-color", 1],
     ["위반 옵션이 대시 둘 앞", hookProblem, "button-medium--height", 1],
     [
@@ -494,9 +540,9 @@ if (process.argv.includes("--selftest")) {
     ["통과 팝업 딤 흐림", hookProblem, "popup--backdrop-blur", 0],
     ["통과 굵기", hookProblem, "button--medium-font-weight", 0],
     ["통과 그림자 단계", hookProblem, "select--shadow", 0],
-    // deprecatedHits — design.md TY4
+    // deprecatedHits — `DESIGN.md` Typography 4번
     [
-      "통과 font-weight-medium (TY4 로 되살아남)",
+      "통과 font-weight-medium (굵기 여섯 가운데 500)",
       deprecatedHits,
       'a { font-weight: var(#{v("font-weight-medium")}); }',
       0,
@@ -513,7 +559,7 @@ if (process.argv.includes("--selftest")) {
       'a { font-weight: var(#{v("font-weight-semi-bold")}); }',
       1,
     ],
-    // infiniteProblems — design.md MO1 · MO16
+    // infiniteProblems — `DESIGN.md` Motion 1번 · 16번
     [
       "위반 토스트 infinite",
       infiniteProblems,
@@ -539,7 +585,7 @@ if (process.argv.includes("--selftest")) {
       0,
     ],
     [
-      "통과 spin-fade (MO16 페이드 꼴)",
+      "통과 spin-fade (모션 감소 페이드 꼴)",
       infiniteProblems,
       'a { animation: #{kf("spin-fade")} 0.5s ease-in-out infinite alternate; }',
       0,
@@ -713,6 +759,89 @@ if (process.argv.includes("--selftest")) {
       "a:hover { color: red; } b { padding: 0; }",
       0,
     ],
+    // literalProblems · unusedAllowances — 6-k rem · em 과 예외 목록
+    ["위반 padding rem", literalProblems, "a { padding: 0.75rem; }", 1],
+    [
+      "위반 음수 margin-top rem (예외 값이지만 다른 파일)",
+      (c) => literalProblems(c, "components/_x.scss"),
+      "a { margin-top: -0.125rem; }",
+      1,
+    ],
+    ["위반 gap em", literalProblems, "a { gap: 0.5em; }", 1],
+    [
+      "위반 hook() 기본값 안 rem",
+      literalProblems,
+      'a { padding: #{hook("x--pad", 0.75rem)}; }',
+      1,
+    ],
+    [
+      "위반 accordion 예외 값이지만 다른 파일",
+      (c) => literalProblems(c, "components/_x.scss"),
+      "a { margin-top: 0.0625rem; }",
+      1,
+    ],
+    [
+      "위반 accordion 파일이지만 다른 속성",
+      (c) => literalProblems(c, "components/_accordion.scss"),
+      "a { margin-bottom: 0.0625rem; }",
+      1,
+    ],
+    ["위반 안 쓰인 예외 둘 (빈 Set)", () => unusedAllowances(new Set()), "", 2],
+    ["함정 0rem · 0em", literalProblems, "a { padding: 0rem 0em; }", 0],
+    [
+      "함정 간격 밖 속성의 rem · em",
+      literalProblems,
+      "a { width: 4.75rem; line-height: 1.5em; }",
+      0,
+    ],
+    [
+      "함정 꼬리 주석 속 rem",
+      literalProblems,
+      "a {\n  margin-top: var(--nui-space-1); // 0.75rem 대신\n}",
+      0,
+    ],
+    [
+      "함정 클래스 이름 속 em 글자",
+      literalProblems,
+      ".nui-item { padding: 0; }",
+      0,
+    ],
+    [
+      "함정 예외 자리 accordion",
+      (c) => literalProblems(c, "components/_accordion.scss"),
+      "a { margin-top: 0.0625rem; }",
+      0,
+    ],
+    [
+      "함정 예외 자리 field (꼬리 주석 포함)",
+      (c) => literalProblems(c, "components/_field.scss"),
+      "a {\n  margin-top: -0.125rem; // -2px\n}",
+      0,
+    ],
+    [
+      "통과 버튼 둘 + 간격 calc",
+      literalProblems,
+      "a { padding-right: calc(var(--nui-size-control-sm) * 2 + var(--nui-space-3)); }",
+      0,
+    ],
+    [
+      "통과 글자 줄 높이 − 아이콘 calc",
+      literalProblems,
+      "a { margin-top: calc((var(--nui-font-size-2) * var(--nui-line-height-2) - var(--nui-size-icon-3xl)) / 2); }",
+      0,
+    ],
+    [
+      "통과 예외가 다 쓰임",
+      () =>
+        unusedAllowances(
+          new Set([
+            "components/_accordion.scss|margin-top|0.0625rem",
+            "components/_field.scss|margin-top|-0.125rem",
+          ]),
+        ),
+      "",
+      0,
+    ],
   ];
   let bad = 0;
   for (const [label, fn, input, want] of cases) {
@@ -730,6 +859,7 @@ if (process.argv.includes("--selftest")) {
 
 const problems = [];
 let ruleChecks = 0; // 영수증용 — 파일마다 적용한 규칙 수
+const usedAllowances = new Set(); // 6-k 예외 가운데 트리에서 맞은 것
 
 for (const file of readdirSync(COMPONENTS_DIR).filter((f) =>
   f.endsWith(".scss"),
@@ -889,20 +1019,29 @@ for (const file of readdirSync(COMPONENTS_DIR).filter((f) =>
     );
   }
 
-  // 6-j) infinite 반복은 스피너만 (design.md MO1) — 위 infiniteProblems() 와 --selftest
+  // 6-j) infinite 반복은 스피너만 (`DESIGN.md` Motion 1번) — 위 infiniteProblems() 와 --selftest
   ruleChecks += 1;
   for (const value of infiniteProblems(code)) {
     problems.push(
-      `${file}: '${value}' — infinite 반복은 스피너(kf("spin…"))만. 2초 넘게 이어지는 움직임은 없다 (design.md MO1)`,
+      `${file}: '${value}' — infinite 반복은 스피너(kf("spin…"))만. 2초 넘게 이어지는 움직임은 없다 (DESIGN.md Motion 1번)`,
     );
   }
 
-  // 6-k) 색 hex · 간격 px 리터럴 금지 (design-system.md §1 · tokens.md §3-1) — 위 literalProblems() 와 --selftest.
-  //      주석은 함수가 걷으므로 원문 css 를 넘긴다
+  // 6-k) 색 hex · 간격 px · rem · em 리터럴 금지 (design-system.md §1 · tokens.md §3-1) — 위 literalProblems() 와 --selftest.
+  //      주석은 함수가 걷으므로 원문 css 를 넘긴다. 쓰인 예외는 usedAllowances 에 모아 루프 뒤에 안 쓰인 것을 본다
   ruleChecks += 1;
-  for (const problem of literalProblems(css, `components/${file}`)) {
+  for (const problem of literalProblems(
+    css,
+    `components/${file}`,
+    usedAllowances,
+  )) {
     problems.push(`${file}: ${problem}`);
   }
+}
+for (const allowance of unusedAllowances(usedAllowances)) {
+  problems.push(
+    `${allowance.file}: 간격 리터럴 예외 '${allowance.property}: ${allowance.value}' 가 예외 목록에 있는데 트리에 없다 — SPACE_LITERAL_ALLOW 에서 뺀다`,
+  );
 }
 
 // 6-g · 6-h) TSX 쪽 — autoComplete="off" 기본값 금지 (a11y.md §7) · 16 미만 아이콘 금지 (design-system.md §5-2)

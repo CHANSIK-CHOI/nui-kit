@@ -127,8 +127,10 @@
       justify-content: flex-start;
       min-height: var(#{v("size-control-lg")});
       margin-bottom: var(#{v("space-2")});
-      // 우측 네비게이션 버튼 영역을 비워둔다
-      padding-right: 4.75rem;
+      // 우측 네비게이션 버튼 영역을 비워둔다 — 버튼(size-control-sm) 둘과 그 간격(space-3)에서 셈한다
+      padding-right: calc(
+        var(#{v("size-control-sm")}) * 2 + var(#{v("space-3")})
+      );
     }
 
     &__caption-label {
@@ -216,7 +218,7 @@
       display: flex;
       align-items: center;
       // 버튼(32)의 히트를 44 로 넓히면 양옆으로 6px 씩 나간다. 간격이 12 라야
-      // 두 히트가 겹치지 않는다 — 캡션의 `padding-right`(4.75rem = 32+12+32)와 맞다.
+      // 두 히트가 겹치지 않는다 — 캡션의 `padding-right` 가 이 버튼 둘과 이 간격에서 셈해진다.
       gap: var(#{v("space-3")});
       // 캡션 위에 겹쳐 있으므로 버튼 자신만 이벤트를 받는다
       pointer-events: none;
