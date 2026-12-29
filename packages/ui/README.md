@@ -302,6 +302,9 @@ export default function RootLayout({
 
 **Host 가 없으면 팝업·토스트가 그려지지 않습니다.** 개발 모드에서는 콘솔에 한 줄이 납니다.
 
+`body` 에 `transform` · `filter` · `perspective` 를 두면 팝업이 화면이 아니라 `body` 를 기준으로
+놓여, 긴 페이지에서는 화면 밖에 뜹니다. 이 스타일은 `body` 안의 `div` 에 두세요.
+
 `Alert` · `Confirm` 은 훅에 넘기는 옵션이 곧 내용입니다 — 컴포넌트가 없습니다.
 `LayerPopup` · `BottomSheet` · `FullPopup` 은 팝업을 **컴포넌트로 만들고** 훅에 등록합니다.
 `PopupHost` 가 넣는 runtime 다섯(`id` · `open` · `isTopmost` · `onRequestClose` ·

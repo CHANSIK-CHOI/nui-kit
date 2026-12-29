@@ -15,6 +15,20 @@ type UsePopupHostA11yParams = {
 };
 
 /**
+ * 잠그기 전과 뒤의 세로 자리를 견줄 body 의 첫 자식. 없으면 `undefined`.
+ *
+ * `fixed` 와 `sticky` 는 뺀다. 잠글 때 자리가 달라지는 까닭이 여백 겹침이 아니라서
+ * 그것에 맞추면 페이지 전체가 어긋난다. 높이가 0 인 것(빈 모달 자리 따위)도 뺀다. 빈 상자는
+ * 여백이 겹칠 때 뒤 내용과 다르게 움직인다.
+ */
+const findFirstFlowChild = () =>
+  Array.from(document.body.children).find((child) => {
+    if (child.getBoundingClientRect().height === 0) return false;
+    const { position } = getComputedStyle(child);
+    return position === "static" || position === "relative";
+  });
+
+/**
  * 팝업이 떠 있는 동안의 문서 전체 처리: 배경 스크롤 잠금 + 배경 inert.
  *
  * ⚠️ 특정 루트 요소(`#__next` 같은 것)를 찾아 inert 처리하지 않는다.
@@ -108,15 +122,29 @@ export default function usePopupHostA11y({
       // 사라지면 `scrollbar-gutter` 로 남긴 자리를 빼지 않은 창 폭을 준다
       const root = document.documentElement;
       const widthBeforeLock = root.getBoundingClientRect().width;
+      const firstFlowChild = findFirstFlowChild();
+      const childTopBeforeLock = firstFlowChild?.getBoundingClientRect().top;
+      // 클래스보다 먼저 적는다. 나중에 적으면 소비자가 body 에 `transition: all` 을 둔 페이지에서 `top` 이
+      // 전환되는 도중의 자리를 아래에서 재게 된다
+      document.body.style.setProperty(
+        SCROLL_LOCK_TOP_VAR,
+        `${scrollTopRef.current}px`,
+      );
       document.body.classList.add(PREVENT_SCROLL_CLASS);
       const widenedBy = root.getBoundingClientRect().width - widthBeforeLock;
       if (widenedBy > 0) {
         document.body.style.setProperty(SCROLL_LOCK_GAP_VAR, `${widenedBy}px`);
       }
-      document.body.style.setProperty(
-        SCROLL_LOCK_TOP_VAR,
-        `${scrollTopRef.current}px`,
-      );
+      // body 를 고정하면 body 의 위 여백과 첫 자식의 위 여백이 더는 겹치지 않아(margin collapsing) 내용이
+      // 내려간다. 옮겨 간 만큼 더 올린다. 풀 때 되돌릴 위치(`scrollTopRef`)는 그대로다
+      if (firstFlowChild && childTopBeforeLock !== undefined) {
+        const movedDownBy =
+          firstFlowChild.getBoundingClientRect().top - childTopBeforeLock;
+        document.body.style.setProperty(
+          SCROLL_LOCK_TOP_VAR,
+          `${scrollTopRef.current + movedDownBy}px`,
+        );
+      }
       isScrollLockedRef.current = true;
     }
 
