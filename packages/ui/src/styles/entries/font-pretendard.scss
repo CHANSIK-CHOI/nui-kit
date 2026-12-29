@@ -1,0 +1,26 @@
+// → styles/font-pretendard.css
+// ⚠️ 완전 선택(opt-in) 파일. index.css 에 포함되지 않는다. 글꼴 파일은 싣지 않고 공식 `pretendard` 패키지
+// (optional peer)의 CSS 를 부른다. 설치하지 않은 프로젝트에서는 번들러가 이 줄에서 멈춘다.
+//   import "@nui-kit/react/styles/font-pretendard.css";
+//
+// 기본값 `inherit` 는 nui.tokens 에 있다. 뒤 레이어인 nui.utilities 에 두어 index.css 와 어느 차례로 불러도 이기고,
+// 프로젝트가 레이어 없이 쓴 `:root` 값에는 진다. body 는 건드리지 않는다 (전역 태그 셀렉터는 preflight 에만).
+// 자간은 넣지 않는다. 글꼴과 상관없는 킷 기본값이다.
+@use "abstracts/layer";
+@use "abstracts/prefix" as *;
+
+// `.css` 로 끝나는 @import 는 Sass 가 풀지 않고 출력 맨 앞에 그대로 둔다.
+@import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
+
+@layer nui.utilities {
+  :root {
+    #{v("font-family-base")}:
+      "Pretendard Variable",
+      "Pretendard",
+      -apple-system,
+      BlinkMacSystemFont,
+      "Segoe UI",
+      Roboto,
+      sans-serif;
+  }
+}

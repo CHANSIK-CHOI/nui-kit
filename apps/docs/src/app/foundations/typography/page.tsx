@@ -70,16 +70,17 @@ export default function TypographyPage() {
       <p>
         라이브러리는 글꼴을 싣지 않는다. <code>--nui-font-family-base</code> 가{" "}
         <code>inherit</code> 라 컴포넌트는 소비자 페이지의 글꼴을 그대로 따른다.
-        이 문서 사이트는 소비자 역할로 <strong>Pretendard</strong>(가변 글꼴,
-        유니코드 범위별 동적 서브셋)를 싣고 있다. 고딕 계열이고 굵기 하나의
-        파일로 400~700 을 전부 낸다.
+        Pretendard 를 고르는 CSS 한 장은 킷이 준다. 이 문서 사이트도 그 파일로{" "}
+        <strong>Pretendard</strong>(가변 글꼴, 유니코드 범위별 동적 서브셋)를
+        쓴다. 고딕 계열이고 가변 글꼴 하나로 400~700 을 전부 낸다.
       </p>
       <pre className="doc-code">
         <code>{`npm i pretendard
 // app/layout.tsx
-import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
-// 전역 CSS
-body { font-family: "Pretendard Variable", Pretendard, system-ui, sans-serif; }`}</code>
+import "@nui-kit/react/styles/index.css";
+import "@nui-kit/react/styles/font-pretendard.css";
+// 전역 CSS. 라벨, 에러 문구, 툴팁은 body 글꼴을 따른다
+body { font-family: var(--nui-font-family-base); }`}</code>
       </pre>
 
       <h2>스케일</h2>
