@@ -81,6 +81,9 @@ async function checkAccordion(page, step) {
     return focusedText(page);
   };
   await step("닫힌 아코디언 패널 안으로 Tab 이 들어가지 않는다", async () => {
+    // 패널이 DOM 에 없으면 들어갈 곳이 없어 늘 통과한다. 남아 있는지부터 본다
+    if ((await page.getByText("패널 안 버튼").count()) !== 1)
+      return "닫힌 패널이 DOM 에 없다(shouldKeepMounted)";
     const text = await tabFromHeading();
     return text === "패널 안 버튼" && `Tab 다음 자리: ${text}`;
   });

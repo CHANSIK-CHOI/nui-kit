@@ -11,7 +11,9 @@
 //   넘기고 `inert={true}` 를 싣지만 18 은 둘 다 버린다. 19 에서만 보면 18 에서 ref 가 비고 닫힌 아코디언에 Tab 이
 //   들어가도 모른다(0.2.0 이 그랬다).
 // 저장소 밖 임시 폴더에 앱을 만들고 npm 에서 받는다. 통과하면 지우고, 실패하면 남기고 자리를 찍는다.
-// 못 보는 것: React 18.0~18.2, Next 앱 안의 동작, Chromium 밖의 브라우저, 겉모습.
+// 못 보는 것: React 18.0~18.2, Next 앱 안의 동작, Chromium 밖의 브라우저, 겉모습. ref 는 왔는지만 보고 어느 요소인지는
+//   보지 않는다. Select 메뉴, 달력, 툴팁은 닫힌 채로만 그린다. NO_REF 에 적은 이름이 화면에 있는지는 보지 않는다.
+// 나온 지 3일이 안 된 판으로 의존 하한을 올리면 설치에서 실패한다. 3일이 지난 뒤 다시 돌린다.
 //
 // 마지막 줄: RECEIPT react18 react= components= refs= checks= failures= exit=
 import { execFileSync, spawnSync } from "node:child_process";
