@@ -127,6 +127,7 @@
     "prepublishOnly": "npm run build",
     "prepack": "node scripts/design-docs.mjs copy",
     "postpack": "node scripts/design-docs.mjs remove",
+    "verify:size": "node scripts/check-size.mjs",
     "verify:css": "node scripts/check-css-isolation.mjs",
     "verify:tokens": "node scripts/check-token-layers.mjs",
     "verify:themes": "node scripts/color/verify-themes.mjs",
