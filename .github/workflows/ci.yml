@@ -2,17 +2,18 @@ name: CI
 
 # PR · push 게이트. 배포는 release.yml 이 한다 — 여기서는 「병합해도 되나」만 본다.
 #
-# 잡은 여섯이고 **이름이 곧 required status check 이름**이다. 바꾸면 브랜치 보호 설정도 같이 바꾼다.
+# 잡은 일곱이고 **이름이 곧 required status check 이름**이다. 바꾸면 브랜치 보호 설정도 같이 바꾼다.
 #   library    — release.yml 과 **같은 명령**. PR 은 통과했는데 태그에서 깨지는 일을 막는다
 #   docs       — 문서 사이트 타입 + 구조. 라이브러리와 잡을 가른다(아래 주석)
 #   format     — prettier --check
 #   portal-inert — M1 하네스의 R5 하나(팝업이 열려도 portal 표식은 inert 가 아님). Chromium 만 받고 apt 는 부르지 않는다
+#   react-18   — 묶은 킷을 React 18 앱에 깔아 타입, 서버 그리기, ref 와 초점을 본다. 나머지 잡은 모두 React 19 로 돈다
 #   lint       — PR 이 바꾼 코드 파일에만 Biome 린트(오류는 막음)와 knip(경고만). PR 에서만 돈다
 #   changeset  — 라이브러리 소스가 바뀐 PR 에 changeset 이 있나 (로컬 Stop 훅의 CI 판). PR 에서만 돈다
 #
 # ⚠️ Playwright 계 verify:*(a11y · popup · press · menu-motion …)는 넣지 않았다 — dev 서버 · 브라우저가
 #    필요하고 a11y 하나가 3~4분, 모션 검사는 프레임 타이밍에 기대 공유 러너에서 흔들린다. 근거와 다음 단계는
-#    vault 보고서 project-nui-kit-ci-pr-gate-2026-09-24 에 있다. 예외 하나 — `portal-inert`(아래 잡 주석)
+#    vault 보고서 project-nui-kit-ci-pr-gate-2026-09-24 에 있다. 예외 둘 — `portal-inert`, `react-18`(아래 잡 주석)
 # ⚠️ 루트 scripts/check-*.mjs(check-specs · check-sources …)는 프라이빗 저장소 소관이라 이 체크아웃에 없다.
 
 on:
@@ -130,6 +131,29 @@ jobs:
       - run: npx playwright install chromium
       - run: npm run build:ui
       - run: npm run verify:m1 -w @nui-kit/react -- --only R5-portal-inert
+
+  # peerDependencies 는 React 18 과 19 를 받치는데 이 저장소에는 19 만 깔려 있다. 18 은 함수 컴포넌트에 준 ref 와
+  # `inert={true}` 를 버려서, 19 로만 보면 18 에서 비는 ref 와 닫힌 아코디언에 들어가는 Tab 을 모른다(0.2.0 이 그랬다).
+  # 킷을 `npm pack` 해서 저장소 밖 임시 앱에 React 18 로 깐다. dev 서버는 없고(esbuild 번들 + file://) 프레임을
+  # 재지 않는다 — ref, 초점, 콘솔 경고, 팝오버가 버튼에 붙었나만 본다. 그래서 위 ⚠️ 의 「흔들림」 사유에 걸리지 않는다.
+  # 하위 의존은 그날 npm 이 주는 판(나온 지 3일 넘은 것)이라, 킷을 안 고친 PR 이 실패하면 그쪽 새 판부터 본다
+  react-18:
+    name: react-18
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      # --with-deps 를 쓰지 않는 까닭은 portal-inert 잡 주석과 같다. 글자 모양을 비교하지 않는다
+      - run: npx playwright install chromium
+      - run: npm run build:ui
+      - run: npm run verify:react18 -w @nui-kit/react
 
   # PR 이 바꾼 코드 파일에만 Biome 린트를 돌린다 — 지금 트리의 위반은 고치는 파일부터 맞춘다.
   # 오류 수준 규칙만 막고 경고는 로그에 보이기만 한다. required check 등록은 따로(사람)
