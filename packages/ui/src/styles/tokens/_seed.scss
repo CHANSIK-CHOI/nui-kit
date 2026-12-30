@@ -1037,11 +1037,11 @@
     #{v("scale-96")}: 0.96; // 중간
     #{v("scale-98")}: 0.98; // 큰 요소 — 전면 버튼 · 카드
     // `DESIGN.md` 머리 값 `motion.scale` 의 쓰임 이름. 컴포넌트가 옮겨 오면 위 넷을 지운다.
-    #{v("scale-press-bare")}: 0.9; // 면이 없는 요소
-    #{v("scale-press-small")}: 0.94;
-    #{v("scale-press-medium")}: 0.96;
-    #{v("scale-press-large")}: 0.98;
-    #{v("scale-enter-floating")}: 0.97; // 뜨는 것의 시작 배율 — 눌림이 아니다
+    #{v("motion-scale-press-bare")}: 0.9; // 면이 없는 요소
+    #{v("motion-scale-press-small")}: 0.94;
+    #{v("motion-scale-press-medium")}: 0.96;
+    #{v("motion-scale-press-large")}: 0.98;
+    #{v("motion-scale-enter-floating")}: 0.97; // 뜨는 것의 시작 배율 — 눌림이 아니다
 
     // ── focus ring ★
     // **elevation 이 아니다.** 그래서 `shadow-*` 가 아니라 `focus-*` 다.
@@ -1077,24 +1077,31 @@
     // ── duration — 0.2초가 마이크로/매크로 경계 ★
     // 마이크로(버튼 눌림·포커스·색 전환)는 duration-4 이하,
     // 매크로(팝업 개폐·시트 슬라이드)는 duration-4 초과.
-    #{v("duration-1")}: 50ms;
-    #{v("duration-2")}: 100ms;
-    #{v("duration-3")}: 150ms;
-    #{v("duration-4")}: 200ms;
-    #{v("duration-5")}: 250ms;
-    #{v("duration-6")}: 300ms;
+    #{v("motion-duration-1")}: 50ms;
+    #{v("motion-duration-2")}: 100ms;
+    #{v("motion-duration-3")}: 150ms;
+    #{v("motion-duration-4")}: 200ms;
+    #{v("motion-duration-5")}: 250ms;
+    #{v("motion-duration-6")}: 300ms;
     // 7 · 8(350 · 400)은 2026-09-11 에 지웠다 — 시트가 스프링으로, 풀팝업이 6 으로 간 뒤
     // 참조 0 인 죽은 토큰이었다(tokens.md §5-3). UI 는 300ms 아래다(motion.md §5-2).
     //
     // 쓰임 이름 다섯 — `DESIGN.md` 머리 값 `motion.duration`. 번호를 **참조**하므로 아래 모션 최소화 블록의 1ms 가 따라온다.
     // 색 전이 — hover · 눌림 색 · 입력 테두리
-    #{v("duration-feedback")}: var(#{v("duration-3")});
+    #{v("motion-duration-feedback")}: var(#{v("motion-duration-3")});
     // 목록 · 달력 · 메뉴
-    #{v("duration-floating-enter")}: var(#{v("duration-4")});
-    #{v("duration-floating-exit")}: var(#{v("duration-3")});
+    #{v("motion-duration-floating-enter")}: var(#{v("motion-duration-4")});
+    #{v("motion-duration-floating-exit")}: var(#{v("motion-duration-3")});
     // 대화 상자 · 전체 팝업 · 드로어
-    #{v("duration-overlay-enter")}: var(#{v("duration-6")});
-    #{v("duration-overlay-exit")}: var(#{v("duration-4")});
+    #{v("motion-duration-overlay-enter")}: var(#{v("motion-duration-6")});
+    #{v("motion-duration-overlay-exit")}: var(#{v("motion-duration-4")});
+    // 옛 이름 여섯 — 0.2.0 에 나갔고 컴포넌트가 아직 읽는다. 컴포넌트가 새 이름으로 다 옮겨 오면 지운다.
+    #{v("duration-1")}: var(#{v("motion-duration-1")});
+    #{v("duration-2")}: var(#{v("motion-duration-2")});
+    #{v("duration-3")}: var(#{v("motion-duration-3")});
+    #{v("duration-4")}: var(#{v("motion-duration-4")});
+    #{v("duration-5")}: var(#{v("motion-duration-5")});
+    #{v("duration-6")}: var(#{v("motion-duration-6")});
 
     // ── easing — 비대칭은 **시간**이 만든다. 곡선은 둘 다 즉시 반응한다 ★
     //
@@ -1114,19 +1121,23 @@
     //    전환과 겹쳐 느린 시작이 덜 보인다.
     #{v("easing-standard")}: cubic-bezier(0.2, 0, 0, 1); // 기능적 마이크로
     #{v("easing-enter")}: cubic-bezier(0, 0, 0.15, 1); // ease-out 계열
-    #{v("easing-exit")}: cubic-bezier(0, 0, 0.15, 1); // enter 와 같은 값
+    #{v("motion-easing-exit")}: cubic-bezier(0, 0, 0.15, 1); // enter 와 같은 값
+    #{v("easing-exit")}: var(#{v("motion-easing-exit")}); // 옛 이름
     // ⚠️ 화면 위로 뜨는 것이 들어오는 곡선이다. CSS 로 읽는 컴포넌트가 없고, 대화 상자 · 목록 · 달력 · 툴팁 ·
     //    토스트는 `internal/motion.ts` 의 옛 값 (0.16, 1, 0.3, 1) 로 움직인다. 컴포넌트를 옮길 때 그 사본을 이 값에 맞춘다.
-    #{v("easing-enter-emphasized")}: cubic-bezier(0.23, 1, 0.32, 1);
+    #{v("motion-easing-enter-emphasized")}: cubic-bezier(0.23, 1, 0.32, 1);
+    // 줄을 나누면 이 파일을 읽는 스크립트가 별칭을 못 알아본다.
+    // prettier-ignore
+    #{v("easing-enter-emphasized")}: var(#{v("motion-easing-enter-emphasized")}); // 옛 이름
     // `DESIGN.md` 에 없는 옛 이름이다. 값도 옛 값 그대로 둔다.
     #{v("easing-exit-emphasized")}: cubic-bezier(0.16, 1, 0.3, 1);
-    #{v("easing-drawer")}: cubic-bezier(
+    #{v("motion-easing-drawer")}: cubic-bezier(
       0.32,
       0.72,
       0,
       1
     ); // 가로로 밀려 나오는 패널 · 전체 팝업
-    #{v("easing-color")}: ease; // 색 전이. 지금 컴포넌트는 `easing-standard` 를 읽는다
+    #{v("motion-easing-color")}: ease; // 색 전이. 지금 컴포넌트는 `easing-standard` 를 읽는다
 
     // ── 크기가 변하는 모션 전용 ★
     //
@@ -1201,17 +1212,17 @@
   // 글자 변수는 폭마다 다시 선언하지 않는다. 폭에 따라 바뀌는 글자는 화면 제목 셋뿐이고
   // `abstracts/_type-width.scss` 가 맡는다 (`DESIGN.md` Typography 10번). 컴포넌트 글자는 어느 폭에서나 한 값이다.
 
-  // 모션 최소화 환경 — duration 무력화
+  // 모션 최소화 환경 — duration 무력화. 옛 이름 `duration-1`~`6` 은 새 이름을 가리키므로 함께 1ms 가 된다
   // 컴포넌트가 duration 을 하드코딩하면 이 장치를 우회한다.
   // ⚠️ `DESIGN.md` 는 시간을 두고 위치, 크기, 회전 변화만 뺀다 (Motion 15번). 컴포넌트가 자기 규칙을 모두 갖추면 이 블록을 지운다.
   @media (prefers-reduced-motion: reduce) {
     :root {
-      #{v("duration-1")}: 1ms;
-      #{v("duration-2")}: 1ms;
-      #{v("duration-3")}: 1ms;
-      #{v("duration-4")}: 1ms;
-      #{v("duration-5")}: 1ms;
-      #{v("duration-6")}: 1ms;
+      #{v("motion-duration-1")}: 1ms;
+      #{v("motion-duration-2")}: 1ms;
+      #{v("motion-duration-3")}: 1ms;
+      #{v("motion-duration-4")}: 1ms;
+      #{v("motion-duration-5")}: 1ms;
+      #{v("motion-duration-6")}: 1ms;
     }
   }
 }
