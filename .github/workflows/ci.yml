@@ -197,10 +197,12 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build:ui
-      # 이 PR 이 늘린 몫을 보이려고 기준 브랜치도 빌드한다. 여기서 실패해도 판정은 그대로고 「이 PR」 칸만 빠진다
+      # 이 PR 이 늘린 몫을 보이려고 기준 브랜치도 빌드한다. 여기서 실패하거나 5분을 넘겨도 판정은 그대로고
+      # 「이 PR」 칸만 빠진다
       - name: build base
         if: github.event_name == 'pull_request'
         continue-on-error: true
+        timeout-minutes: 5
         run: |
           git worktree add --detach "$RUNNER_TEMP/base" HEAD^1
           cd "$RUNNER_TEMP/base"

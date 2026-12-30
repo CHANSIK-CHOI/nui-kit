@@ -56,10 +56,11 @@ const gzipSize = (bytes) => gzipSync(bytes, { level: 9 }).length;
 async function measureJs(ui, pkg) {
   const sizes = new Map();
   for (const [name, target] of Object.entries(pkg.exports)) {
-    if (!target.default?.endsWith(".js")) continue;
+    // CSS 글롭과 package.json 만 뺀다. 나머지를 모르는 꼴로 적으면 묶다가 실패한다. 재지 않고 지나가지 않는다
+    if (name.includes("*") || name === "./package.json") continue;
     const { outputFiles } = await build({
       stdin: {
-        contents: `export * from ${JSON.stringify(target.default)};`,
+        contents: `export * from ${JSON.stringify(target.default ?? target)};`,
         resolveDir: ui,
       },
       bundle: true,
