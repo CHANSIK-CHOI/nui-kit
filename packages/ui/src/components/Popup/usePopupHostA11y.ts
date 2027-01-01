@@ -6,6 +6,7 @@ import { PORTAL_ROOT_ATTRIBUTE } from "../../internal/portal.js";
 
 const PREVENT_SCROLL_CLASS = px("is-prevent-scroll");
 const SCROLL_LOCK_TOP_VAR = pv("scroll-lock-top");
+const SCROLL_LOCK_GAP_VAR = pv("scroll-lock-gap");
 
 type UsePopupHostA11yParams = {
   hasPopup: boolean;
@@ -39,6 +40,7 @@ export default function usePopupHostA11y({
 
     document.body.classList.remove(PREVENT_SCROLL_CLASS);
     document.body.style.removeProperty(SCROLL_LOCK_TOP_VAR);
+    document.body.style.removeProperty(SCROLL_LOCK_GAP_VAR);
     // ⚠️ **경로가 바뀌었으면 되돌리지 않는다** (LayerPopup.md §6 「스크롤 잠금과 주소」).
     //    팝업 안 링크로 이동하면 body 가 고정돼 라우터의 「맨 위로」가 효과가 없고, 경로가 바뀌어
     //    팝업이 닫힐 때 이 줄이 **새 페이지에서** 이전 위치로 되돌렸다 — 문서 사이트 모바일 목차에서
@@ -100,7 +102,17 @@ export default function usePopupHostA11y({
       scrollTopRef.current =
         window.scrollY || document.documentElement.scrollTop || 0;
       lockedPathnameRef.current = window.location.pathname;
+      // 잠그면 스크롤바가 사라져 뒤 페이지가 넓어진다. 잠그기 전과 뒤의 `html` 상자 폭을 재서 넓어진 만큼만 뺀다.
+      // 스크롤바 폭을 통째로 빼지 않는다 — 소비자가 `scrollbar-gutter: stable` 이나 `overflow-y: scroll` 을
+      // 두면 잠근 뒤에도 자리가 남아 두 번 빠진다. `clientWidth` 도 쓰지 않는다 — 크롬은 스크롤바가
+      // 사라지면 `scrollbar-gutter` 로 남긴 자리를 빼지 않은 창 폭을 준다
+      const root = document.documentElement;
+      const widthBeforeLock = root.getBoundingClientRect().width;
       document.body.classList.add(PREVENT_SCROLL_CLASS);
+      const widenedBy = root.getBoundingClientRect().width - widthBeforeLock;
+      if (widenedBy > 0) {
+        document.body.style.setProperty(SCROLL_LOCK_GAP_VAR, `${widenedBy}px`);
+      }
       document.body.style.setProperty(
         SCROLL_LOCK_TOP_VAR,
         `${scrollTopRef.current}px`,

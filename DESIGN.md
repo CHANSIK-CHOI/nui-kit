@@ -300,7 +300,7 @@ nui-kit 의 철학은 머리 YAML `description` 이고, 아래 셋은 그 우선
 - [Overview 2번] 킷 컴포넌트 CSS 는 `.nui-` 로 시작하는 클래스에만 건다. `button` 이나 `*` 처럼 페이지 전체 태그에 거는 규칙은 쓰지 않아서, 킷을 들여도 프로젝트에 있던 요소의 모양은 그대로다 (막음)
 - [Overview 3번] 토큰은 지금 컴포넌트만이 아니라 앞으로 생길 컴포넌트와 페이지가 쓰도록 열어 둔다
 - [Overview 4번] 비움. 새 컴포넌트를 만드는 조건은 이 파일이 아니라 킷 저장소의 작업 규칙이 정한다
-- [Overview 5번] 토큰 층은 raw value, scale token, semantic token 셋이다. 킷 컴포넌트는 semantic token 을 바로 쓰고, 프로젝트 화면은 scale token 에서 고른다(예외는 위 원칙 문단의 색과 글자). 컴포넌트마다 두는 넷째 토큰 층은 없다. 컴포넌트 안 간격, 모서리, 높이, 누르는 칸, 폭은 컴포넌트 이름이 곧 semantic token 이다. 이름은 객체 꼴 `<컴포넌트>.<옵션?>.<요소?>.<속성>` 이고(`button.medium.height`, `button.medium.padding-x`, `popup.radius`, `header.icon-button.target`, `switch.track.width`), 값은 scale token 하나를 바로 가리킨다(`button.medium.radius` → `radius-4`). 가리킬 scale token 이 아직 없으면 그 이름에 px 을 적는다(`switch.track.width`). 값이 겹쳐도 컴포넌트와 자리마다 이름을 따로 두고, 한 이름을 여러 컴포넌트가 나눠 쓰지 않는다. 이름과 값을 적는 자리는 둘이다. 한 줄에 나란히 놓여 서로 맞아야 하는 높이와 모서리는 머리 YAML 의 값 갈래 묶음 아래에 이 이름 그대로 두고(`rounded.button.medium.radius`, `sizes.button.medium.height`), 한 컴포넌트에만 걸린 값은 그 컴포넌트의 설계 글에 둔다(Components 머리 문단). 컴포넌트 크기의 CSS 변수는 킷 안 배선이고, 프로젝트가 덮어쓰는 자리가 아니다. 색은 지금 쓰임 이름(`colors.bg.brand`) 그대로다. CSS 변수로는 컴포넌트 이름 뒤만 하이픈 둘이고 나머지 점은 하이픈 하나다(`--nui-button--medium-height`, 지금 킷 이름과 같다). 갈래 토큰은 점이 모두 하이픈 하나가 되므로(`--nui-color-bg-brand`), 하이픈 둘이 컴포넌트 이름 토큰의 표지다
+- [Overview 5번] 토큰 층은 raw value, scale token, semantic token 셋이다. 킷 컴포넌트는 semantic token 을 바로 쓰고, 프로젝트 화면은 scale token 에서 고른다(예외는 위 원칙 문단의 색과 글자). 컴포넌트마다 두는 넷째 토큰 층은 없다. 컴포넌트 안 간격, 모서리, 높이, 누르는 칸, 폭은 컴포넌트 이름이 곧 semantic token 이다. 이름은 객체 꼴 `<컴포넌트>.<옵션?>.<요소?>.<속성>` 이고(`button.medium.height`, `button.medium.padding-x`, `popup.radius`, `header.icon-button.target`, `switch.track.width`), 값은 scale token 하나를 바로 가리킨다(`button.medium.radius` → `radius-4`). 가리킬 scale token 이 아직 없으면 그 이름에 px 을 적는다(`switch.track.width`). 값이 겹쳐도 컴포넌트와 자리마다 이름을 따로 두고, 한 이름을 여러 컴포넌트가 나눠 쓰지 않는다. 이름과 값을 적는 자리는 둘이다. 한 줄에 나란히 놓여 서로 맞아야 하는 높이와 모서리는 머리 YAML 의 값 갈래 묶음 아래에 이 이름 그대로 두고(`rounded.button.medium.radius`, `sizes.button.medium.height`), 한 컴포넌트에만 걸린 값은 그 컴포넌트의 설계 글에 둔다(Components 머리 문단). 컴포넌트 크기의 CSS 변수는 킷 안 배선이고, 프로젝트가 덮어쓰는 자리가 아니다. 색은 지금 쓰임 이름(`colors.bg.brand`) 그대로다. CSS 변수로는 컴포넌트 이름 뒤만 하이픈 둘이고 나머지 점은 하이픈 하나다(`--nui-button--medium-height`, 지금 킷 이름과 같다). 갈래 토큰은 점이 모두 하이픈 하나가 되므로(`--nui-color-bg-brand`), 하이픈 둘이 컴포넌트 이름 토큰의 표지다. 움직임은 묶음 이름을 남긴다(`motion.duration.feedback` → `--nui-motion-duration-feedback`). 번호 이름은 겹친 `duration` 을 한 번만 쓴다(`motion.duration.duration-1` → `--nui-motion-duration-1`)
 
 프로젝트 화면을 디자인할 때는 아래를 지킨다.
 
@@ -752,7 +752,6 @@ Writing 절 규칙의 예문과 표기 표다. 예문은 프로젝트에서 새 
 - `soft` 버튼의 글자색은 정하지 않았다. 어떤 브랜드 색에서도 연한 면 위 4.5:1 을 지켜야 하고, 값은 버튼을 만들 때 정한다. `{colors.text.default}` 와 브랜드 12번은 프리셋 185 색 모두 두 테마에서 연한 면 위 4.5:1 을 넘는다. 브랜드 11번은 가만히 있을 때와 hover 에서만 4.5:1 을 넘고, 누른 면에서는 쓰지 않는다([Don't 9번])
 - 킷 생성기와 브랜드 색 검사 코드는 아직 옛 규칙이다. Colors Customizing 의 1번(고른 색이 늘 9번), 2번의 간격 틀과 두 예외, 4번(hover 를 옮기는 단계), [Colors 3번], [Colors 4번], [Colors 9번] 의 누름 20%(킷은 12%), [Colors 10번] 의 라이트 링 규칙, [Colors 13번], [Colors 14번] 은 킷 코드를 고칠 때 넣는다. 그때까지 직접 넣은 브랜드 색은 사람이 짝을 잰다
 - 개발 경고 셋은 킷 코드에 아직 없다. 12px 아래 글자([Typography 5번]), 표 밖 버튼 조합([Hierarchy 2번]), `confirmLabel` 없는 위험 `Confirm`([Writing 4번])이다. 그때까지 사람이 본다
-- 상태 색 넷(위험, 경고, 성공, 정보)의 입력 색은 정했다(Colors Customizing 「상태 색 넷은 고정이고」 문장). 킷 코드 `_seed.scss` 상태 값은 킷 코드를 고칠 때까지 옛 값(위험 9번 #ce2c31 꼴)이다
 - 가장자리 공개 변수(`--nui-page-edge` 꼴)를 CSS `@property` 로 길이 타입 등록할지는 정하지 않았다. 킷 저장소에 화면 격자를 짜기 전에 정한다
 - 영상과 소리 부품, 매체 대체 기준(자막, 대본, 화면 해설)은 없다. 영상을 처음 쓰는 프로젝트에서 연다. 열 때 WCAG 2.2 A 등급 가운데 화면이 갖출 넷을 함께 정한다: 녹화 영상 자막 켜고 끄기(1.2.2), 영상을 넣은 같은 페이지에 두는 대본(1.2.3), 3초 넘게 저절로 나는 소리를 멈추거나 끄는 길(1.4.2), 저절로 움직이는 것을 멈추는 길(2.2.2)
 
@@ -762,7 +761,7 @@ Writing 절 규칙의 예문과 표기 표다. 예문은 프로젝트에서 새 
 
 | 갈래 | 킷에 없는 이름 | 이름은 같고 값이 다른 것 |
 | --- | --- | --- |
-| 색 | 없음. `colors.bg`, `colors.text`, `colors.line`, `colors.layer`, `colors.status` 의 이름 84개는 0.2.0 에는 없고 그 뒤에 더했다. 킷 컴포넌트는 아직 옛 이름(`--nui-action-primary` 꼴)을 읽는다 | 상태 색 1~12번(`--nui-color-danger-9` 꼴). 48개 가운데 `danger-1` 하나만 같다. 기본 브랜드 색도 이 파일은 #6A5C7B, 킷은 #01796F 라 브랜드, 보조, 회색 1~12번이 다르다. `color.black` 은 킷에 없고 `color.white` 는 `--nui-color-white` 하나뿐이다 |
+| 색 | 없음. `colors.bg`, `colors.text`, `colors.line`, `colors.layer`, `colors.status` 의 이름 84개는 0.2.0 에는 없고 그 뒤에 더했다. 킷 컴포넌트는 아직 옛 이름(`--nui-action-primary` 꼴)을 읽는다 | 없음. 상태 색 1~12번(`--nui-color-danger-9` 꼴)과 기본 브랜드 색(브랜드, 보조, 회색 1~12번)은 0.2.0 뒤에 이 파일 값으로 바꿨다. `color.black` 은 킷에 없고 `color.white` 는 `--nui-color-white` 하나뿐이다 |
 | 글자 | 글자 스타일 열넷(CSS 이름 글자를 아직 정하지 않았다). 킷에 있는 크기는 13, 14, 16, 18, 20 다섯, 굵기는 400 과 700 둘이다 | 없음. 자간 `letter-spacing-1` 에서 `letter-spacing-5` 는 0.2.0 에서 모두 0 이고, 그 뒤에 이 파일 값(-1%, -2.5%)으로 바꿨다. 킷 컴포넌트 글자는 아직 0 이라 자간 스위치(`--nui-letter-spacing-*`)를 따라오지 않는다 |
 | 모서리 | 없음. `radius-6` 에서 `radius-10` 은 0.2.0 에는 없고 그 뒤에 더했다 | 없음. `radius-1` 에서 `radius-5` 는 0.2.0 에서 4, 6, 8, 10, 12 이고, 그 뒤에 이 파일 값 2, 4, 6, 8, 10 으로 바꿨다. 킷 컴포넌트의 모서리는 아직 옛 값이다 |
 | 간격 | 없음. `space-6` 에서 `space-10` 은 0.2.0 에는 없고 그 뒤에 더했다 | 없음 |
@@ -770,6 +769,6 @@ Writing 절 규칙의 예문과 표기 표다. 예문은 프로젝트에서 새 
 | 크기 | 없음. `height-*`, `target-*`, `size-icon-1` 에서 `size-icon-3` 은 0.2.0 에는 없고 그 뒤에 더했다. 킷 컴포넌트는 아직 옛 이름(`size-control-md` 꼴)을 읽는다 | 없음 |
 | 그림자와 흐림 | 없음. `shadow-floating`, `blur-1`, `overlay-blur` 는 0.2.0 에는 없고 그 뒤에 더했다 | 없음. `shadow-1` 에서 `shadow-3` 은 0.2.0 뒤에 이 파일 값으로 바꿨다. 킷 컴포넌트의 그림자는 아직 옛 두 겹이다 |
 | 포커스 | 없음 | 없음. `focus-offset` 은 0.2.0 에서 4px 이고, 그 뒤에 이 파일 값 2px 로 바꿨다. 킷 컴포넌트는 아직 4px 을 띄운다 |
-| 움직임 | 없음. 쓰임 시간 다섯(`--nui-duration-feedback` 꼴), 곡선 `--nui-easing-drawer` 와 `--nui-easing-color`, 배율 다섯(`--nui-scale-press-small` 꼴, `--nui-scale-enter-floating`)은 0.2.0 에는 없고 그 뒤에 더했다 | 없음. `easing-enter-emphasized` 는 0.2.0 뒤에 이 파일 값으로 바꿨다. 킷의 대화 상자, 목록, 달력, 툴팁, 토스트는 아직 옛 곡선으로 움직인다 |
+| 움직임 | 없음. `--nui-motion-` 으로 시작하는 이름은 0.2.0 에는 없고 그 뒤에 더했다. 0.2.0 에 있던 `--nui-duration-1`~`-6`, `--nui-easing-exit`, `--nui-easing-enter-emphasized` 는 새 이름을 가리키고, 컴포넌트를 다 옮기면 지운다 | 없음. `easing-enter-emphasized` 는 0.2.0 뒤에 이 파일 값으로 바꿨다. 킷의 대화 상자, 목록, 달력, 툴팁, 토스트는 아직 옛 곡선으로 움직인다 |
 
 컴포넌트 이름 토큰 가운데 버튼, 아이콘 버튼, 입력 칸, 셀렉트의 높이와 모서리는 같은 이름의 변수를 킷 컴포넌트 CSS 가 이미 읽는다(`--nui-button--medium-height` 꼴). 기본값은 높이와 small 모서리(6)가 이 파일과 같고, medium 과 large 모서리는 킷이 6 과 8, 이 파일이 8 과 10 이다.

@@ -1,19 +1,20 @@
 /**
  * framer-motion 용 트랜지션 토큰.
  *
- * framer-motion 은 CSS 변수를 읽지 못한다. 그래서 `--nui-duration-*` /
- * `--nui-easing-*` 과 **같은 값을 여기에도 적는다.**
+ * framer-motion 은 CSS 변수를 읽지 못한다. 그래서 `--nui-motion-duration-*` /
+ * `--nui-motion-easing-*` 과 **같은 값을 여기에도 적는다.** `DESIGN.md` 에 없는 곡선
+ * (standard · enter · exitEmphasized · expand · pressed)의 짝은 `--nui-easing-*` 다.
  *
  * ⚠️ **이름을 SCSS 토큰과 똑같이 맞춰 뒀다.** 예전에는 `quick`·`fast`·`slow`
  *    같은 이름을 써서 어느 스케일 단계인지 알 수 없었고, 실제로 일곱 값 중
  *    둘만 SCSS 와 일치했다(120·180·240·340·380ms 는 스케일에 없는 값이었다).
- *    이제 `d4` 를 보면 `--nui-duration-4` 를 찾으면 된다.
+ *    이제 `d4` 를 보면 `--nui-motion-duration-4` 를 찾으면 된다.
  *
  * 한쪽만 고치면 CSS 전환과 framer-motion 이 다른 속도로 움직인다. 항상 함께 바꾼다.
  */
 import type { Transition } from "framer-motion";
 
-/** `--nui-duration-1` ~ `-6` 과 같은 값 (초 단위). 7 · 8 은 참조 0 이라 2026-09-11 에 지웠다 — UI 는 300ms 아래 */
+/** `--nui-motion-duration-1` ~ `-6` 과 같은 값 (초 단위). 7 · 8 은 참조 0 이라 2026-09-11 에 지웠다 — UI 는 300ms 아래 */
 export const motionDuration = {
   d1: 0.05,
   d2: 0.1,
@@ -23,7 +24,7 @@ export const motionDuration = {
   d6: 0.3,
 } as const;
 
-/** `--nui-easing-*` 과 같은 값. `enterEmphasized` 하나만 아직 옛 값이다 */
+/** 위 머리글의 CSS 짝과 같은 값. `enterEmphasized` 하나만 아직 옛 값이다 */
 export const motionEase = {
   standard: [0.2, 0, 0, 1],
   enter: [0, 0, 0.15, 1],
@@ -31,7 +32,7 @@ export const motionEase = {
   //    동안 27% 만 사라져 「안 닫힌다」로 읽힌다(실측). 비대칭은 duration 이
   //    만든다 — 이름은 자리를 말하려고 남긴다 (tokens.md §3-6 · §5-1).
   exit: [0, 0, 0.15, 1],
-  // ⚠️ 토큰 `easing-enter-emphasized` 는 (0.23, 1, 0.32, 1) 로 옮겼다. 여기를 맞추면
+  // ⚠️ 토큰 `motion-easing-enter-emphasized` 는 (0.23, 1, 0.32, 1) 로 옮겼다. 여기를 맞추면
   //    대화 상자 · 목록 · 달력 · 툴팁 · 토스트가 한꺼번에 바뀐다.
   enterEmphasized: [0.16, 1, 0.3, 1],
   exitEmphasized: [0.16, 1, 0.3, 1],
@@ -47,7 +48,7 @@ export const motionEase = {
   // 31ms 에 절반이 끝난다. 나머지 270ms 는 거의 멈춘 채 붙는 시간이라 「너무 빠르다」로 읽힌다.
   // 이 곡선은 같은 300ms 에 첫 프레임 58px · 절반 49ms 다 (실측 · spec §5).
   //
-  // SCSS 짝은 `easing-drawer` 다. CSS 로 읽는 컴포넌트는 아직 없다.
+  // SCSS 짝은 `motion-easing-drawer` 다. CSS 로 읽는 컴포넌트는 아직 없다.
   drawer: [0.32, 0.72, 0, 1],
 } as const;
 
