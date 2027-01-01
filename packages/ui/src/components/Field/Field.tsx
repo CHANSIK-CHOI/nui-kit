@@ -9,6 +9,7 @@ import {
   useEffect,
   useId,
   useMemo,
+  useRef,
   useState,
   type CSSProperties,
   type HTMLAttributes,
@@ -23,6 +24,8 @@ import FieldContext, {
   type FieldFooterEntry,
 } from "./Field.context.js";
 import Message from "../Textfield/Message.js";
+
+declare const process: { env: { NODE_ENV?: string } };
 
 const block = px("field");
 const errorState = `${px("is-error")}`;
@@ -96,6 +99,16 @@ type FooterContent = {
   hasContent: boolean;
 };
 
+/** 이 등록이 Footer 에 그릴 것이나 에러 상태를 갖고 있는가 — 덮이면 잃는 것이 있는가. */
+function hasFooterValue(entry: FieldFooterEntry) {
+  return Boolean(
+    entry.errorMessage ||
+    entry.infoMessage ||
+    entry.isError ||
+    typeof entry.maxCount === "number",
+  );
+}
+
 function useFieldScope({
   inputId,
   isError = false,
@@ -118,9 +131,14 @@ function useFieldScope({
   const generatedLabelId = useId();
   const generatedFooterId = useId();
   const [messageIds, setMessageIds] = useState<string[]>([]);
-  // 컨트롤이 올린 것. 한 범위에 메시지 컨트롤은 하나다 — 둘이면 마지막 등록이 이긴다(spec §13)
+  // 컨트롤이 올린 것. 한 범위에 메시지 컨트롤은 하나다 — 둘이면 마지막 등록이 이기고
+  // 개발 모드에서 경고한다(spec §6)
   const [footerEntry, setFooterEntry] = useState<FieldFooterEntry | null>(null);
   const resolvedInputId = inputId ?? generatedInputId;
+
+  // 아래 둘은 개발 모드 경고만 쓴다. 까닭이 둘이어도 고치는 법이 같아 범위마다 한 번만 낸다
+  const liveFooterEntries = useRef<FieldFooterEntry[]>([]);
+  const hasWarned = useRef(false);
 
   // 컨트롤 것 ‖ Field 것. 에러가 있으면 도움말은 `Message` 가 그리지 않는다
   const footerErrorMessage = footerEntry?.errorMessage || errorMessage;
@@ -157,12 +175,52 @@ function useFieldScope({
   const registerFooter = useCallback((entry: FieldFooterEntry) => {
     setFooterEntry(entry);
 
+    if (process.env.NODE_ENV !== "production") {
+      const entries = [...liveFooterEntries.current, entry];
+      liveFooterEntries.current = entries;
+
+      // 둘 다 비어 있으면 잃는 것이 없다 — 국가번호 Select 와 번호 Textfield 처럼
+      // id 를 따로 주고 메시지는 Field 에 준 꼴은 경고하지 않는다
+      if (
+        !hasWarned.current &&
+        entries.length > 1 &&
+        entries.some(hasFooterValue)
+      ) {
+        hasWarned.current = true;
+        console.warn(
+          `[nui-kit] Field: 한 범위에 입력이 둘 이상이라(id: ${entries.map(({ id }) => id).join(", ")}) 마지막 입력의 메시지와 에러 상태만 남는다. 입력마다 <Field.Item> 으로 감싼다.`,
+        );
+      }
+    }
+
     return () => {
+      if (process.env.NODE_ENV !== "production") {
+        liveFooterEntries.current = liveFooterEntries.current.filter(
+          (current) => current !== entry,
+        );
+      }
+
       setFooterEntry((current) =>
         current && current.id === entry.id ? null : current,
       );
     };
   }, []);
+
+  // deps 가 없다 — 입력이 나중에 늘어도 본다. 입력만 다시 그려지고 이 범위가 그대로면 못 본다
+  useEffect(() => {
+    if (process.env.NODE_ENV === "production" || hasWarned.current) return;
+
+    // JSON.stringify 가 따옴표와 역슬래시를 막는다 — `CSS.escape` 는 jsdom 에 없다
+    const sameId = document.querySelectorAll(
+      `[id=${JSON.stringify(resolvedInputId)}]`,
+    );
+    if (sameId.length < 2) return;
+
+    hasWarned.current = true;
+    console.warn(
+      `[nui-kit] Field: id 가 "${resolvedInputId}" 인 요소가 ${sameId.length}개라 라벨이 첫 번째만 가리킨다. 한 범위에 입력이 둘이면 입력마다 <Field.Item> 으로 감싸고, inputId 를 직접 줬으면 서로 다르게 준다.`,
+    );
+  });
 
   const context = useMemo<FieldContextValue>(
     () => ({
