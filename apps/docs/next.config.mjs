@@ -4,7 +4,7 @@ import createMDX from "@next/mdx";
 const nextConfig = {
   reactStrictMode: true,
   // 실기기 확인용 — dev 서버는 localhost 밖의 출처에서 오는 `/_next/*` 요청을 **막는다**
-  // (Next 16 · `references/vercel-next.js/allowed-dev-origins.md`). 막히면 HTML 은 그려지는데
+  // (Next 16). 막히면 HTML 은 그려지는데
   // JS 가 한 조각도 안 내려와 hydration 이 안 일어난다 — 화면은 멀쩡한데 아무것도 안 눌린다.
   // 호스트명만 적는다(스킴 · 포트 제외). 프로덕션 빌드에는 영향이 없다.
   //
