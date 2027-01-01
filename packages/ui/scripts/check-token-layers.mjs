@@ -188,11 +188,13 @@ function flattenScss(css) {
 const innerVarsIn = (value) =>
   [...value.matchAll(/var\(\s*«iv\("([a-z0-9-]+)"\)»/g)].map((m) => m[1]);
 
+/** 내부 변수에 값을 넣는 선언 */
+const INNER_VAR_ASSIGNMENT = /«iv\("([a-z0-9-]+)"\)»\s*:\s*([^;{}]*)[;}]/g;
+
 /** 내부 변수 이름 → 그 변수에 넣은 값 목록. 한 변수에 넣는 자리가 여럿이면(variant · 상태) 모두 모은다 */
 function innerVarValues(code) {
   const values = new Map();
-  const assignment = /«iv\("([a-z0-9-]+)"\)»\s*:\s*([^;{}]*)[;}]/g;
-  for (const [, name, value] of code.matchAll(assignment)) {
+  for (const [, name, value] of code.matchAll(INNER_VAR_ASSIGNMENT)) {
     values.set(name, [...(values.get(name) ?? []), value]);
   }
   return values;
@@ -252,9 +254,26 @@ function hoverFaceProblems(css) {
   return [...out, ...innerVarHoverProblems(css)];
 }
 
+/** 자리 `at` 이 든 가장 안쪽 블록의 [시작, 끝]. 감싸는 블록이 없으면 코드 전체 */
+function innermostBlock(code, at) {
+  let start = at;
+  for (let depth = 0; start > 0; start--) {
+    if (code[start - 1] === "}") depth++;
+    else if (code[start - 1] === "{" && depth-- === 0) break;
+  }
+  let end = at;
+  for (let depth = 0; end < code.length; end++) {
+    if (code[end] === "{") depth++;
+    else if (code[end] === "}" && depth-- === 0) break;
+  }
+  return [start, end];
+}
+
 /**
  * 4) 절의 판정 — hover 밖에서 내부 변수에 넣고 hover 블록에서 받은, 가만히 있는 면의 이름 목록.
  * 배경 속성과 다른 내부 변수가 받는 것만 본다. 테두리나 글자가 받으면 역할 판정이 잡는다.
+ * 못 보는 것: 상속으로 갈리는 값. 안쪽 요소가 hover 밖에서 제 값을 따로 가진 꼴과, 밖에서 이어 둔 변수(a 가 b 를 받음)의
+ * b 를 hover 안 자손에서만 바꾸고 그 자손이 a 를 받는 꼴이다.
  */
 function innerVarHoverProblems(css) {
   const code = flattenScss(css);
@@ -266,20 +285,28 @@ function innerVarHoverProblems(css) {
     for (let depth = 1; depth > 0 && end < code.length; end++)
       depth += { "{": 1, "}": -1 }[code[end]] ?? 0;
     const block = code.slice(start, end);
-    // hover 블록 안에서 다시 넣은 내부 변수는 그 값만 본다
+    // hover 블록 안에서 다시 넣은 값은 넣은 블록과 그 안쪽에서만 밖에서 넣은 값을 가린다.
+    // 안쪽 셀렉터에서만 다시 넣었으면 그 셀렉터에 안 맞는 요소는 밖에서 넣은 값을 받으므로 둘 다 본다
     const inBlock = innerVarValues(block);
+    const assignments = [...block.matchAll(INNER_VAR_ASSIGNMENT)];
+    const overrides = assignments.map((a) => ({
+      name: a[1],
+      scope: innermostBlock(block, a.index),
+    }));
+    const valuesAt = (at) => (name) =>
+      overrides.some(
+        (o) => o.name === name && o.scope[0] <= at && at < o.scope[1],
+      )
+        ? inBlock.get(name)
+        : values.get(name);
     const received = [
-      ...[...block.matchAll(FLAT_DECLARATION)]
-        .filter(([, property]) => property.startsWith("background"))
-        .map(([, , value]) => value),
-      ...[...inBlock.values()].flat(),
-    ].flatMap(innerVarsIn);
-    for (const name of received) {
-      const tokens = innerVarColors(
-        name,
-        (n) => inBlock.get(n) ?? values.get(n),
-      );
-      for (const token of tokens) {
+      ...[...block.matchAll(FLAT_DECLARATION)].filter(([, property]) =>
+        property.startsWith("background"),
+      ),
+      ...assignments,
+    ].flatMap((d) => innerVarsIn(d[2]).map((name) => [name, d.index]));
+    for (const [name, at] of received) {
+      for (const token of innerVarColors(name, valuesAt(at))) {
         const next = HOVER_BG_FORBIDDEN.get(token);
         if (next) {
           out.add(
@@ -715,7 +742,7 @@ function literalProblems(css, file = "components/_x.scss", used) {
   return out;
 }
 
-// 검출력 시험 — `--selftest` (scripts.md §4). 위반 53 · 함정 22 · 통과 38 (113 사례). 하나라도 어긋나면 exit 1.
+// 검출력 시험 — `--selftest` (scripts.md §4). 위반 56 · 함정 25 · 통과 38 (119 사례). 하나라도 어긋나면 exit 1.
 // 사례 꼴 [label, fn, input, want] — want 는 검출 수(배열이면 길이, 문자열이면 1, null 이면 0).
 if (process.argv.includes("--selftest")) {
   const cases = [
@@ -1006,6 +1033,42 @@ if (process.argv.includes("--selftest")) {
       "함정 hover 안에서 hover 이름으로 바꿔 넣은 내부 변수",
       hoverFaceProblems,
       'a {\n  #{iv("button-main")}: var(#{v("color-bg-brand")});\n  &:hover {\n    #{iv("button-main")}: var(#{v("color-bg-brand-hover")});\n    background-color: var(#{iv("button-main")});\n  }\n}',
+      0,
+    ],
+    [
+      "위반 안쪽 셀렉터에서만 바꿔 넣은 내부 변수를 바깥 hover 배경이 받음",
+      hoverFaceProblems,
+      'a {\n  #{iv("button-main")}: var(#{v("color-bg-brand")});\n  &:hover {\n    background-color: var(#{iv("button-main")});\n    &.is-soft {\n      #{iv("button-main")}: var(#{v("color-bg-brand-soft-hover")});\n    }\n  }\n}',
+      1,
+    ],
+    [
+      "위반 안쪽 셀렉터 둘 — 하나가 바꿔 넣고 다른 하나가 받음",
+      hoverFaceProblems,
+      'a {\n  #{iv("button-main")}: var(#{v("color-bg-brand")});\n  &:hover {\n    .b {\n      #{iv("button-main")}: var(#{v("color-bg-brand-hover")});\n    }\n    .c {\n      background-color: var(#{iv("button-main")});\n    }\n  }\n}',
+      1,
+    ],
+    [
+      "위반 안쪽 셀렉터에서만 바꿔 넣은 내부 변수를 바깥의 다른 내부 변수가 받음",
+      hoverFaceProblems,
+      'a {\n  #{iv("button-soft")}: var(#{v("color-bg-brand-soft")});\n  &:hover {\n    #{iv("button-main")}: var(#{iv("button-soft")});\n    &.is-soft {\n      #{iv("button-soft")}: var(#{v("color-bg-brand-soft-hover")});\n    }\n  }\n}',
+      1,
+    ],
+    [
+      "함정 안쪽 셀렉터에서 바꿔 넣고 같은 안쪽에서 받음",
+      hoverFaceProblems,
+      'a {\n  #{iv("button-main")}: var(#{v("color-bg-brand")});\n  &:hover {\n    &.is-soft {\n      #{iv("button-main")}: var(#{v("color-bg-brand-soft-hover")});\n      background-color: var(#{iv("button-main")});\n    }\n  }\n}',
+      0,
+    ],
+    [
+      "함정 hover 에서 바꿔 넣고 더 안쪽 셀렉터에서 받음",
+      hoverFaceProblems,
+      'a {\n  #{iv("button-main")}: var(#{v("color-bg-brand")});\n  &:hover {\n    #{iv("button-main")}: var(#{v("color-bg-brand-hover")});\n    .b {\n      background-color: var(#{iv("button-main")});\n    }\n  }\n}',
+      0,
+    ],
+    [
+      "함정 형제 블록 사이에서 바꿔 넣고 그 앞과 뒤에서 받음",
+      hoverFaceProblems,
+      'a {\n  #{iv("button-main")}: var(#{v("color-bg-brand")});\n  &:hover {\n    background-color: var(#{iv("button-main")});\n    .b {\n      color: inherit;\n    }\n    #{iv("button-main")}: var(#{v("color-bg-brand-hover")});\n    .c {\n      color: inherit;\n    }\n    background: var(#{iv("button-main")});\n  }\n}',
       0,
     ],
     [
