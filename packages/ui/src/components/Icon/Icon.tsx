@@ -5,9 +5,11 @@ import {
   cloneElement,
   forwardRef,
   isValidElement,
+  useMemo,
   type CSSProperties,
   type ReactElement,
   type ReactNode,
+  type Ref,
   type SVGProps,
 } from "react";
 import { px } from "../../internal/prefix.js";
@@ -63,6 +65,38 @@ function hasA11yProp(props: Record<string, unknown>) {
   return false;
 }
 
+type SvgRef = Ref<SVGSVGElement> | undefined;
+
+/**
+ * 엘리먼트가 들고 온 `ref`. React 19 는 `props.ref` 에, 18 은 `element.ref` 에 둔다.
+ * 18 개발 판의 `props.ref` 는 읽으면 경고를 내는 getter 라 속성 설명자의 `value` 로 읽는다.
+ */
+const getOwnRef = (icon: ReactElement) =>
+  (Object.getOwnPropertyDescriptor(icon.props, "ref")?.value ??
+    (icon as { ref?: unknown }).ref) as SvgRef;
+
+/** `ref` 를 채우고, React 19 의 콜백이 정리 함수를 돌려주면 그것을 돌려준다 */
+function setRef(ref: SvgRef, element: SVGSVGElement | null) {
+  if (typeof ref === "function") {
+    const cleanup = ref(element);
+    return typeof cleanup === "function" ? cleanup : undefined;
+  }
+  // React 18 에는 글자 `ref` 도 있다. 거기에 `current` 를 쓰면 던진다
+  if (ref && typeof ref === "object") ref.current = element;
+}
+
+/** 두 `ref` 에 같은 요소를 준다. React 18 은 함수를 돌려주면 경고하므로 정리 함수가 있을 때만 돌려준다 */
+const mergeRefs = (refs: SvgRef[]) => (element: SVGSVGElement | null) => {
+  const cleanups = refs.map((ref) => setRef(ref, element));
+  if (!cleanups.some(Boolean)) return;
+  return () =>
+    refs.forEach((ref, index) => {
+      const cleanup = cleanups[index];
+      if (cleanup) cleanup();
+      else setRef(ref, null);
+    });
+};
+
 /**
  * 아이콘 하나를 우리 규칙에 얹는 **단일 입구**.
  *
@@ -102,6 +136,9 @@ const Icon = forwardRef<SVGSVGElement, IconProps>(
     const incoming: IncomingProps = hasIcon
       ? (icon.props as IncomingProps)
       : {};
+    const ownRef = hasIcon ? getOwnRef(icon) : undefined;
+    // 렌더마다 새로 만들면 React 가 그때마다 두 `ref` 를 비웠다 다시 채운다
+    const mergedRef = useMemo(() => mergeRefs([ownRef, ref]), [ownRef, ref]);
 
     if (process.env.NODE_ENV !== "production" && !hasIcon && !viewBox) {
       // 조용히 빈 `<svg>` 가 나가는 것을 막는다. 타입은 `icon` 을 거부하지만
@@ -157,7 +194,8 @@ const Icon = forwardRef<SVGSVGElement, IconProps>(
         ...shared,
         // ⚠️ `ref` 는 받았을 때만 넣는다. `forwardRef` 는 안 준 `ref` 를 `null` 로 주는데,
         //    그대로 넣으면 엘리먼트가 들고 온 `ref` 를 지운다(React 18 · 19 모두).
-        ...(ref ? { ref } : {}),
+        //    둘 다 있으면 합친 것을 넣는다.
+        ...(ref ? { ref: mergedRef } : {}),
         // ⚠️ 클래스는 **합친다**. 덮으면 엘리먼트가 들고 온 것이 사라진다 —
         //    서버 컴포넌트에서는 `<Star />` 가 서버에서 렌더돼 `lucide-star` 가
         //    이미 props 에 들어 있고, 클라이언트에서는 나중에 붙는다. 덮어쓰면

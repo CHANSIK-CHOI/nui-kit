@@ -5,6 +5,7 @@
 // 이유와 함께 적는다. 둘 다 빠지면 run.mjs 가 「안 본 컴포넌트」로 실패한다.
 import { useEffect, version, type ComponentType, type ReactNode } from "react";
 import { useForm } from "react-hook-form";
+import { Star } from "lucide-react";
 // biome-ignore lint/correctness/noUndeclaredDependencies: 이 저장소가 아니라 run.mjs 가 만드는 임시 앱에 깐다
 import * as Popover from "@radix-ui/react-popover";
 import * as Kit from "@nui-kit/react";
@@ -16,6 +17,7 @@ type Probe = {
   refs: string[];
   components: string[];
   noRef: string[];
+  splitIconRefs: string[];
 };
 declare global {
   interface Window {
@@ -31,6 +33,25 @@ const caught = new Set<string>();
 const ref = (name: string) => (value: unknown) => {
   if (value) caught.add(name);
 };
+
+type Slot = { current: SVGSVGElement | null };
+const fill = (slot: Slot) => (element: SVGSVGElement | null) => {
+  slot.current = element;
+};
+/** `icon` 엘리먼트가 들고 온 ref(own)와 `Icon` 에 준 ref(given). 둘 다 같은 SVG 를 받아야 한다 */
+const iconRefs: Record<"lucide" | "svg", { own: Slot; given: Slot }> = {
+  lucide: { own: { current: null }, given: { current: null } },
+  svg: { own: { current: null }, given: { current: null } },
+};
+const splitIconRefs = () =>
+  Object.entries(iconRefs)
+    .filter(
+      ([, { own, given }]) => !own.current || own.current !== given.current,
+    )
+    .map(
+      ([name, { own, given }]) =>
+        `${name} — icon 의 ref ${own.current ? "받음" : "빔"}, Icon 의 ref ${given.current ? "받음" : "빔"}`,
+    );
 
 const TAKES_NO_REF = "React 19 에서도 ref 를 받지 않는다";
 const RHF_OWNS_REF = "안쪽 입력의 ref 를 react-hook-form 이 쓴다";
@@ -84,6 +105,15 @@ function Buttons() {
       <Kit.Icon ref={ref("Icon")} viewBox="0 0 24 24">
         <path d="M0 0h24v24z" />
       </Kit.Icon>
+      {/* 콜백과 객체를 엇갈려 준다 */}
+      <Kit.Icon
+        ref={iconRefs.lucide.given}
+        icon={<Star ref={fill(iconRefs.lucide.own)} />}
+      />
+      <Kit.Icon
+        ref={fill(iconRefs.svg.given)}
+        icon={<svg ref={iconRefs.svg.own} viewBox="0 0 24 24" />}
+      />
       <Kit.DelIcon ref={ref("DelIcon")} />
       <Kit.AttentionIcon ref={ref("AttentionIcon")} />
       <Kit.SuccessIcon ref={ref("SuccessIcon")} />
@@ -276,6 +306,7 @@ export function Fixture() {
       refs: [...caught],
       components: componentNames({ ...Kit, ...KitNext, ...KitRhf }),
       noRef: Object.keys(NO_REF),
+      splitIconRefs: splitIconRefs(),
     };
   }, []);
   return (

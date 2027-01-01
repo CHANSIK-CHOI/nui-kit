@@ -51,6 +51,11 @@ export async function checkRefs(page, major, report) {
     "ref 를 받지 않는다고 적은 이름이 모두 공개 컴포넌트다",
     stale,
   );
+  report(
+    probe.splitIconRefs.length === 0,
+    "`icon` 이 들고 온 ref 와 `Icon` 에 준 ref 가 같은 SVG 를 받는다",
+    probe.splitIconRefs,
+  );
   return {
     react: probe.react,
     components: probe.components.length,
