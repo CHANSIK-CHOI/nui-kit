@@ -146,9 +146,14 @@ export default function AccordionPanel({
         //    element because its descendant retained focus`). 되돌리면 그 경고가 돌아온다.
         //
         // ⚠️ **열렸을 때는 속성을 아예 뺀다** — `inert={false}` 로 넘기지 않는다. peer 가
-        //    `react@^18 || ^19` 인데 **18 은 `inert="false"` 를 내보내고 브라우저는 값과 무관하게
-        //    존재만 보고 참으로 읽는다.** 열린 패널이 통째로 죽는다.
-        {...(isItemOpen ? {} : { inert: true })}
+        //    `react@^18 || ^19` 인데 18 은 모르는 속성에 온 불리언에 개발 경고를 낸다. 글자
+        //    `"false"` 도 안 된다 — **브라우저는 값과 무관하게 존재만 보고 참으로 읽어** 열린
+        //    패널이 통째로 죽는다.
+        //
+        // ⚠️ **닫혔을 때는 `true` 가 아니라 글자 `"inert"` 를 준다.** 18 은 `inert` 를 몰라
+        //    `true` 를 버리고(닫힌 패널에 Tab 이 들어간다), 19 는 빈 글자를 거짓으로 읽는다.
+        //    비지 않은 글자는 두 판 모두 속성을 붙인다. 19 의 타입이 불리언만 받아 변환한다.
+        {...(isItemOpen ? {} : { inert: "inert" as unknown as boolean })}
         className={cn(`${block}__panel`, className)}
         variants={variants}
         initial={false}

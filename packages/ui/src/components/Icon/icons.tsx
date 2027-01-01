@@ -14,7 +14,7 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
-import { createElement } from "react";
+import { createElement, forwardRef } from "react";
 import { px } from "../../internal/prefix.js";
 import Icon, { type IconBaseProps } from "./Icon.js";
 
@@ -32,15 +32,16 @@ function preset(
   displayName: string,
   extraClassName?: string,
 ) {
-  function NuiIcon({ className, ...rest }: IconBaseProps) {
-    return (
+  const NuiIcon = forwardRef<SVGSVGElement, IconBaseProps>(
+    ({ className, ...rest }, ref) => (
       <Icon
         {...rest}
+        ref={ref}
         icon={createElement(lucideIcon)}
         className={cn(extraClassName, className)}
       />
-    );
-  }
+    ),
+  );
 
   NuiIcon.displayName = displayName;
   return NuiIcon;

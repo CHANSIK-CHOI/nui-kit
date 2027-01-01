@@ -2,6 +2,7 @@
 
 import cn from "classnames";
 import {
+  forwardRef,
   useId,
   type ButtonHTMLAttributes,
   type MouseEvent,
@@ -154,53 +155,63 @@ export function getLoadingGuardedClick(
   };
 }
 
-export default function Button({
-  children,
-  icon,
-  className,
-  size = "medium",
-  color = "neutral",
-  variant = "solid",
-  shape = "square",
-  isLoading = false,
-  loadingLabel = "처리 중",
-  onClick,
-  "aria-busy": ariaBusy,
-  "aria-describedby": ariaDescribedBy,
-  ...rest
-}: ButtonProps) {
-  const loadingLabelId = useId();
-  const loadingStatus = useLoadingStatus({
-    isLoading,
-    loadingLabel,
-    loadingLabelId,
-  });
+const Button = forwardRef<HTMLButtonElement, ButtonProps>(
+  (
+    {
+      children,
+      icon,
+      className,
+      size = "medium",
+      color = "neutral",
+      variant = "solid",
+      shape = "square",
+      isLoading = false,
+      loadingLabel = "처리 중",
+      onClick,
+      "aria-busy": ariaBusy,
+      "aria-describedby": ariaDescribedBy,
+      ...rest
+    },
+    ref,
+  ) => {
+    const loadingLabelId = useId();
+    const loadingStatus = useLoadingStatus({
+      isLoading,
+      loadingLabel,
+      loadingLabelId,
+    });
 
-  return (
-    <>
-      <button
-        type="button"
-        {...rest}
-        onClick={getLoadingGuardedClick(isLoading, onClick)}
-        // 소비자가 직접 준 aria-busy 는 로딩이 아닐 때 그대로 둔다
-        aria-busy={isLoading ? true : ariaBusy}
-        aria-describedby={getLoadingDescribedBy(
-          isLoading,
-          loadingLabel,
-          loadingLabelId,
-          ariaDescribedBy,
-        )}
-        className={getButtonClassName({
-          className,
-          size,
-          color,
-          variant,
-          shape,
-        })}
-      >
-        {getButtonContentElement({ icon, children, isLoading })}
-      </button>
-      {loadingStatus}
-    </>
-  );
-}
+    return (
+      <>
+        <button
+          type="button"
+          {...rest}
+          ref={ref}
+          onClick={getLoadingGuardedClick(isLoading, onClick)}
+          // 소비자가 직접 준 aria-busy 는 로딩이 아닐 때 그대로 둔다
+          aria-busy={isLoading ? true : ariaBusy}
+          aria-describedby={getLoadingDescribedBy(
+            isLoading,
+            loadingLabel,
+            loadingLabelId,
+            ariaDescribedBy,
+          )}
+          className={getButtonClassName({
+            className,
+            size,
+            color,
+            variant,
+            shape,
+          })}
+        >
+          {getButtonContentElement({ icon, children, isLoading })}
+        </button>
+        {loadingStatus}
+      </>
+    );
+  },
+);
+
+Button.displayName = "Button";
+
+export default Button;
