@@ -1,7 +1,12 @@
 "use client";
 
 import cn from "classnames";
-import { useMemo, type HTMLAttributes, type ReactNode } from "react";
+import {
+  forwardRef,
+  useMemo,
+  type HTMLAttributes,
+  type ReactNode,
+} from "react";
 import { px } from "../../internal/prefix.js";
 import {
   AccordionItemContext,
@@ -24,28 +29,30 @@ export type AccordionItemProps = HTMLAttributes<HTMLDivElement> & {
  *    `AccordionPanel` 이 `height: 0 ↔ "auto"` 로 직접 맡으므로 여기서는
  *    framer-motion 이 필요 없다.
  */
-export default function AccordionItem({
-  children,
-  index,
-  className,
-  ...rest
-}: AccordionItemProps) {
-  const { activeIndices } = useAccordionContext();
-  const isItemOpen = activeIndices.includes(index);
-  const itemContextValue = useMemo(() => ({ index }), [index]);
+const AccordionItem = forwardRef<HTMLDivElement, AccordionItemProps>(
+  ({ children, index, className, ...rest }, ref) => {
+    const { activeIndices } = useAccordionContext();
+    const isItemOpen = activeIndices.includes(index);
+    const itemContextValue = useMemo(() => ({ index }), [index]);
 
-  return (
-    <AccordionItemContext.Provider value={itemContextValue}>
-      <div
-        {...rest}
-        className={cn(
-          `${block}__item`,
-          className,
-          isItemOpen && px("is-active"),
-        )}
-      >
-        {children}
-      </div>
-    </AccordionItemContext.Provider>
-  );
-}
+    return (
+      <AccordionItemContext.Provider value={itemContextValue}>
+        <div
+          {...rest}
+          ref={ref}
+          className={cn(
+            `${block}__item`,
+            className,
+            isItemOpen && px("is-active"),
+          )}
+        >
+          {children}
+        </div>
+      </AccordionItemContext.Provider>
+    );
+  },
+);
+
+AccordionItem.displayName = "AccordionItem";
+
+export default AccordionItem;

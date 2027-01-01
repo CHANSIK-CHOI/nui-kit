@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import type { ComponentProps } from "react";
+import { forwardRef, type ComponentProps } from "react";
 import {
   getButtonClassName,
   getButtonContentElement,
@@ -23,22 +23,38 @@ export type ButtonLinkProps = ButtonBaseProps &
   ButtonDesignProps &
   ButtonLinkNativeProps;
 
-export default function ButtonLink({
-  children,
-  icon,
-  className,
-  size = "medium",
-  color = "neutral",
-  variant = "solid",
-  shape,
-  ...rest
-}: ButtonLinkProps) {
-  return (
-    <Link
-      {...rest}
-      className={getButtonClassName({ className, size, color, variant, shape })}
-    >
-      {getButtonContentElement({ icon, children })}
-    </Link>
-  );
-}
+const ButtonLink = forwardRef<HTMLAnchorElement, ButtonLinkProps>(
+  (
+    {
+      children,
+      icon,
+      className,
+      size = "medium",
+      color = "neutral",
+      variant = "solid",
+      shape,
+      ...rest
+    },
+    ref,
+  ) => {
+    return (
+      <Link
+        {...rest}
+        ref={ref}
+        className={getButtonClassName({
+          className,
+          size,
+          color,
+          variant,
+          shape,
+        })}
+      >
+        {getButtonContentElement({ icon, children })}
+      </Link>
+    );
+  },
+);
+
+ButtonLink.displayName = "ButtonLink";
+
+export default ButtonLink;

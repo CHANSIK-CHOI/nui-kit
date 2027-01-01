@@ -16,6 +16,14 @@
 //    그래서 훅 이름 규칙(대시 두 개)의 대상이 아니다 — Popup 의
 //    `--nui-scroll-lock-top` 과 같은 성격이다.
 // ─────────────────────────────────────────────────────────────
+
+// 선택 컨트롤의 폭 — 각 컴포넌트 파일이 자기 `width` 에 쓰는 훅, 기본값과 같아야 한다
+$choice-control-widths: (
+  "checkbox": hook("checkbox--size", var(#{v("size-selector")})),
+  "radio": hook("radio--size", var(#{v("size-selector")})),
+  "switch": hook("switch--width", var(#{v("size-switch-track-w")})),
+);
+
 @layer nui.components {
   #{cls("field")} {
     display: flex;
@@ -196,6 +204,21 @@
 
       &--row {
         flex-direction: row;
+
+        // 줄을 넘길지는 줄어들기 전 폭으로 정해진다. 그래서 라벨의 상한을 컨트롤과 gap 을 뺀
+        // 남은 자리로 두어 긴 라벨이 컨트롤 옆에서 줄을 바꾸게 한다. 글자 폭으로 막지 않아
+        // 쓰는 쪽이 준 `flex: 1` 이 그대로 듣는다. 컨트롤의 폭 훅은 `Item` 이나 그 위에 줘야
+        // 여기서도 읽는다 — 컨트롤에만 주면 형제인 라벨은 못 읽는다.
+        @each $control, $width in $choice-control-widths {
+          > #{cls($control)} + #{cls("field")}__label {
+            max-width: calc(
+              100% -
+                #{$width} -
+                #{hook("field--gap", var(#{v("space-component-gap")}))}
+            );
+            @include wrap-anywhere;
+          }
+        }
       }
 
       &--column {

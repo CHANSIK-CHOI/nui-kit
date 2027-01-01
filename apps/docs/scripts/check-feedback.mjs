@@ -11,6 +11,7 @@
  * 사용: dev server 기동 후  node scripts/check-feedback.mjs [baseUrl]
  */
 import { chromium } from "playwright";
+import { onExitReceipt } from "../../../.github/scripts/lib/script-kit.mjs";
 
 const BASE = process.argv[2] ?? `http://localhost:${process.env.PORT ?? 3000}`;
 
@@ -25,11 +26,7 @@ try {
 
 const failures = [];
 // 영수증 — 어느 길로 끝나든 마지막 줄. dev server 가 없어 위에서 죽으면 이 줄이 없다 = 미실시 (2026-09-11)
-process.on("exit", (code) =>
-  console.log(
-    `RECEIPT check-feedback failures=${failures.length} exit=${code}`,
-  ),
-);
+onExitReceipt("check-feedback", () => ({ failures: failures.length }));
 const ok = (m) => console.log("  ✅", m);
 const bad = (m) => {
   console.log("  ❌", m);
@@ -94,13 +91,63 @@ await page.mouse.move(5, 5);
 await wait(500);
 await page.getByRole("button", { name: "검색" }).hover();
 await panelShown("검색");
-const started = Date.now();
-await page.getByRole("button", { name: "달력" }).hover();
+// 페이지 안에서 둘로 나눠 잰다.
+//   ① 이웃 버튼에 pointerover 가 온 때부터 패널이 붙기까지 — 여는 지연은 여기서 드러난다.
+//   ② 붙은 패널이 보이기 시작할 때까지 지난 프레임 수 — 붙은 뒤의 지연은 여기서 드러난다.
+//      투명도가 0 을 벗어나면 보인 것으로 센다. 바로 시작하는 페이드의 길이는 재지 않는다.
+// ② 를 시간으로 재지 않는 까닭 — headless 의 프레임 간격이 기계마다 다르다. 프레임 하나가
+// 67ms 걸리는 맥에서는 바로 뜬 툴팁도 보이기까지 252ms 가 걸렸다 (2026-12-30 실측).
+const neighbor = page.getByRole("button", { name: "달력" });
+await neighbor.evaluate((button) => {
+  const root = button.closest(".nui-tooltip");
+  const findPanel = () => root.querySelector(".nui-tooltip__panel");
+  window.__nuiNeighbor = new Promise((resolve) => {
+    const measure = () => {
+      const enteredAt = performance.now();
+      let mountedMs = null;
+      let hiddenFrames = 0;
+      const observer = new MutationObserver(() => {
+        if (!findPanel()) return;
+        mountedMs = Math.round(performance.now() - enteredAt);
+        observer.disconnect();
+      });
+      observer.observe(root, { childList: true, subtree: true });
+      const tick = () => {
+        const panel = findPanel();
+        const style = panel && getComputedStyle(panel);
+        if (style && style.visibility !== "hidden" && style.opacity !== "0") {
+          resolve({ mountedMs, hiddenFrames });
+          return;
+        }
+        if (panel) hiddenFrames += 1;
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    };
+    button.addEventListener("pointerover", measure, {
+      capture: true,
+      once: true,
+    });
+  });
+});
+await neighbor.hover();
 await panelShown("달력");
-const neighborMs = Date.now() - started;
-neighborMs < 200
-  ? ok(`이웃 툴팁이 지연 없이 뜬다 (${neighborMs}ms)`)
-  : bad(`이웃 툴팁이 ${neighborMs}ms 걸렸다 — 400ms 지연을 다시 기다린다`);
+// 패널이 버튼의 .nui-tooltip 밖에 그려지면 측정이 끝나지 않는다. 3초 뒤 null 로 끊는다.
+const measured = await page.evaluate(() =>
+  Promise.race([
+    window.__nuiNeighbor,
+    new Promise((resolve) => setTimeout(() => resolve(null), 3000)),
+  ]),
+);
+if (measured === null) {
+  bad("이웃 툴팁을 재지 못했다 — 버튼의 .nui-tooltip 안에 패널이 없다");
+} else {
+  const { mountedMs, hiddenFrames } = measured;
+  const neighborTook = `붙기까지 ${mountedMs}ms · 보이기까지 ${hiddenFrames}프레임`;
+  mountedMs !== null && mountedMs < 200 && hiddenFrames <= 3
+    ? ok(`이웃 툴팁이 지연 없이 뜬다 (${neighborTook})`)
+    : bad(`이웃 툴팁이 늦게 뜬다 (${neighborTook}) — 지연이 남았다`);
+}
 await page.keyboard.press("Escape");
 await wait(300);
 const afterEsc = await page.evaluate(
