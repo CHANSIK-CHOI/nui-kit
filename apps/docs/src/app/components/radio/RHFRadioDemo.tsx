@@ -39,7 +39,7 @@ export function RHFRadioDemo() {
           style={{ maxWidth: 480 }}
         >
           <Field>
-            <Field.Label>요금제</Field.Label>
+            <Field.Label as="span">요금제</Field.Label>
             <Controller
               control={control}
               name="plan"
