@@ -31,7 +31,6 @@ import {
 } from "../../../.github/scripts/lib/script-kit.mjs";
 import {
   CSS_BASELINE,
-  CSS_RECORD_ONLY,
   INSTALL_BASELINE,
   JS_BASELINE,
 } from "./size-baseline.mjs";
@@ -104,28 +103,23 @@ async function measure(root) {
 
 /**
  * 잰 값과 기준값을 맞댄다. 어느 한쪽에만 있는 이름도 행으로 낸다.
- * `state`: ok, over(선을 넘음), unlisted(기준값이 없음), gone(기준값만 남음), record(선 없이 값만)
+ * `state`: ok, over(선을 넘음), unlisted(기준값이 없음), gone(기준값만 남음)
  */
-function judge({ sizes, baseline, line, recordOnly = new Map() }) {
+function judge({ sizes, baseline, line }) {
   const rows = [...sizes].map(([name, size]) => {
     const from = baseline.get(name);
-    if (from === undefined)
-      return {
-        name,
-        size,
-        state: recordOnly.has(name) ? "record" : "unlisted",
-      };
+    if (from === undefined) return { name, size, state: "unlisted" };
     const limit = line(from);
     return { name, size, from, limit, state: size > limit ? "over" : "ok" };
   });
-  for (const name of [...baseline.keys(), ...recordOnly.keys()])
+  for (const name of baseline.keys())
     if (!sizes.has(name)) rows.push({ name, state: "gone" });
   return rows;
 }
 
 const format = (n) => n.toLocaleString("en-US");
 const signed = (n) => (n > 0 ? `+${format(n)}` : format(n));
-const MARK = { ok: "✅", record: "➖", over: "❌", unlisted: "❌", gone: "❌" };
+const MARK = { ok: "✅", over: "❌", unlisted: "❌", gone: "❌" };
 
 function explain({ name, size, limit, state }) {
   if (state === "over")
@@ -186,12 +180,7 @@ async function run() {
   const now = await measure(repoRoot());
   const base = args.base ? await measureBase(args.base) : undefined;
   const js = judge({ sizes: now.js, baseline: JS_BASELINE, line: lineOf });
-  const css = judge({
-    sizes: now.css,
-    baseline: CSS_BASELINE,
-    line: lineOf,
-    recordOnly: CSS_RECORD_ONLY,
-  });
+  const css = judge({ sizes: now.css, baseline: CSS_BASELINE, line: lineOf });
   const install = judge({
     sizes: now.install,
     baseline: new Map([["npm pack", INSTALL_BASELINE]]),
@@ -235,31 +224,29 @@ function selftest() {
     ["small", 1_000],
     ["large", 100_000],
   ]);
-  const stateOf = (small, large, extra = []) =>
-    judge({
-      sizes: new Map([["small", small], ["large", large], ...extra]),
-      baseline,
-      line: lineOf,
-      recordOnly: new Map([["noted", "까닭"]]),
-    })
+  const stateOf = (sizes) =>
+    judge({ sizes: new Map(Object.entries(sizes)), baseline, line: lineOf })
       .map(({ state }) => state)
       .join();
-  const noted = ["noted", 9_999_999];
   const cases = [
-    ["작은 것은 500 B 까지 받는다", stateOf(1_500, 1, [noted]), "ok,ok,record"],
-    ["1 B 넘으면 잡는다", stateOf(1_501, 1, [noted]), "over,ok,record"],
-    ["큰 것은 5 % 까지 받는다", stateOf(1, 105_000, [noted]), "ok,ok,record"],
+    [
+      "작은 것은 500 B 까지 받는다",
+      stateOf({ small: 1_500, large: 1 }),
+      "ok,ok",
+    ],
+    ["1 B 넘으면 잡는다", stateOf({ small: 1_501, large: 1 }), "over,ok"],
+    ["큰 것은 5 % 까지 받는다", stateOf({ small: 1, large: 105_000 }), "ok,ok"],
     [
       "큰 것도 1 B 넘으면 잡는다",
-      stateOf(1, 105_001, [noted]),
-      "ok,over,record",
+      stateOf({ small: 1, large: 105_001 }),
+      "ok,over",
     ],
     [
       "표에 없는 것을 잡는다",
-      stateOf(1, 1, [noted, ["new", 1]]),
-      "ok,ok,record,unlisted",
+      stateOf({ small: 1, large: 1, new: 1 }),
+      "ok,ok,unlisted",
     ],
-    ["표에만 남은 것을 잡는다", stateOf(1, 1), "ok,ok,gone"],
+    ["표에만 남은 것을 잡는다", stateOf({ small: 1 }), "ok,gone"],
     ["전체 진입점의 선", String(lineOf(128_528)), "134955"],
     ["index.css 의 선", String(lineOf(16_533)), "17360"],
     ["설치 크기의 선", String(installLineOf(2_424_038)), "2666442"],

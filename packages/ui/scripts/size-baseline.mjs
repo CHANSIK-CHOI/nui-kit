@@ -31,7 +31,8 @@ export const JS_BASELINE = new Map([
 /**
  * CSS: `styles/` 바로 아래 파일. 0.2.0 을 잰 값이고, `index` `tokens` `typography` 셋만 새 색, 치수, 글자 이름이
  * 들어온 뒤(fb3a514)의 값이다. 그 셋은 `gzip -9` 명령으로 재서 이 검사의 값과 몇십 B 다르다. 옛 이름을 지우면
- * 모두 다시 잰다.
+ * 모두 다시 잰다. `font-pretendard` 는 0.2.0 뒤에 생겨 처음 들어온 판(a088223)의 값이다. `pretendard` 패키지의 CSS 를
+ * 부르기만 하는 파일이라, 그 CSS 가 파일 안에 들어오면 이 선이 잡는다.
  */
 export const CSS_BASELINE = new Map([
   ["index.css", 16_533],
@@ -52,15 +53,8 @@ export const CSS_BASELINE = new Map([
   ["tooltip.css", 734],
   ["icon.css", 290],
   ["preflight.css", 211],
+  ["font-pretendard.css", 204],
   ["utilities.css", 176],
-]);
-
-/** 선 없이 값만 보이는 CSS 와 그 까닭. 여기에도 위 표에도 없는 파일은 실패한다. */
-export const CSS_RECORD_ONLY = new Map([
-  [
-    "font-pretendard.css",
-    "글꼴 이름만 바꾸는 파일이라 아직 선을 정하지 않았다",
-  ],
 ]);
 
 /** 설치 크기: `npm pack` 의 `unpackedSize`. 0.2.0 의 값이다. 의존 패키지는 세지 않는다. */
