@@ -51,7 +51,12 @@ const addHtmlPaddingRight = (extraWidth: number): HtmlPaddingRecord => {
   const previousValue = style.getPropertyValue("padding-right");
   const previousPriority = style.getPropertyPriority("padding-right");
   const currentPadding = Number.parseFloat(getComputedStyle(root).paddingRight);
-  style.setProperty("padding-right", `${currentPadding + extraWidth}px`);
+  // 프로젝트가 스타일시트에서 `!important` 로 둔 여백에도 지지 않게 한다
+  style.setProperty(
+    "padding-right",
+    `${currentPadding + extraWidth}px`,
+    "important",
+  );
   return {
     previousValue,
     previousPriority,
@@ -185,10 +190,15 @@ export default function usePopupHostA11y({
       document.body.classList.add(PREVENT_SCROLL_CLASS);
       const widenedBy = root.getBoundingClientRect().width - widthBeforeLock;
       if (widenedBy > 0) {
-        document.body.style.setProperty(SCROLL_LOCK_GAP_VAR, `${widenedBy}px`);
         // 프로젝트가 `@layer` 밖에서 body 에 `position` 을 두면 킷의 `fixed` 가 져서 `right` 가 폭을
-        // 줄이지 못한다. 그때는 body 를 담은 `html` 의 여백으로 줄인다
-        if (getComputedStyle(document.body).position !== "fixed") {
+        // 줄이지 못한다. 그때는 body 를 담은 `html` 의 여백으로 줄인다. `right` 는 함께 적지 않는다.
+        // rtl 의 `relative` 에서는 `right` 가 `left` 를 이겨 내용이 그만큼 옆으로 밀린다
+        if (getComputedStyle(document.body).position === "fixed") {
+          document.body.style.setProperty(
+            SCROLL_LOCK_GAP_VAR,
+            `${widenedBy}px`,
+          );
+        } else {
           htmlPaddingRef.current = addHtmlPaddingRight(widenedBy);
         }
       }

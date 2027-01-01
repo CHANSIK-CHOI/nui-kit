@@ -192,6 +192,7 @@ const measureBackground = (p) =>
     bodyTop: document.body.getBoundingClientRect().top + window.scrollY,
     bodyPosition: getComputedStyle(document.body).position,
     htmlPaddingRight: getComputedStyle(document.documentElement).paddingRight,
+    htmlDirection: getComputedStyle(document.documentElement).direction,
     headingLeft: document.querySelector("h1").getBoundingClientRect().left,
     headingTop: document.querySelector("h1").getBoundingClientRect().top,
     scrollbar: window.innerWidth - document.documentElement.clientWidth,
@@ -253,6 +254,12 @@ const findWrongCondition = (before, opened, expected) => {
     before.htmlPaddingRight !== expected.htmlPaddingRight
   ) {
     return `html 의 padding-right 가 ${before.htmlPaddingRight} (기대 ${expected.htmlPaddingRight})`;
+  }
+  if (
+    expected.htmlDirection !== undefined &&
+    before.htmlDirection !== expected.htmlDirection
+  ) {
+    return `html 의 direction 이 ${before.htmlDirection} (기대 ${expected.htmlDirection})`;
   }
   if (opened.panels !== 1) return `열린 팝업이 ${opened.panels} (기대 1)`;
   return null;
@@ -364,7 +371,7 @@ const measureAlwaysScrollable = async () => {
 
 // 소비자가 `body` 에 둔 폭과 여백 — 잠그면 body 가 고정돼 폭과 가운데 맞춤이 무시되고 여백 겹침이 풀렸다.
 // `bodyTop` 은 스타일이 정말 걸렸는지 보는 측정 조건이다. 겹치는 꼴은 8 과 20 이 겹쳐 20 이어야 한다.
-// `bodyPosition` 과 `htmlPaddingRight` 도 같은 조건이고, `bodyTop` 만으로는 걸렸는지 모르는 줄에만 적는다.
+// `bodyPosition` · `htmlPaddingRight` · `htmlDirection` 도 같은 조건이고, `bodyTop` 만으로는 걸렸는지 모르는 줄에만 적는다.
 // `.doc-shell` 이 1440 에서 body 의 첫 흐름 자식이다(그 앞의 모바일 머리는 `display: none`)
 // `display: contents` 로 감싼 상자는 높이가 0 이라, 첫 흐름 자식을 높이로 찾으면 겹친 여백을 놓친다.
 // 소비자의 `position: relative` 는 `@layer` 밖이라 킷의 `fixed` 를 이긴다. 그때도 폭이 그대로여야 하고,
@@ -404,11 +411,21 @@ const CONSUMER_BODY_STYLES = [
     scrollY: 0,
   },
   {
-    label: "소비자 html 에 padding-right: 40px · body 에 position: relative",
-    css: "html { padding-right: 40px } body { position: relative }",
+    label:
+      "소비자 html 에 padding-right: 40px !important · body 에 position: relative",
+    css: "html { padding-right: 40px !important } body { position: relative }",
     bodyTop: 0,
     bodyPosition: "relative",
     htmlPaddingRight: "40px",
+  },
+  {
+    label:
+      "소비자 html 에 direction: rtl · body 에 position: relative · 맨 위에서 열기",
+    css: "html { direction: rtl } body { position: relative }",
+    bodyTop: 0,
+    bodyPosition: "relative",
+    htmlDirection: "rtl",
+    scrollY: 0,
   },
 ];
 const measureConsumerBody = async ({
@@ -417,6 +434,7 @@ const measureConsumerBody = async ({
   bodyTop,
   bodyPosition,
   htmlPaddingRight,
+  htmlDirection,
   scrollY = WIDTH_SCROLL_Y,
 }) => {
   const p = await openWidthPage(widthBrowser, 1440, `${SCROLLBAR_CSS} ${css}`);
@@ -427,6 +445,7 @@ const measureConsumerBody = async ({
     bodyTop,
     bodyPosition,
     htmlPaddingRight,
+    htmlDirection,
   });
 };
 
