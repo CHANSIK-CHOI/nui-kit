@@ -4,12 +4,12 @@ import cn from "classnames";
 import { forwardRef, useId } from "react";
 import { px } from "../../internal/prefix.js";
 import { SpinnerIcon } from "../Icon/index.js";
+import type { ButtonProps } from "./Button.js";
 import {
   getButtonClassName,
   getLoadingDescribedBy,
   getLoadingGuardedClick,
-  type ButtonProps,
-} from "./Button.js";
+} from "./Button.utils.js";
 import useLoadingStatus from "./useLoadingStatus.js";
 
 const block = px("button");

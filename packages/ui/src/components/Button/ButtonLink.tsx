@@ -2,12 +2,8 @@
 
 import Link from "next/link";
 import { forwardRef, type ComponentProps } from "react";
-import {
-  getButtonClassName,
-  getButtonContentElement,
-  type ButtonBaseProps,
-  type ButtonDesignProps,
-} from "./Button.js";
+import type { ButtonBaseProps, ButtonDesignProps } from "./Button.js";
+import { getButtonClassName, getButtonContentElement } from "./Button.utils.js";
 
 // ⚠️ 이 컴포넌트만 `next/link` 에 의존한다. 그래서 배럴이 아니라 `src/next.ts`
 //    (`@nui-kit/react/next`) 로만 나가고 `next` 는 **optional peer** 다

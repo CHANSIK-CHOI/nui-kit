@@ -1,4 +1,5 @@
-export { default as Button, getButtonClassName } from "./Button.js";
+export { default as Button } from "./Button.js";
+export { getButtonClassName } from "./Button.utils.js";
 export type {
   ButtonProps,
   ButtonBaseProps,
