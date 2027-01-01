@@ -20,7 +20,15 @@
  * 못 보는 것: 쓰는 쪽 번들러가 안 쓰는 export 를 덜어 낸 뒤의 크기, 의존 패키지까지 더한 설치 크기.
  */
 import { execFileSync } from "node:child_process";
-import { appendFileSync, readdirSync, readFileSync } from "node:fs";
+import {
+  appendFileSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { gzipSync } from "node:zlib";
@@ -52,6 +60,23 @@ const installLineOf = (baseline) => Math.ceil((baseline * 110) / 100);
 
 const gzipSize = (bytes) => gzipSync(bytes, { level: 9 }).length;
 
+/** 진입점의 모든 export 를 다시 내보내는 코드. `export *` 는 default 를 빼므로, 있으면 따로 적는다. */
+async function reexportAll(ui, file) {
+  const { metafile } = await build({
+    entryPoints: [join(ui, file)],
+    format: "esm",
+    metafile: true,
+    write: false,
+    logLevel: "error",
+  });
+  const [{ exports }] = Object.values(metafile.outputs);
+  const from = JSON.stringify(file);
+  const all = `export * from ${from};`;
+  return exports.includes("default")
+    ? `${all} export { default } from ${from};`
+    : all;
+}
+
 async function measureJs(ui, pkg) {
   const sizes = new Map();
   for (const [name, target] of Object.entries(pkg.exports)) {
@@ -59,7 +84,7 @@ async function measureJs(ui, pkg) {
     if (name.includes("*") || name === "./package.json") continue;
     const { outputFiles } = await build({
       stdin: {
-        contents: `export * from ${JSON.stringify(target.default ?? target)};`,
+        contents: await reexportAll(ui, target.default ?? target),
         resolveDir: ui,
       },
       bundle: true,
@@ -219,7 +244,22 @@ async function run() {
   if (problems.length > 0) process.exitCode = 1;
 }
 
-function selftest() {
+/** default export 만 있는 파일을 재서, 빈 묶음보다 큰 값이 나오나 본다. */
+async function seesDefaultOnly() {
+  const folder = mkdtempSync(join(tmpdir(), "check-size-"));
+  try {
+    writeFileSync(join(folder, "entry.js"), 'export default "default-only";');
+    const sizes = await measureJs(folder, {
+      exports: { "./entry": { default: "./entry.js" } },
+      peerDependencies: {},
+    });
+    return sizes.get("./entry") > gzipSize("");
+  } finally {
+    rmSync(folder, { recursive: true });
+  }
+}
+
+async function selftest() {
   const baseline = new Map([
     ["small", 1_000],
     ["large", 100_000],
@@ -247,6 +287,11 @@ function selftest() {
       "ok,ok,unlisted",
     ],
     ["표에만 남은 것을 잡는다", stateOf({ small: 1 }), "ok,gone"],
+    [
+      "default export 만 있는 진입점도 잰다",
+      String(await seesDefaultOnly()),
+      "true",
+    ],
     ["전체 진입점의 선", String(lineOf(128_528)), "134955"],
     ["index.css 의 선", String(lineOf(16_533)), "17360"],
     ["설치 크기의 선", String(installLineOf(2_424_038)), "2666442"],
@@ -262,5 +307,5 @@ function selftest() {
   if (selftestFailures > 0) process.exitCode = 1;
 }
 
-if (args.selftest) selftest();
+if (args.selftest) await selftest();
 else await run();
