@@ -17,8 +17,11 @@ peer dependency 는 `react` · `react-dom` · `lucide-react` 셋이다. `lucide-
 | 환경                 | 상태                                                                                                                                                          |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Next.js App Router   | 이 문서 사이트와 검사가 여기서 돈다                                                                                                                           |
-| Next.js Pages Router | 같은 `next/link` · 같은 클라이언트 API 라 막지 않는다. 전역 CSS 는 `_app` 에서 불러온다                                                                       |
+| Next.js Pages Router | Next 14, 15, 16 에서 `ButtonLink` 의 빌드와 링크 주소를 검사한다. 전역 CSS 는 `_app` 에서 불러온다                                                            |
 | 순수 React (Vite 등) | 배럴과 컴포넌트 서브패스는 `next` 없이 설치 · 타입체크된다. `ButtonLink` 만 Next 전용이다. 번들러가 `"use client"` 지시어에 경고를 낼 수 있는데 무시해도 된다 |
+
+0.2.0 을 Pages Router 에서 쓰면 `ButtonLink` 가 든 화면의 빌드가 멈춘다. `next.config` 에
+`transpilePackages: ["@nui-kit/react"]` 를 적으면 된다. 0.2.0 뒤의 버전에는 필요 없다.
 
 ## 스타일 불러오기
 

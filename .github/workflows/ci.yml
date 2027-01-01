@@ -14,6 +14,8 @@ name: CI
 #    필요하고 a11y 하나가 3~4분, 모션 검사는 프레임 타이밍에 기대 공유 러너에서 흔들린다. 근거와 다음 단계는
 #    vault 보고서 project-nui-kit-ci-pr-gate-2026-09-24 에 있다. 예외 하나 — `portal-inert`(아래 잡 주석)
 # ⚠️ 루트 scripts/check-*.mjs(check-specs · check-sources …)는 프라이빗 저장소 소관이라 이 체크아웃에 없다.
+#
+# 따로 `next-pages` — 묶은 킷의 `ButtonLink` 를 Next 14, 15, 16 앱에서 빌드하고 서버가 보낸 주소를 본다
 
 on:
   pull_request:
@@ -86,6 +88,25 @@ jobs:
       - run: npm run typecheck -w docs
       # nav ↔ 페이지 ↔ 개요 ↔ 검사 경로 · 라벨 (dev 서버 불필요)
       - run: npm run verify:docs
+
+  # 쓰는 쪽의 Pages Router 앱에서 `ButtonLink` 가 빌드되고 주소가 맞나. 묶은 킷을 Next 14, 15, 16 앱에 깔아 basePath 를
+  # 켜고 빌드한 뒤 서버가 보낸 주소를 읽는다. 문서 사이트는 App Router 이고 `transpilePackages` 를 켜 두어 이 결함을
+  # 못 본다(0.2.0 이 그랬다). 브라우저는 띄우지 않는다. Next 14 와 15 의 판은 스크립트에, 16 은 packages/ui 의 devDependencies 에 있다
+  next-pages:
+    name: next-pages
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build:ui
+      - run: npm run verify:next-pages -w @nui-kit/react
 
   format:
     name: format

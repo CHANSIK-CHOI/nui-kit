@@ -51,7 +51,7 @@
     },
     "./next": {
       "types": "./dist/next.d.ts",
-      "default": "./dist/next.js"
+      "default": "./dist/next.jsx"
     },
     "./button": {
       "types": "./dist/button.d.ts",
@@ -133,6 +133,7 @@
     "color:presets": "node scripts/color/build-presets.mjs",
     "color:generate": "node scripts/color/generate-cmd.mjs",
     "color:verify": "node scripts/color/verify.mjs",
+    "verify:next-pages": "node scripts/check-next-pages.mjs",
     "verify:accordion-index": "node scripts/check-accordion-index.mjs",
     "verify:select-placement": "node scripts/check-select-placement.mjs",
     "verify:cli": "node scripts/check-cli-bundle.mjs && node scripts/color/cli-apply-test.mjs",
