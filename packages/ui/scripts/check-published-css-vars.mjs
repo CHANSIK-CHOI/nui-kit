@@ -51,7 +51,7 @@ const HOOK = /var\(\s*(--nui-(?!_)[a-z0-9]+(?:-[a-z0-9]+)*--[\w-]+)/gi;
 const NAME_LIST = "[ \\t]*`--nui-[\\w-]+`(?:,[ \\t]*`--nui-[\\w-]+`)*";
 // 괄호 안은 그 파일에서만 없앴다는 뜻이다. 이름은 앞 갈래가 이름과 쉼표만 있는 줄들, 뒤 갈래가 그 한 줄이다
 const REMOVED_LINE = new RegExp(
-  `\\*\\*BREAKING\\*\\* 없앤 CSS 변수(?:\\(\`([\\w.-]+\\.css)\`\\))?:((?:[ \\t]*\\n)?${NAME_LIST}(?:,[ \\t]*\\n${NAME_LIST})*,?[ \\t]*$|.*)`,
+  `\\*\\*BREAKING\\*\\* 없앤 CSS 변수(?: ?\\(([^)\\n]*)\\))?:((?:[ \\t]*\\n)?${NAME_LIST}(?:,[ \\t]*\\n${NAME_LIST})*,?[ \\t]*$|.*)`,
   "gm",
 );
 
@@ -146,7 +146,7 @@ function lostTokens(published, built) {
         "@supports 같은 조건 블록",
         "컴포넌트 안",
       ][builtReach];
-      const place = left ? `${file} 의 기본 선언 — ${left}에만 남음` : file;
+      const place = left ? `${file} — 선언이 ${left}에만 남음` : file;
       lost.set(name, [...(lost.get(name) ?? []), place]);
     }
   return lost;
@@ -185,6 +185,10 @@ const lostNames = (published, built) =>
 /** 한 파일에서만 없앤 이름의 열쇠. */
 const inFile = (file, name) => `${file} ${name}`;
 
+/** 괄호에 적은 파일 이름. 백틱으로 파일 하나만 적은 것이 아니면 괄호째 돌려줘, 사라진 파일과 맞지 않아 실패하게 한다. */
+const fileIn = (written) =>
+  written.match(/^`([\w.-]+\.css)`$/)?.[1] ?? `(${written})`;
+
 /**
  * 없앴다고 적은 이름. 파일과 함께 적은 것은 `inFile` 로 든다. minor 나 major 로 올리는 changeset 과, CHANGELOG 에서 `version` 보다 위에 있는(아직 안 나간) 판만 읽는다.
  * @param {{ changesets: string[], changelog: string, version: string }} notes
@@ -204,9 +208,9 @@ function declaredRemovals({ changesets, changelog, version }) {
   const unreleased = publishedAt < 0 ? "" : log.slice(0, publishedAt);
   return new Set(
     [...bumps, unreleased].flatMap((text) =>
-      [...text.matchAll(REMOVED_LINE)].flatMap(([, file, list]) =>
+      [...text.matchAll(REMOVED_LINE)].flatMap(([, written, list]) =>
         [...namesIn(list, /`(--nui-[\w-]+)`/g)].map((name) =>
-          file ? inFile(file, name) : name,
+          written === undefined ? name : inFile(fileIn(written), name),
         ),
       ),
     ),
@@ -637,6 +641,27 @@ if (process.argv.includes("--selftest")) {
       "index.css --nui-a",
     ],
     [
+      "위반 한 괄호에 파일 둘을 적음",
+      withoutA,
+      { changesets: [note("minor", lineIn("tokens.css`, `index.css"))] },
+      "--nui-a",
+      "(`tokens.css`, `index.css`) --nui-a",
+    ],
+    [
+      "위반 괄호에 파일이 아니라 실패 글의 자리를 적음",
+      { "button.css": ".nui-button{--nui-_h:1px}" },
+      {
+        changesets: [
+          note(
+            "minor",
+            "**BREAKING** 없앤 CSS 변수(컴포넌트 훅): `--nui-button--height`",
+          ),
+        ],
+      },
+      "--nui-button--height",
+      "(컴포넌트 훅) --nui-button--height",
+    ],
+    [
       "위반 그 파일의 다크에 남기고 파일과 함께 적음",
       {
         "tokens.css": `${withoutA["tokens.css"]}[data-theme=dark]{--nui-a:1px}`,
@@ -758,13 +783,17 @@ function countSurface({ tokens, hooks }) {
 
 /**
  * 붙여 넣을 줄. 다 없앤 이름은 한 줄에, 다른 파일에 남은 토큰은 사라진 파일마다 한 줄에 적는다.
- * 좁은 자리에 남았거나 일부만 바뀐 이름은 적어도 지나가지 않아 뺀다.
+ * 사라지지 않은 이름과, 적어도 지나가지 않는 이름(좁은 자리에 남았거나 일부만 바뀐 것)은 뺀다.
  */
-function removalGuide(undeclared, lost, built) {
+function removalGuide(names, lost, built) {
   const byFile = new Map();
-  for (const name of undeclared) {
+  for (const name of names) {
     const places = isLeft(built, name) ? lost.get(name) : [""];
-    if (places.some((place) => place && !place.endsWith(".css"))) continue;
+    if (
+      !lost.has(name) ||
+      places.some((place) => place && !place.endsWith(".css"))
+    )
+      continue;
     for (const file of places)
       byFile.set(file, [...(byFile.get(file) ?? []), `\`${name}\``]);
   }
@@ -772,8 +801,8 @@ function removalGuide(undeclared, lost, built) {
   return [
     "  약속한 기간이 지나 없애는 것이면 minor changeset 본문에 이 줄을 적고, 옮기는 방법을 다른 줄에 적는다:",
     ...[...byFile].map(
-      ([file, names]) =>
-        `    **BREAKING** 없앤 CSS 변수${file && `(\`${file}\`)`}: ${names.join(", ")}`,
+      ([file, list]) =>
+        `    **BREAKING** 없앤 CSS 변수${file && `(\`${file}\`)`}: ${list.join(", ")}`,
     ),
   ];
 }
@@ -823,6 +852,7 @@ function main() {
     fail([
       `❌ 없앴다고 적었는데 새 빌드에 아직 있거나 ${latest.version} 에 없던 이름 ${untrue.length}개 — changeset 이나 CHANGELOG 의 「없앤 CSS 변수」 줄을 고친다`,
       ...untrue.map((name) => `  - ${name}`),
+      ...removalGuide(untrue, lost, built),
     ]);
   if (counts.problems === 0)
     console.log(
