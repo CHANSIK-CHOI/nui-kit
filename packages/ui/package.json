@@ -51,7 +51,8 @@
     },
     "./next": {
       "types": "./dist/next.d.ts",
-      "default": "./dist/next.jsx"
+      "node": "./dist/next.jsx",
+      "default": "./dist/next.js"
     },
     "./button": {
       "types": "./dist/button.d.ts",
@@ -118,7 +119,7 @@
   },
   "scripts": {
     "build": "npm run build:js && npm run build:styles && npm run build:themes",
-    "build:js": "tsup && tsup --config tsup.cli.config.ts && tsc -p tsconfig.build.json",
+    "build:js": "tsup && node -e \"require('node:fs').copyFileSync('dist/next.js','dist/next.jsx')\" && tsup --config tsup.cli.config.ts && tsc -p tsconfig.build.json",
     "build:styles": "node -e \"require('node:fs').rmSync('styles',{recursive:true,force:true})\" && sass --no-source-map --style=compressed --load-path=src/styles src/styles/entries:styles",
     "build:themes": "node scripts/color/build-themes.mjs",
     "dev:styles": "sass --watch --no-source-map --load-path=src/styles src/styles/entries:styles",

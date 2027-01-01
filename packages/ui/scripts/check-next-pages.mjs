@@ -8,8 +8,8 @@
 //   --next  한 판만 본다. 기본은 셋 다
 //
 // 왜 있나: Pages Router 의 서버는 node_modules 의 `.js` 를 묶지 않고 Node 에 넘기고, Node 는 `next/link` 를 못 찾는다.
-//   그래서 `/next` 만 `dist/next.jsx` 로 내보내 Next 가 묶게 한다(tsup.config.ts). 확장자로 가르는 이 규칙은 Next 가
-//   문서로 약속한 것이 아니라서, Next 를 올릴 때 그대로인지 여기서 본다.
+//   그래서 서버가 읽을 때(exports 의 `node`)만 `/next` 를 `dist/next.jsx` 로 줘서 Next 가 묶게 한다(tsup.config.ts).
+//   확장자로 가르는 이 규칙은 Next 가 문서로 약속한 것이 아니라서, Next 를 올릴 때 그대로인지 여기서 본다.
 // 왜 주소까지 보나: `next/link.js` 로 적으면 빌드는 되지만 서버가 보낸 주소에서 basePath 가 빠진다. 빌드만 보면 모른다.
 //   문서 사이트는 `transpilePackages` 를 켜 두어서 이 결함이 드러나지 않는다.
 // 저장소 밖 임시 폴더에 앱을 만들고 npm 에서 받는다. 통과하면 지우고, 실패하면 남기고 자리를 찍는다.
