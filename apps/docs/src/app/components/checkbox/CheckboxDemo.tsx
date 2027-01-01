@@ -54,6 +54,7 @@ export function CheckboxDemo() {
 />`}
       >
         <Field>
+          <Field.Label as="span">수신 방법</Field.Label>
           <Field.Item>
             <Checkbox
               checked={checked.length === OPTIONS.length}
@@ -104,18 +105,21 @@ export function CheckboxDemo() {
       </Example>
 
       <Example row={false} caption='direction="row"'>
-        <CheckboxGroup name="channel-row" direction="row">
-          {OPTIONS.map((option) => (
-            <Field.Item key={option.value}>
-              <Checkbox
-                value={option.value}
-                checked={checked.includes(option.value)}
-                onChange={() => toggle(option.value)}
-              />
-              <Field.Label>{option.label}</Field.Label>
-            </Field.Item>
-          ))}
-        </CheckboxGroup>
+        <Field>
+          <Field.Label as="span">수신 방법</Field.Label>
+          <CheckboxGroup name="channel-row" direction="row">
+            {OPTIONS.map((option) => (
+              <Field.Item key={option.value}>
+                <Checkbox
+                  value={option.value}
+                  checked={checked.includes(option.value)}
+                  onChange={() => toggle(option.value)}
+                />
+                <Field.Label>{option.label}</Field.Label>
+              </Field.Item>
+            ))}
+          </CheckboxGroup>
+        </Field>
       </Example>
     </>
   );
