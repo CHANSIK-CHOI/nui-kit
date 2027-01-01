@@ -5,6 +5,14 @@ export default defineConfig({
     index: "src/index.ts",
     rhf: "src/rhf.ts",
     // Next 전용 — `next/link` 를 쓰는 ButtonLink. optional peer 라 배럴에서 분리한다
+    //
+    // `build:js` 가 다 쓴 `dist/next.js` 를 `dist/next.jsx` 로 한 번 더 복사하고, exports 가 둘을 가른다.
+    // - `node` 는 `.jsx`: Pages Router 의 서버는 node_modules 의 `.js` 를 묶지 않고 Node 에 넘기는데, Node 는
+    //   `next/link` 를 못 찾아 빌드가 멈춘다. `.jsx` 는 Next 가 앱 코드처럼 묶는다
+    // - `default` 는 `.js`: Vite 개발 서버는 `.jsx` 를 미리 묶지 않는다. 그러면 CommonJS 인 `classnames` 가 그대로
+    //   브라우저에 가서 `@storybook/nextjs-vite` 에서 ButtonLink 가 그려지지 않는다
+    // ⚠️ 소스에서 `next/link.js` 로 적어 풀지 않는다 — 빌드는 되지만 서버가 보낸 주소에서 basePath 가 빠진다.
+    // Next 를 올릴 때 이 규칙이 그대로인지는 `verify:next-pages` 가, 브라우저가 받는 확장자는 `verify:pack` 이 본다.
     next: "src/next.ts",
     // 컴포넌트별 서브패스 — 트리셰이킹 + 'use client' 경계 최소화
     button: "src/button.ts",

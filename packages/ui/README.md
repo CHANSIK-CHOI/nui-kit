@@ -7,7 +7,7 @@ Next.js 와 React 를 위한 UI 컴포넌트 라이브러리.
 | 환경 | 상태 |
 | --- | --- |
 | Next.js App Router | 문서 사이트와 검사 스크립트가 여기서 돈다 |
-| Next.js Pages Router | 같은 `next/link` · 같은 클라이언트 API 라 막지 않는다. 전역 CSS 는 `_app` 에서 불러온다 |
+| Next.js Pages Router | Next 14, 15, 16 에서 `ButtonLink` 의 빌드와 링크 주소를 검사한다. 전역 CSS 는 `_app` 에서 불러온다 |
 | 순수 React (Vite 등) | 배럴과 컴포넌트 서브패스는 `next` 없이 설치·타입체크된다. `ButtonLink` 만 Next 전용이라 `/next` 서브패스에 있다 |
 
 ## 설치
@@ -529,6 +529,14 @@ import { Field, FieldLabel } from "@nui-kit/react";
 import { ButtonLink } from "@nui-kit/react/next";
 
 <ButtonLink href="/orders" color="primary">주문 내역</ButtonLink>
+```
+
+**0.2.0 을 Pages Router 에서 쓴다면** `next/link` 를 찾지 못한다는 오류로 빌드가 멈춥니다.
+`next.config` 에 아래 한 줄을 적으면 됩니다. App Router 와 0.2.0 뒤의 버전에는 필요 없습니다.
+
+```js
+// next.config.mjs
+export default { transpilePackages: ["@nui-kit/react"] };
 ```
 
 Next 가 아닌 환경에서 버튼 모양의 링크가 필요하면 `getButtonClassName` 으로 자기 라우터의

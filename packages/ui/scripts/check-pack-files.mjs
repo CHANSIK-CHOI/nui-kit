@@ -1,10 +1,14 @@
 #!/usr/bin/env node
 /**
- * `package.json` 의 `files` 에 적은 것이 tarball 에 정말 들어가는지 본다. `verify:pkg` 안에서 돈다.
+ * `package.json` 의 `files` 에 적은 것이 tarball 에 정말 들어가는지, exports 가 브라우저에 `.jsx` 를 주지 않는지 본다.
+ * `verify:pkg` 안에서 돈다.
  *
  * 왜 있나: npm 은 `files` 에 적힌 파일이 없어도 오류를 내지 않고 빼고 묶는다. publint 와 attw 는 exports 와 타입만
  * 보므로 이것을 모른다. 디자인 문서 두 장은 저장소 루트에서 prepack 이 가져오는 것이라(`design-docs.mjs`),
  * prepack 이 빠지거나 `ignore-scripts` 가 켜지면 README 가 말한 파일이 없는 패키지가 나간다.
+ *
+ * exports 를 보는 까닭: Vite 개발 서버는 패키지의 `.jsx` 를 미리 묶지 않는다. 그러면 CommonJS 의존성이 그대로
+ * 브라우저에 가서 화면이 그려지지 않는다. 빌드한 화면은 멀쩡해서 다른 검사는 모른다(tsup.config.ts 의 `next`).
  *
  * 검출력 시험: `node scripts/check-pack-files.mjs --selftest`
  */
@@ -27,6 +31,29 @@ const missingEntries = (entries, packed) =>
       !packed.some((path) => path === entry || path.startsWith(`${entry}/`)),
   );
 
+/** 조건을 끝까지 내려가 `[조건들, 파일]` 로 편다. 막아 둔 서브패스(null)는 비어 나온다. */
+const targetsOf = (target, conditions = []) => {
+  if (target === null) return [];
+  if (typeof target === "string") return [[conditions, target]];
+  return Object.entries(target).flatMap(([condition, inner]) =>
+    targetsOf(inner, [...conditions, condition]),
+  );
+};
+
+/** 브라우저가 받을 파일이 `.jsx` 같은 꼴이거나 없는 서브패스. `types` 와 `node` 는 Vite 가 브라우저용으로 고르지 않아 뺀다. */
+const nonJsExports = (exportMap) =>
+  Object.entries(exportMap)
+    .filter(([, target]) => {
+      const files = targetsOf(target)
+        .filter(([on]) => !on.includes("types") && !on.includes("node"))
+        .map(([, file]) => file);
+      const isMissing = target !== null && files.length === 0;
+      return (
+        isMissing || files.some((file) => !/\.([cm]?js|css|json)$/.test(file))
+      );
+    })
+    .map(([subpath]) => subpath);
+
 const report = (passed, message) => {
   checks += 1;
   if (!passed) failures += 1;
@@ -47,8 +74,35 @@ if (SELFTEST) {
   ];
   for (const [name, packed, expected] of cases)
     report(missingEntries(entries, packed).join() === expected, name);
+  const exportCases = [
+    [
+      "node 만 .jsx 면 없음",
+      { node: "./dist/next.jsx", default: "./dist/next.js" },
+      "",
+    ],
+    ["default 가 .jsx 면 잡는다", { default: "./dist/next.jsx" }, "./next"],
+    ["node 만 있으면 잡는다", { node: "./dist/next.js" }, "./next"],
+    ["글자로만 적은 .jsx 도 잡는다", "./dist/next.jsx", "./next"],
+    [
+      "browser 가 .jsx 면 잡는다",
+      { browser: "./dist/next.jsx", default: "./dist/next.js" },
+      "./next",
+    ],
+    [
+      "안쪽 조건의 .jsx 도 잡는다",
+      { default: { import: "./dist/next.jsx" } },
+      "./next",
+    ],
+    ["안쪽 조건이 .js 면 없음", { default: { import: "./dist/next.js" } }, ""],
+    ["CSS 는 없음", "./styles/*.css", ""],
+    ["null 로 막은 서브패스는 없음", null, ""],
+  ];
+  for (const [name, target, expected] of exportCases)
+    report(nonJsExports({ "./next": target }).join() === expected, name);
 } else {
-  const { files } = JSON.parse(readFileSync("package.json", "utf8"));
+  const { files, exports: exportMap } = JSON.parse(
+    readFileSync("package.json", "utf8"),
+  );
   const [tarball] = JSON.parse(
     execFileSync("npm", ["pack", "--dry-run", "--json"], { encoding: "utf8" }),
   );
@@ -59,6 +113,12 @@ if (SELFTEST) {
   );
   for (const entry of files)
     report(!missing.includes(entry), `${entry} 가 tarball 에 있다`);
+  const wrong = nonJsExports(exportMap);
+  const subpathCount = Object.keys(exportMap).length;
+  report(
+    subpathCount > 0 && wrong.length === 0,
+    `exports 서브패스 ${subpathCount} 개가 브라우저에 .jsx 를 주지 않는다${wrong.length > 0 ? ` (주는 것: ${wrong.join(", ")})` : ""}`,
+  );
 }
 
 if (checks === 0 || failures > 0) process.exitCode = 1;

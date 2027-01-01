@@ -51,6 +51,7 @@
     },
     "./next": {
       "types": "./dist/next.d.ts",
+      "node": "./dist/next.jsx",
       "default": "./dist/next.js"
     },
     "./button": {
@@ -118,7 +119,7 @@
   },
   "scripts": {
     "build": "npm run build:js && npm run build:styles && npm run build:themes",
-    "build:js": "tsup && tsup --config tsup.cli.config.ts && tsc -p tsconfig.build.json",
+    "build:js": "tsup && node -e \"require('node:fs').copyFileSync('dist/next.js','dist/next.jsx')\" && tsup --config tsup.cli.config.ts && tsc -p tsconfig.build.json",
     "build:styles": "node -e \"require('node:fs').rmSync('styles',{recursive:true,force:true})\" && sass --no-source-map --style=compressed --load-path=src/styles src/styles/entries:styles",
     "build:themes": "node scripts/color/build-themes.mjs",
     "dev:styles": "sass --watch --no-source-map --load-path=src/styles src/styles/entries:styles",
@@ -134,6 +135,7 @@
     "color:presets": "node scripts/color/build-presets.mjs",
     "color:generate": "node scripts/color/generate-cmd.mjs",
     "color:verify": "node scripts/color/verify.mjs",
+    "verify:next-pages": "node scripts/check-next-pages.mjs",
     "verify:accordion-index": "node scripts/check-accordion-index.mjs",
     "verify:select-placement": "node scripts/check-select-placement.mjs",
     "verify:cli": "node scripts/check-cli-bundle.mjs && node scripts/color/cli-apply-test.mjs",
