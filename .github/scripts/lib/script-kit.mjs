@@ -40,9 +40,7 @@ export function repoRoot() {
 /**
  * `base` 에 아무 응답이라도 오면 돌아온다. 3 초 안에 안 오면 stderr 에 알리고 exit 1 —
  * 영수증 없이 죽는 것이 「미실시 — dev server 없음」이다(scripts.md §8). 서버를 띄우지 않는다.
- * 아직 부르는 스크립트가 없다 — 옛 복사본 9 벌은 고칠 때 옮겨 온다(결정 A). `@public` 은 knip 이 「안 쓰는 export」로
- * 세지 않게 하는 표시다.
- * @public
+ * 처음 가져다 쓴 것은 check-press 다. 나머지 옛 복사본은 그 파일을 고칠 때 옮겨 온다(결정 A).
  * @param {string} base
  */
 export async function requireDevServer(base) {
