@@ -123,7 +123,7 @@
     "build:themes": "node scripts/color/build-themes.mjs",
     "dev:styles": "sass --watch --no-source-map --load-path=src/styles src/styles/entries:styles",
     "typecheck": "tsc --noEmit",
-    "verify": "npm run verify:css && npm run verify:css-names && npm run verify:tokens && npm run verify:themes && npm run verify:accordion-index && npm run verify:select-placement && npm run verify:cli && npm run verify:pack && publint --strict && attw --pack . --profile esm-only",
+    "verify": "npm run verify:css && npm run verify:tokens && npm run verify:themes && npm run verify:accordion-index && npm run verify:select-placement && npm run verify:cli && npm run verify:pack && publint --strict && attw --pack . --profile esm-only && npm run verify:css-names",
     "prepublishOnly": "npm run build",
     "prepack": "node scripts/design-docs.mjs copy",
     "postpack": "node scripts/design-docs.mjs remove",
