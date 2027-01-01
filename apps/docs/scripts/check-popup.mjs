@@ -8,6 +8,7 @@
  *   2. Alert · Confirm 은 dim 과 Esc 로 닫히지 않는다 (KRDS 398).
  *   3. 겹쳐 열면 Esc 는 맨 위만 닫는다.
  *   4. 닫히는 동안 같은 버튼을 마우스나 Enter 로 또 눌러도 한 번만 눌린다 (다섯 종 · 모션 감소 포함).
+ *   5. 스크롤바가 자리를 차지하는 화면에서 열고 닫아도 뒤 페이지의 폭과 자리가 그대로다.
  *
  * 사용: dev server 기동 후  node scripts/check-popup.mjs [baseUrl]
  */
@@ -35,6 +36,8 @@ const failures = [];
 let sheetChecks = 0;
 // 스크롤 잠금 절이 본 수 — 0 이면 실패 (2026-09-17 · 다섯 종 전부)
 let lockChecks = 0;
+// 뒤 페이지 폭 절이 본 수 — 0 이면 실패
+let widthChecks = 0;
 // 주소가 바뀐 채 닫기 절이 본 수 — 0 이면 실패 (2026-09-17). 영수증 콜백이 읽으므로 여기서 선언한다
 let routeChecks = 0;
 // 닫히는 동안 또 누르기 절이 본 수 — 0 이면 실패
@@ -44,6 +47,7 @@ onExitReceipt("check-popup", () => ({
   failures: failures.length,
   sheet: sheetChecks,
   lock: lockChecks,
+  width: widthChecks,
   press: pressChecks,
   route: routeChecks,
   selftest: SELFTEST ? "on" : "off",
@@ -160,6 +164,201 @@ for (const [label, url, opener, closer] of POPUPS) {
     ? lockOk(`${label}: 닫히면 잠금이 풀린다`)
     : lockBad(`${label}: 닫혔는데 잠금이 남아 있다`);
 }
+
+// ── 뒤 페이지 폭 — 스크롤바가 자리를 차지하는 화면
+//
+// 잠그면 스크롤바가 사라져 뒤 페이지가 그만큼 넓어졌다. 가운데 둔 내용이 옆으로 밀리고, container
+// query 경계 바로 아래의 창에서는 열 수까지 바뀌었다. Playwright 는 스크롤바를 숨기고 띄우므로 이 절만
+// 브라우저를 따로 띄운다. 창마다 페이지가 따로라 함께 돌리고 출력은 모아서 한다.
+// 측정 조건(스크롤바 폭 · 내린 위치 · 열린 팝업 수)이 다르면 못 잰 것이라 실패다. 수(`width=`)가 0 이면 실패.
+// `--selftest` 는 연 뒤 `--nui-scroll-lock-gap` 을 지워, 창 셋 모두 밀린 것을 잡는지 본다.
+// 소비자가 `scrollbar-gutter: stable` 을 둔 경우는 이 절이 못 잰다(여기서 만든 스크롤바에는 크롬이 자리를
+// 남기지 않는다). 맥의 「스크롤 막대 항상 보기」로 따로 쟀다.
+console.log("\n■ 뒤 페이지 폭 (자리를 차지하는 스크롤바)");
+const SCROLLBAR_WIDTH = 15;
+const SCROLLBAR_CSS = `html::-webkit-scrollbar { width: ${SCROLLBAR_WIDTH}px }`;
+const WIDTH_SCROLL_Y = 200;
+/** 반올림 오차로 보는 폭(px) — 이보다 크게 달라지면 밀린 것이다 */
+const SHIFT_TOLERANCE = 0.5;
+const widthBrowser = await chromium.launch({
+  ignoreDefaultArgs: ["--hide-scrollbars"],
+});
+
+const measureBackground = (p) =>
+  p.evaluate(() => ({
+    bodyWidth: document.body.getBoundingClientRect().width,
+    headingLeft: document.querySelector("h1").getBoundingClientRect().left,
+    scrollbar: window.innerWidth - document.documentElement.clientWidth,
+    scrollY: Math.round(window.scrollY),
+    panels: document.querySelectorAll(".nui-popup__panel").length,
+  }));
+const hasShifted = (before, after) =>
+  Math.abs(after.bodyWidth - before.bodyWidth) > SHIFT_TOLERANCE ||
+  Math.abs(after.headingLeft - before.headingLeft) > SHIFT_TOLERANCE;
+const describeShift = (before, after) =>
+  `body ${before.bodyWidth} → ${after.bodyWidth} · h1 왼끝 ${before.headingLeft} → ${after.headingLeft}`;
+// locator.click 은 버튼을 화면 안으로 스크롤한다 — 잠그기 전 위치가 바뀌므로 DOM 으로 누른다
+const pressByText = async (p, text) => {
+  await p.evaluate(
+    (t) =>
+      [...document.querySelectorAll("button")]
+        .find((b) => b.textContent?.trim() === t)
+        ?.click(),
+    text,
+  );
+  await p.waitForTimeout(500);
+};
+const pressEscape = async (p) => {
+  await p.keyboard.press("Escape");
+  await p.waitForTimeout(700);
+};
+const openWidthPage = async (targetBrowser, viewportWidth, css) => {
+  const p = await targetBrowser.newPage({
+    viewport: { width: viewportWidth, height: 900 },
+  });
+  await p.goto(`${BASE}/components/layer-popup`, { waitUntil: "networkidle" });
+  if (css) await p.addStyleTag({ content: css });
+  return p;
+};
+const scrollDown = async (p) => {
+  await p.evaluate((y) => window.scrollTo(0, y), WIDTH_SCROLL_Y);
+  await p.waitForTimeout(150);
+};
+/** 측정 조건이 어긋난 까닭. 맞으면 null */
+const findWrongCondition = (before, opened, expected) => {
+  if (before.scrollbar !== expected.scrollbar) {
+    return `스크롤바가 ${before.scrollbar} (기대 ${expected.scrollbar})`;
+  }
+  if (before.scrollY !== expected.scrollY) {
+    return `scrollY 가 ${before.scrollY} (기대 ${expected.scrollY})`;
+  }
+  if (opened.panels !== 1) return `열린 팝업이 ${opened.panels} (기대 1)`;
+  return null;
+};
+
+/** 「약관 보기」를 열고 Esc 로 닫으며 뒤 페이지를 잰다 */
+const measureOpenAndClose = async (p, label, expected) => {
+  const before = await measureBackground(p);
+  await pressByText(p, "약관 보기");
+  if (SELFTEST) {
+    await p.evaluate(() =>
+      document.body.style.removeProperty("--nui-scroll-lock-gap"),
+    );
+  }
+  const opened = await measureBackground(p);
+  await pressEscape(p);
+  const closed = await measureBackground(p);
+  const wrongCondition = findWrongCondition(before, opened, expected);
+  if (wrongCondition) {
+    return [
+      {
+        passed: false,
+        isShiftDetected: false,
+        message: `${label}: ${wrongCondition} — 못 쟀다`,
+      },
+    ];
+  }
+  const isShiftedOpen = hasShifted(before, opened);
+  const isRestored =
+    closed.panels === 0 &&
+    !hasShifted(before, closed) &&
+    closed.scrollY === before.scrollY;
+  return [
+    {
+      passed: !isShiftedOpen,
+      isShiftDetected: isShiftedOpen,
+      message: `${label}: 열면 뒤 페이지가 ${isShiftedOpen ? "밀렸다" : "그대로다"} (${describeShift(before, opened)})`,
+    },
+    {
+      passed: isRestored,
+      isShiftDetected: false,
+      message: `${label}: 닫은 뒤 ${isRestored ? "그대로다" : "달라졌다"} (${describeShift(before, closed)} · scrollY ${before.scrollY} → ${closed.scrollY} · 남은 패널 ${closed.panels})`,
+    },
+  ];
+};
+
+const measureViewport = async (viewportWidth) => {
+  const p = await openWidthPage(widthBrowser, viewportWidth, SCROLLBAR_CSS);
+  await scrollDown(p);
+  return measureOpenAndClose(p, `창 ${viewportWidth}`, {
+    scrollbar: SCROLLBAR_WIDTH,
+    scrollY: WIDTH_SCROLL_Y,
+  });
+};
+const measureStacked = async () => {
+  const p = await openWidthPage(widthBrowser, 1440, SCROLLBAR_CSS);
+  await scrollDown(p);
+  const before = await measureBackground(p);
+  await pressByText(p, "겹쳐 열기");
+  await pressByText(p, "주소 찾기");
+  const stacked = await measureBackground(p);
+  await pressEscape(p);
+  const upperClosed = await measureBackground(p);
+  return [
+    ["둘을 겹쳤을 때", stacked, 2],
+    ["위만 닫았을 때", upperClosed, 1],
+  ].map(([label, measured, expectedPanels]) => ({
+    passed:
+      before.scrollbar === SCROLLBAR_WIDTH &&
+      measured.panels === expectedPanels &&
+      !hasShifted(before, measured),
+    isShiftDetected: false,
+    message: `겹침 · ${label}: ${describeShift(before, measured)} (스크롤바 ${before.scrollbar} · 패널 ${measured.panels}, 기대 ${SCROLLBAR_WIDTH} · ${expectedPanels})`,
+  }));
+};
+const measureWithoutScroll = async () => {
+  const p = await openWidthPage(widthBrowser, 1440, SCROLLBAR_CSS);
+  const documentHeight = await p.evaluate(
+    () => document.documentElement.scrollHeight,
+  );
+  await p.setViewportSize({ width: 1440, height: documentHeight + 200 });
+  await p.waitForTimeout(150);
+  return measureOpenAndClose(p, "스크롤이 없는 페이지", {
+    scrollbar: 0,
+    scrollY: 0,
+  });
+};
+const measureOverlayScrollbar = async () => {
+  // 스크롤바를 숨긴 기본 브라우저로 연다 — OS 의 스크롤바 설정과 무관하게 0 이다
+  const p = await openWidthPage(browser, 1440, null);
+  await scrollDown(p);
+  return measureOpenAndClose(p, "자리를 차지하지 않는 스크롤바", {
+    scrollbar: 0,
+    scrollY: WIDTH_SCROLL_Y,
+  });
+};
+const measureAlwaysScrollable = async () => {
+  const p = await openWidthPage(
+    widthBrowser,
+    1440,
+    `${SCROLLBAR_CSS} html { overflow-y: scroll }`,
+  );
+  await scrollDown(p);
+  return measureOpenAndClose(p, "소비자가 html 에 overflow-y: scroll", {
+    scrollbar: SCROLLBAR_WIDTH,
+    scrollY: WIDTH_SCROLL_Y,
+  });
+};
+
+const WIDTH_VIEWPORTS = [775, 1335, 1440];
+const widthMeasurements = WIDTH_VIEWPORTS.map(measureViewport);
+if (!SELFTEST) {
+  widthMeasurements.push(
+    measureStacked(),
+    measureWithoutScroll(),
+    measureOverlayScrollbar(),
+    measureAlwaysScrollable(),
+  );
+}
+const widthResults = (await Promise.all(widthMeasurements)).flat();
+await widthBrowser.close();
+for (const { passed, message } of widthResults) {
+  widthChecks += 1;
+  if (passed) ok(message);
+  else bad(message);
+}
+widthChecks > 0 || bad("뒤 페이지 폭 절이 아무것도 보지 않았다");
+const widthDetected = widthResults.filter((r) => r.isShiftDetected).length;
 
 // ── 닫히는 동안 또 누르기 — 다섯 종 전부 (spec Popup.md §6-2 · §10)
 //
@@ -979,16 +1178,17 @@ if (SELFTEST) {
   const passed =
     detected >= 3 &&
     routeDetected >= 1 &&
+    widthDetected === WIDTH_VIEWPORTS.length &&
     pressMeasured.length > 0 &&
     pressCaught === pressMeasured.length &&
     isFocusLeftInside;
   console.log(
     passed
-      ? `  ✅ 검출 시트 ${detected}건 (기대 3 이상) · 주소 ${routeDetected}건 (기대 1 이상) · 두 번 눌림 ${pressCaught}/${pressMeasured.length} — 절이 실제로 본다`
-      : `  ❌ 검출 시트 ${detected}건 · 주소 ${routeDetected}건 · 두 번 눌림 ${pressCaught}/${pressMeasured.length} · 남은 포커스 ${isFocusLeftInside ? "잡음" : "못 잡음"} — 못 보는 절이 있다`,
+      ? `  ✅ 검출 시트 ${detected}건 (기대 3 이상) · 주소 ${routeDetected}건 (기대 1 이상) · 폭 ${widthDetected}/${WIDTH_VIEWPORTS.length} · 두 번 눌림 ${pressCaught}/${pressMeasured.length} — 절이 실제로 본다`
+      : `  ❌ 검출 시트 ${detected}건 · 주소 ${routeDetected}건 · 폭 ${widthDetected}/${WIDTH_VIEWPORTS.length} · 두 번 눌림 ${pressCaught}/${pressMeasured.length} · 남은 포커스 ${isFocusLeftInside ? "잡음" : "못 잡음"} — 못 보는 절이 있다`,
   );
   console.log(
-    `RECEIPT check-popup selftest=on detected=${detected} route-detected=${routeDetected} press-detected=${pressDetected}`,
+    `RECEIPT check-popup selftest=on detected=${detected} route-detected=${routeDetected} press-detected=${pressDetected} width-detected=${widthDetected}`,
   );
   process.exit(passed ? 0 : 1);
 }
@@ -1005,5 +1205,5 @@ if (failures.length > 0) {
   process.exit(1);
 }
 console.log(
-  "\n✅ Popup 검사 통과 — dim · Esc · 쌓임 · 또 누르기 · 시트 드래그",
+  "\n✅ Popup 검사 통과 — dim · Esc · 쌓임 · 뒤 페이지 폭 · 또 누르기 · 시트 드래그",
 );
