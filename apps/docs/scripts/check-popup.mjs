@@ -610,6 +610,55 @@ if (!SELFTEST) {
     `겹침 · 이어 연 팝업을 닫으면: 포커스가 위를 연 버튼에 ${afterChainClose.isFocusOnOpener ? "있다" : `없다(「${afterChainClose.focusedText}」)`} · 패널 ${afterChainClose.panelCount} (기대 1)`,
   );
 }
+// 앞서 포커스를 못 돌려준 버튼을 기억해 두면, 나중 팝업이 닫힐 때 누르지 않은 그 버튼으로 포커스가 간다
+if (!SELFTEST) {
+  await page.goto(`${BASE}/components/layer-popup`, {
+    waitUntil: "networkidle",
+  });
+  // 열고 나면 뒤 페이지가 inert 라 역할로 못 찾을 수 있다 — 먼저 잡아 둔다
+  const earlierOpener = await page
+    .getByRole("button", { name: "겹쳐 열기" })
+    .elementHandle();
+  const removedOpener = await page
+    .getByRole("button", { name: "프로필 수정" })
+    .elementHandle();
+
+  await earlierOpener.click();
+  await wait(500);
+  const panelsWhileEarlierOpen = await panels();
+  await earlierOpener.evaluate((el) => {
+    el.disabled = true;
+  });
+  await page.keyboard.press("Escape");
+  await wait(700);
+  const panelsAfterEarlier = await panels();
+  const isFocusOnBody = await page.evaluate(
+    () => document.activeElement === document.body,
+  );
+  await earlierOpener.evaluate((el) => {
+    el.disabled = false;
+  });
+
+  await removedOpener.click();
+  await wait(500);
+  const panelsWhileOpen = await panels();
+  await removedOpener.evaluate((el) => el.remove());
+  await page.keyboard.press("Escape");
+  await wait(700);
+  const panelsAfter = await panels();
+  const isFocusOnEarlierOpener = await earlierOpener.evaluate(
+    (el) => document.activeElement === el,
+  );
+  pressResult(
+    panelsWhileEarlierOpen === 1 &&
+      panelsAfterEarlier === 0 &&
+      isFocusOnBody &&
+      panelsWhileOpen === 1 &&
+      panelsAfter === 0 &&
+      !isFocusOnEarlierOpener,
+    `연 버튼이 사라진 팝업을 닫으면: 포커스가 앞서 연 버튼에 ${isFocusOnEarlierOpener ? "있다" : "없다"} (기대 없다) · 패널 ${panelsWhileEarlierOpen} → ${panelsAfterEarlier} → ${panelsWhileOpen} → ${panelsAfter} (기대 1 → 0 → 1 → 0) · 앞 팝업을 닫은 뒤 포커스가 body 에 ${isFocusOnBody ? "있었다" : "없었다"} (기대 있었다)`,
+  );
+}
 // 누르면 닫히는 제출 버튼 — 첫 제출은 살고, 닫히는 중에 스크립트나 보조기기가 보낸 click 은 버려진다.
 // 데모에 팝업 안 폼이 없어 확인 버튼에 폼을 붙여 잰다
 if (!SELFTEST) {

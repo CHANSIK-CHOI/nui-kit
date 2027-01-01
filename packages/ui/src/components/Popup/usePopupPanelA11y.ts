@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { usePopupStore } from "./popup.store.js";
 
 const FOCUSABLE_SELECTOR = [
   "a[href]",
@@ -34,9 +35,15 @@ let blockedReturnFocus: HTMLElement | null = null;
 
 /** 팝업을 열기 전 요소로 포커스를 되돌린다 — 이미 포커스가 있으면 이어서 열린 팝업의 것이라 빼앗지 않는다 */
 function restoreFocus(lastFocusedElement: HTMLElement | null) {
+  const previouslyBlockedElement = blockedReturnFocus;
+  // 남은 팝업이 없으면 뒤 페이지의 `inert` 가 풀린 뒤라 다시 할 일이 없다. 적어 두면 나중의 다른 팝업이
+  // 이 요소로 포커스를 보낸다
+  const hasRemainingPopup = usePopupStore.getState().items.length > 0;
+  if (!hasRemainingPopup) blockedReturnFocus = null;
+
   if (hasFocusedElement()) return;
 
-  for (const element of [lastFocusedElement, blockedReturnFocus]) {
+  for (const element of [lastFocusedElement, previouslyBlockedElement]) {
     if (!element?.isConnected) continue;
 
     element.focus();
@@ -46,7 +53,7 @@ function restoreFocus(lastFocusedElement: HTMLElement | null) {
     }
   }
 
-  if (lastFocusedElement?.isConnected) {
+  if (hasRemainingPopup && lastFocusedElement?.isConnected) {
     blockedReturnFocus = lastFocusedElement;
   }
 }
