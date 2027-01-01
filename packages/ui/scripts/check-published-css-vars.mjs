@@ -17,7 +17,9 @@
  *   **BREAKING** 없앤 CSS 변수: `--nui-a`, `--nui-b`
  * 길면 쉼표 뒤에서 줄을 바꾼다. 윗줄과 다음 줄에 이름과 쉼표만 있을 때 이어 읽는다(설명 글에 나온 이름을 없앤 것으로 읽지 않으려고).
  * `changeset version` 이 changeset 을 CHANGELOG 로 옮긴 뒤에는 CHANGELOG 의 아직 안 나간 판에서 같은 줄을 읽는다.
- * 적은 이름이 새 빌드 어디에든 남아 있으면 그것도 실패다(CHANGELOG 가 틀린 말을 하게 된다).
+ * 적은 이름이 새 빌드 어디에든 남아 있으면 그것도 실패다(CHANGELOG 가 틀린 말을 하게 된다). 토큰은 선언만, 훅은 읽는 자리만 본다.
+ * 여러 CSS 파일이 선언하는 토큰을 한 파일에서만 없앨 때는 파일 이름을 함께 적는다. 파일마다 한 줄이다.
+ *   **BREAKING** 없앤 CSS 변수(`font-pretendard.css`): `--nui-a`
  *
  * 못 보는 것: 값만 바뀐 것, 이름은 남았는데 컴포넌트가 더는 읽지 않는 토큰, 프리셋 테마(`styles/themes/`),
  *   여러 자리에서 읽는 훅을 한 자리에서 새 이름 없이 뺀 것(안쪽 변수로 모은 것과 가를 수 없다),
@@ -47,14 +49,14 @@ const CHANGESETS = join(UI, "..", "..", ".changeset");
 const TOKEN = /^--nui-(?!_)[\w-]+$/;
 const HOOK = /var\(\s*(--nui-(?!_)[a-z0-9]+(?:-[a-z0-9]+)*--[\w-]+)/gi;
 const NAME_LIST = "[ \\t]*`--nui-[\\w-]+`(?:,[ \\t]*`--nui-[\\w-]+`)*";
-// 앞 갈래는 이름과 쉼표만 있는 줄들, 뒤 갈래는 그 한 줄이다
+// 괄호 안은 그 파일에서만 없앴다는 뜻이다. 이름은 앞 갈래가 이름과 쉼표만 있는 줄들, 뒤 갈래가 그 한 줄이다
 const REMOVED_LINE = new RegExp(
-  `\\*\\*BREAKING\\*\\* 없앤 CSS 변수:((?:[ \\t]*\\n)?${NAME_LIST}(?:,[ \\t]*\\n${NAME_LIST})*,?[ \\t]*$|.*)`,
+  `\\*\\*BREAKING\\*\\* 없앤 CSS 변수(?:\\(\`([\\w.-]+\\.css)\`\\))?:((?:[ \\t]*\\n)?${NAME_LIST}(?:,[ \\t]*\\n${NAME_LIST})*,?[ \\t]*$|.*)`,
   "gm",
 );
 
-/** 토큰을 선언한 자리. 수가 클수록 넓게 걸린다. */
-const REACH = { conditional: 0, component: 1, root: 2 };
+/** 토큰을 선언한 자리. 수가 클수록 넓게 걸린다. `mode` 는 다크와 `@media`, `conditional` 은 `@supports` 와 `@container` 다. */
+const REACH = { mode: 0, conditional: 1, component: 2, root: 3 };
 
 const namesIn = (text, pattern) =>
   new Set([...text.matchAll(pattern)].map((match) => match[1]));
@@ -92,12 +94,13 @@ function declarationsOf(css) {
 
 /** `:root, [data-theme=light]` 처럼 묶어도 `:root` 가 그대로 있으면 늘 걸린다. `html` 이나 `:where(:root)` 는 세지 않는다. */
 function reachOf({ outer, selectors }) {
-  if (outer) return REACH.conditional;
-  if (selectors.includes(":root")) return REACH.root;
-  const isConditional = selectors.every((selector) =>
-    /^@|\[data-theme/.test(selector),
-  );
-  return isConditional ? REACH.conditional : REACH.component;
+  const isMode =
+    /@media|\[data-theme/.test(outer) ||
+    selectors[0].startsWith("@media") ||
+    selectors.every((selector) => selector.includes("[data-theme"));
+  if (isMode) return REACH.mode;
+  if (outer || selectors[0].startsWith("@")) return REACH.conditional;
+  return selectors.includes(":root") ? REACH.root : REACH.component;
 }
 
 /**
@@ -131,14 +134,18 @@ function surfaceOf(styles) {
   return { tokens, hooks, reads };
 }
 
-/** 선언이 사라졌거나 전보다 좁은 자리에만 남은 토큰. */
+/** 선언이 사라졌거나 전보다 좁은 자리에만 남은 토큰. 파일에서 아예 사라졌으면 자리에 파일 이름만 적는다. */
 function lostTokens(published, built) {
   const lost = new Map();
   for (const [file, names] of Object.entries(published.tokens))
     for (const [name, reach] of names) {
       const builtReach = built.tokens[file]?.get(name) ?? -1;
       if (builtReach >= reach) continue;
-      const left = ["다크나 @media 같은 조건 블록", "컴포넌트 안"][builtReach];
+      const left = [
+        "다크나 @media 안",
+        "@supports 같은 조건 블록",
+        "컴포넌트 안",
+      ][builtReach];
       const place = left ? `${file} 의 기본 선언 — ${left}에만 남음` : file;
       lost.set(name, [...(lost.get(name) ?? []), place]);
     }
@@ -175,38 +182,63 @@ function lostHooks(published, built) {
 const lostNames = (published, built) =>
   new Map([...lostTokens(published, built), ...lostHooks(published, built)]);
 
+/** 한 파일에서만 없앤 이름의 열쇠. */
+const inFile = (file, name) => `${file} ${name}`;
+
 /**
- * 없앴다고 적은 이름. minor 나 major 로 올리는 changeset 과, CHANGELOG 에서 `version` 보다 위에 있는(아직 안 나간) 판만 읽는다.
+ * 없앴다고 적은 이름. 파일과 함께 적은 것은 `inFile` 로 든다. minor 나 major 로 올리는 changeset 과, CHANGELOG 에서 `version` 보다 위에 있는(아직 안 나간) 판만 읽는다.
  * @param {{ changesets: string[], changelog: string, version: string }} notes
  */
 function declaredRemovals({ changesets, changelog, version }) {
-  const bumps = changesets.filter((text) =>
-    /@nui-kit\/react["']?\s*:\s*["']?(?:minor|major)/.test(
-      text.split("---")[1] ?? "",
-    ),
-  );
-  const publishedAt = changelog.indexOf(`\n## ${version}\n`);
-  const unreleased = publishedAt < 0 ? "" : changelog.slice(0, publishedAt);
+  // CRLF 로 저장한 글도 같게 읽는다
+  const toLf = (text) => text.replaceAll("\r\n", "\n");
+  const bumps = changesets
+    .map(toLf)
+    .filter((text) =>
+      /@nui-kit\/react["']?\s*:\s*["']?(?:minor|major)/.test(
+        text.split("---")[1] ?? "",
+      ),
+    );
+  const log = toLf(changelog);
+  const publishedAt = log.indexOf(`\n## ${version}\n`);
+  const unreleased = publishedAt < 0 ? "" : log.slice(0, publishedAt);
   return new Set(
     [...bumps, unreleased].flatMap((text) =>
-      [...text.matchAll(REMOVED_LINE)].flatMap((line) => [
-        ...namesIn(line[1], /`(--nui-[\w-]+)`/g),
-      ]),
+      [...text.matchAll(REMOVED_LINE)].flatMap(([, file, list]) =>
+        [...namesIn(list, /`(--nui-[\w-]+)`/g)].map((name) =>
+          file ? inFile(file, name) : name,
+        ),
+      ),
     ),
   );
 }
 
-/** 새 빌드가 아직 선언하거나 읽는 이름. 일부 자리만 바뀐 것이라 없앴다고 적을 수 없다. */
+/** 새 빌드에 선언이 남은 토큰이나 읽는 자리가 남은 훅. 일부 자리만 바뀐 것이라 파일 없이는 없앴다고 적을 수 없다. */
 const isLeft = (built, name) =>
   built.hooks.has(name) ||
   Object.values(built.tokens).some((names) => names.has(name));
 
-/** @returns {{ undeclared: string[], untrue: string[] }} */
+/**
+ * 파일과 함께 적은 이름은 사라진 파일을 모두 적었을 때만 지나간다. 좁은 자리에 남은 것과 훅은 자리가 파일 이름이 아니라 걸린다.
+ * @returns {{ undeclared: string[], untrue: string[] }}
+ */
 function judge(lost, declared, built) {
+  const goneInFile = new Set(
+    [...lost].flatMap(([name, places]) =>
+      places.map((place) => inFile(place, name)),
+    ),
+  );
   return {
-    undeclared: [...lost.keys()].filter((name) => !declared.has(name)),
+    undeclared: [...lost]
+      .filter(
+        ([name, places]) =>
+          !declared.has(name) &&
+          !places.every((place) => declared.has(inFile(place, name))),
+      )
+      .map(([name]) => name),
     untrue: [...declared].filter(
-      (name) => !lost.has(name) || isLeft(built, name),
+      (entry) =>
+        !goneInFile.has(entry) && (!lost.has(entry) || isLeft(built, entry)),
     ),
   };
 }
@@ -218,7 +250,7 @@ if (process.argv.includes("--selftest")) {
     "button.css":
       ".nui-button{--nui-_h:1px;height:var(--nui-button--height, var(--nui-_h));top:var(--nui-wire, 0)}",
     "modes.css":
-      "@layer nui.tokens{:root{--nui-d:1px;--nui-m:1ms}@media(prefers-color-scheme: dark){:root:not([data-theme=light]){--nui-d:2px;--nui-n:1px}}:root[data-theme=dark]{--nui-d:2px;--nui-n:1px}@media(prefers-reduced-motion: reduce){:root{--nui-m:0ms}}}",
+      "@layer nui.tokens{:root{--nui-d:1px;--nui-m:1ms}@media(prefers-color-scheme: dark){:root:not([data-theme=light]){--nui-d:2px;--nui-n:1px}}:root[data-theme=dark]{--nui-d:2px;--nui-n:1px}@media(prefers-reduced-motion: reduce){:root{--nui-m:0ms}}@supports (color:red){:root{--nui-s:1px}}}",
     "popup.css":
       ".nui-popup{--nui-p:1px;border:var(--nui-popup--line, 1px)}.nui-popup__x{top:var(--nui-popup--line, 1px)}.nui-popup__y{box-shadow:0 var(--nui-popup--line, 1px),1px var(--nui-popup--line, 1px)}",
   };
@@ -232,6 +264,7 @@ if (process.argv.includes("--selftest")) {
   const note = (bump, body) =>
     `---\n${bump ? `"@nui-kit/react": ${bump}\n` : ""}---\n\n${body}\n`;
   const line = "**BREAKING** 없앤 CSS 변수: `--nui-a`";
+  const lineIn = (file) => line.replace("변수:", `변수(\`${file}\`):`);
   const withoutA = {
     "tokens.css": ":root{--nui-a-b:2px}",
     "index.css": ":root{--nui-a-b:2px}",
@@ -414,6 +447,42 @@ if (process.argv.includes("--selftest")) {
       "",
     ],
     [
+      "위반 @supports 에만 있던 이름이 @media 에만 남음",
+      {
+        "modes.css": base["modes.css"].replace(
+          "@supports (color:red)",
+          "@media print",
+        ),
+      },
+      {},
+      "--nui-s",
+      "",
+    ],
+    [
+      "위반 @supports 에만 있던 이름이 다크에만 남음",
+      {
+        "modes.css": base["modes.css"].replace(
+          "@supports (color:red){:root{",
+          "@supports (color:red){:root[data-theme=dark]{",
+        ),
+      },
+      {},
+      "--nui-s",
+      "",
+    ],
+    [
+      "통과 @supports 에만 있던 이름을 :root 로 옮김",
+      {
+        "modes.css": base["modes.css"].replace(
+          "@supports (color:red){:root{--nui-s:1px}}",
+          ":root{--nui-s:1px}",
+        ),
+      },
+      {},
+      "",
+      "",
+    ],
+    [
       "위반 두 겹 조건 안으로 옮김",
       movedB(
         "@media(width>1px){@supports (color:red){.nui-x{top:0}:root{--nui-a-b:2px}}}",
@@ -507,6 +576,74 @@ if (process.argv.includes("--selftest")) {
       },
       "--nui-a-b",
       "",
+    ],
+    [
+      "통과 CRLF 로 저장한 글에서 줄을 바꿔 적음",
+      withoutBoth,
+      {
+        changesets: [
+          note("minor", `${line},\n\`--nui-a-b\``).replaceAll("\n", "\r\n"),
+        ],
+      },
+      "",
+      "",
+    ],
+    [
+      "통과 CRLF 로 저장한 CHANGELOG 의 안 나간 판에 적음",
+      withoutA,
+      {
+        changelog: `# x\r\n\r\n## 1.1.0\r\n\r\n- ${line}\r\n\r\n## 1.0.0\r\n`,
+      },
+      "",
+      "",
+    ],
+    [
+      "통과 한 파일에서만 없애고 파일과 함께 적음",
+      { "tokens.css": withoutA["tokens.css"] },
+      { changesets: [note("minor", lineIn("tokens.css"))] },
+      "",
+      "",
+    ],
+    [
+      "통과 두 파일에서 없애고 파일마다 적음",
+      withoutA,
+      {
+        changesets: [
+          note("minor", `${lineIn("tokens.css")}\n\n${lineIn("index.css")}`),
+        ],
+      },
+      "",
+      "",
+    ],
+    [
+      "위반 한 파일에서만 없애고 파일 없이 적음",
+      { "tokens.css": withoutA["tokens.css"] },
+      { changesets: [note("minor", line)] },
+      "",
+      "--nui-a",
+    ],
+    [
+      "위반 두 파일에서 없애고 한 파일만 적음",
+      withoutA,
+      { changesets: [note("minor", lineIn("tokens.css"))] },
+      "--nui-a",
+      "",
+    ],
+    [
+      "위반 없애지 않은 파일을 적음",
+      { "tokens.css": withoutA["tokens.css"] },
+      { changesets: [note("minor", lineIn("index.css"))] },
+      "--nui-a",
+      "index.css --nui-a",
+    ],
+    [
+      "위반 그 파일의 다크에 남기고 파일과 함께 적음",
+      {
+        "tokens.css": `${withoutA["tokens.css"]}[data-theme=dark]{--nui-a:1px}`,
+      },
+      { changesets: [note("minor", lineIn("tokens.css"))] },
+      "--nui-a",
+      "tokens.css --nui-a",
     ],
   ];
   let failed = 0;
@@ -619,14 +756,27 @@ function countSurface({ tokens, hooks }) {
   counts.hooks = hooks.size;
 }
 
-/** 다 없앤 이름에만 붙여 넣을 줄을 준다. 일부가 남은 이름은 적어도 지나가지 않는다. */
-const removalGuide = (names) =>
-  names.length === 0
-    ? []
-    : [
-        "  약속한 기간이 지나 없애는 것이면 minor changeset 본문에 이 줄을 적고, 옮기는 방법을 다른 줄에 적는다:",
-        `    **BREAKING** 없앤 CSS 변수: ${names.map((name) => `\`${name}\``).join(", ")}`,
-      ];
+/**
+ * 붙여 넣을 줄. 다 없앤 이름은 한 줄에, 다른 파일에 남은 토큰은 사라진 파일마다 한 줄에 적는다.
+ * 좁은 자리에 남았거나 일부만 바뀐 이름은 적어도 지나가지 않아 뺀다.
+ */
+function removalGuide(undeclared, lost, built) {
+  const byFile = new Map();
+  for (const name of undeclared) {
+    const places = isLeft(built, name) ? lost.get(name) : [""];
+    if (places.some((place) => place && !place.endsWith(".css"))) continue;
+    for (const file of places)
+      byFile.set(file, [...(byFile.get(file) ?? []), `\`${name}\``]);
+  }
+  if (byFile.size === 0) return [];
+  return [
+    "  약속한 기간이 지나 없애는 것이면 minor changeset 본문에 이 줄을 적고, 옮기는 방법을 다른 줄에 적는다:",
+    ...[...byFile].map(
+      ([file, names]) =>
+        `    **BREAKING** 없앤 CSS 변수${file && `(\`${file}\`)`}: ${names.join(", ")}`,
+    ),
+  ];
+}
 
 function main() {
   if (!existsSync(join(UI, "styles")))
@@ -660,14 +810,13 @@ function main() {
   counts.declared = declared.size;
   const { undeclared, untrue } = judge(lost, declared, built);
 
-  const removed = undeclared.filter((name) => !isLeft(built, name));
   if (undeclared.length > 0)
     fail([
       `❌ npm 의 ${latest.version} 에 있던 공개 CSS 변수 ${undeclared.length}개가 새 빌드에 없거나 일부 자리에서 안 먹는다`,
       ...undeclared.map((name) => `  - ${name} (${lost.get(name).join(", ")})`),
       "  실수로 지웠으면 되살린다. 이름을 바꿨으면 옛 이름도 다음 minor 까지 함께 둔다(README 「버전 정책」).",
       "  훅은 `var(새 이름, var(옛 이름, 기본값))` 으로 읽으면 둘 다 먹는다. 일부 자리만 바뀐 훅은 이렇게 고친다.",
-      ...removalGuide(removed),
+      ...removalGuide(undeclared, lost, built),
       `  이 브랜치가 ${latest.version} 배포보다 오래됐으면 먼저 dev 를 합친다.`,
     ]);
   if (untrue.length > 0)
