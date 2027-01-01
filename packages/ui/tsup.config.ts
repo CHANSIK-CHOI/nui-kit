@@ -12,7 +12,7 @@ export default defineConfig({
     // - `default` 는 `.js`: Vite 개발 서버는 `.jsx` 를 미리 묶지 않는다. 그러면 CommonJS 인 `classnames` 가 그대로
     //   브라우저에 가서 `@storybook/nextjs-vite` 에서 ButtonLink 가 그려지지 않는다
     // ⚠️ 소스에서 `next/link.js` 로 적어 풀지 않는다 — 빌드는 되지만 서버가 보낸 주소에서 basePath 가 빠진다.
-    // Next 를 올릴 때 이 규칙이 그대로인지는 `verify:next-pages` 가, `default` 의 확장자는 `verify:pack` 이 본다.
+    // Next 를 올릴 때 이 규칙이 그대로인지는 `verify:next-pages` 가, 브라우저가 받는 확장자는 `verify:pack` 이 본다.
     next: "src/next.ts",
     // 컴포넌트별 서브패스 — 트리셰이킹 + 'use client' 경계 최소화
     button: "src/button.ts",
