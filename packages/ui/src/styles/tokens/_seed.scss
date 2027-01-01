@@ -1049,7 +1049,7 @@
     // 대화 상자 · 전체 팝업 · 드로어
     #{v("motion-duration-overlay-enter")}: var(#{v("motion-duration-6")});
     #{v("motion-duration-overlay-exit")}: var(#{v("motion-duration-4")});
-    // 옛 이름 여섯 — 0.2.0 에 나갔고 컴포넌트가 아직 읽는다. 컴포넌트가 새 이름으로 다 옮겨 오면 지운다.
+    // 옛 이름 여섯 — 0.2.0 에 나갔다. 킷에서 읽는 곳은 아래 `duration-pressed` 하나다. 컴포넌트를 다 옮기면 지운다.
     #{v("duration-1")}: var(#{v("motion-duration-1")});
     #{v("duration-2")}: var(#{v("motion-duration-2")});
     #{v("duration-3")}: var(#{v("motion-duration-3")});
