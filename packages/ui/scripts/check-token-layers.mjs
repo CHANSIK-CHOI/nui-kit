@@ -235,22 +235,35 @@ function innerVarRoleProblems(css) {
   return [...out];
 }
 
-/** 4) 절의 판정 — hover 블록에 든, 가만히 있는 면의 이름 목록 */
+/** hover 블록의 안쪽 코드 목록. 중괄호 깊이를 세어 블록 끝까지 읽는다 — `flattenScss` 를 거친 코드를 받는다 */
+function hoverBlocks(code) {
+  return [...code.matchAll(/(?<!:not\():hover[^{};]*\{/g)].map((m) => {
+    const start = m.index + m[0].length;
+    let end = start;
+    for (let depth = 1; depth > 0 && end < code.length; end++)
+      depth += { "{": 1, "}": -1 }[code[end]] ?? 0;
+    return code.slice(start, end);
+  });
+}
+
+/** 4) 절의 판정 — hover 블록에 든, 가만히 있는 면의 이름 목록. 바로 적은 이름은 한 파일에서 하나에 한 줄 */
 function hoverFaceProblems(css) {
-  const out = [];
-  // ⚠️ `[^}]*` 로 블록을 잡으면 `#{v("…")}` 의 `}` 에서 끊겨 두 번째 선언부터 못 본다.
-  //    실제로 Textfield 지우기 버튼의 hover 배경을 놓치고 있었다. 줄 첫머리의 `}` 까지 읽는다.
-  const hoverBlock = /:hover[^{]*\{([\s\S]*?)\n\s*\}/g;
-  for (const m of css.matchAll(hoverBlock)) {
-    for (const t of m[1].matchAll(/v\("([a-z0-9_-]+)"\)/g)) {
-      const next = HOVER_BG_FORBIDDEN.get(t[1]);
-      if (next) {
-        out.push(
-          `hover 배경에 '${t[1]}' 을 쓴다 — '${next}' 를 쓸 것 (design-system.md §2-3)`,
-        );
-      }
-    }
-  }
+  // 원문에서는 줄 첫머리의 첫 `}` 까지만 읽는다. 안쪽 블록이 있으면 거기서 끊기지만, `hoverBlocks` 가 보지 않는
+  // 주석 속 이름과 `:not(:hover)` 블록을 이 줄이 본다.
+  const untilFirstClose = [
+    ...css.matchAll(/:hover[^{]*\{([\s\S]*?)\n\s*\}/g),
+  ].map((m) => m[1]);
+  const names = new Set(
+    [...untilFirstClose, ...hoverBlocks(flattenScss(css))].flatMap((block) =>
+      [...block.matchAll(/v\("([a-z0-9_-]+)"\)/g)].map((m) => m[1]),
+    ),
+  );
+  const out = [...names]
+    .filter((name) => HOVER_BG_FORBIDDEN.has(name))
+    .map(
+      (name) =>
+        `hover 배경에 '${name}' 을 쓴다 — '${HOVER_BG_FORBIDDEN.get(name)}' 를 쓸 것 (design-system.md §2-3)`,
+    );
   return [...out, ...innerVarHoverProblems(css)];
 }
 
@@ -279,12 +292,7 @@ function innerVarHoverProblems(css) {
   const code = flattenScss(css);
   const values = innerVarValues(code);
   const out = new Set();
-  for (const m of code.matchAll(/(?<!:not\():hover[^{};]*\{/g)) {
-    const start = m.index + m[0].length;
-    let end = start;
-    for (let depth = 1; depth > 0 && end < code.length; end++)
-      depth += { "{": 1, "}": -1 }[code[end]] ?? 0;
-    const block = code.slice(start, end);
+  for (const block of hoverBlocks(code)) {
     // hover 블록 안에서 다시 넣은 값은 넣은 블록과 그 안쪽에서만 밖에서 넣은 값을 가린다.
     // 안쪽 셀렉터에서만 다시 넣었으면 그 셀렉터에 안 맞는 요소는 밖에서 넣은 값을 받으므로 둘 다 본다
     const inBlock = innerVarValues(block);
@@ -742,7 +750,7 @@ function literalProblems(css, file = "components/_x.scss", used) {
   return out;
 }
 
-// 검출력 시험 — `--selftest` (scripts.md §4). 위반 56 · 함정 25 · 통과 38 (119 사례). 하나라도 어긋나면 exit 1.
+// 검출력 시험 — `--selftest` (scripts.md §4). 위반 62 · 함정 26 · 통과 39 (127 사례). 하나라도 어긋나면 exit 1.
 // 사례 꼴 [label, fn, input, want] — want 는 검출 수(배열이면 길이, 문자열이면 1, null 이면 0).
 if (process.argv.includes("--selftest")) {
   const cases = [
@@ -955,6 +963,54 @@ if (process.argv.includes("--selftest")) {
       "함정 hover 밖의 가만히 있는 면",
       hoverFaceProblems,
       'a:hover {\n  color: inherit;\n}\na {\n  background-color: var(#{v("color-bg-neutral-faint")});\n}',
+      0,
+    ],
+    [
+      "위반 hover 안쪽 블록이 닫힌 뒤에 바로 적은 가만히 있는 면",
+      hoverFaceProblems,
+      'a:hover {\n  .b {\n    opacity: 1;\n  }\n  background-color: var(#{v("color-bg-brand-soft")});\n}',
+      1,
+    ],
+    [
+      "위반 hover 의 둘째 안쪽 블록에 바로 적은 가만히 있는 면",
+      hoverFaceProblems,
+      'a:hover {\n  .b {\n    opacity: 1;\n  }\n  .c {\n    background-color: var(#{v("color-bg-brand-soft")});\n  }\n}',
+      1,
+    ],
+    [
+      "위반 hover 안쪽 블록이 닫힌 뒤에 내부 변수에 바로 넣고 밖에서 받음",
+      hoverFaceProblems,
+      'a {\n  background-color: var(#{iv("button-main")});\n  &:hover {\n    .b {\n      opacity: 1;\n    }\n    #{iv("button-main")}: var(#{v("color-bg-brand-soft")});\n  }\n}',
+      1,
+    ],
+    [
+      "위반 옛 이름 — hover 안쪽 블록이 닫힌 뒤에 바로 적음",
+      hoverFaceProblems,
+      'a:hover {\n  .b {\n    opacity: 1;\n  }\n  background-color: var(#{v("control-bg-subtle")});\n}',
+      1,
+    ],
+    [
+      "위반 hover 블록의 주석에 적힌 가만히 있는 면",
+      hoverFaceProblems,
+      'a:hover {\n  // background-color: var(#{v("color-bg-brand-soft")});\n  color: inherit;\n}',
+      1,
+    ],
+    [
+      "위반 :not(:hover) 블록에 적은 가만히 있는 면",
+      hoverFaceProblems,
+      'a:not(:hover) {\n  background-color: var(#{v("color-bg-brand-soft")});\n}',
+      1,
+    ],
+    [
+      "통과 hover 안쪽 블록이 닫힌 뒤에 바로 적은 hover 이름",
+      hoverFaceProblems,
+      'a:hover {\n  .b {\n    opacity: 1;\n  }\n  background-color: var(#{v("color-bg-brand-soft-hover")});\n}',
+      0,
+    ],
+    [
+      "함정 안쪽 블록이 든 hover 가 끝난 뒤, 같은 부모 안의 가만히 있는 면",
+      hoverFaceProblems,
+      'a {\n  &:not(#{state("disabled")}):hover {\n    .b {\n      opacity: 1;\n    }\n    color: inherit;\n  }\n  .c {\n    background-color: var(#{v("color-bg-brand-soft")});\n  }\n}',
       0,
     ],
     [
