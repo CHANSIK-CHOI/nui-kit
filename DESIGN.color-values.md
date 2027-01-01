@@ -1,6 +1,6 @@
 # nui-kit DESIGN.color-values.md
 
-이 파일은 같은 폴더 `DESIGN.md` 의 짝이고, 색 생성기가 미리 뽑은 값만 다룬다. 기본 브랜드 색의 다크 값(Dark Values)을 싣고, 프리셋 185 색마다 뽑은 값(Preset Values)은 설명만 싣는다. 원칙과 값은 `DESIGN.md` 가 정본이고, 둘이 다르면 `DESIGN.md` 가 맞다. 킷의 기본 색은 이 파일과 같다. 프리셋 185 색과 `npx nui-theme` 로 만든 색은 아직 옛 생성기 값이다(`DESIGN.md` Known Gaps).
+이 파일은 같은 폴더 `DESIGN.md` 의 짝이고, 색 생성기가 미리 뽑은 값만 다룬다. 기본 브랜드 색의 다크 값(Dark Values)을 싣고, 프리셋 185 색마다 뽑은 값(Preset Values)은 설명만 싣는다. 원칙과 값은 `DESIGN.md` 가 정본이고, 둘이 다르면 `DESIGN.md` 가 맞다. 킷의 기본 색은 회색 옅은 면 다섯(`bg.neutral-soft` 와 그 hover, pressed, `bg.disabled`, `bg.subtle`)을 빼고 이 파일과 같다. 프리셋 185 색과 `npx nui-theme` 로 만든 색은 아직 옛 생성기 값이다(`DESIGN.md` Known Gaps).
 
 ## Dark Values
 
@@ -16,9 +16,9 @@
 | `text.on-secondary` | #000000 | `layer.basement` | 회색 1 #111112 |
 | `bg.neutral` | 회색 12 #eeeeef | `layer.default` | 회색 2 #1a191a |
 | `text.on-neutral` | 회색 1 #111112 | `layer.floating` | 회색 3 #232224 |
-| `bg.neutral-soft` | 회색 3 #232224 | `layer.inverse` | 회색 12 #eeeeef |
+| `bg.neutral-soft` | 회색 투명 3 #f7eaf714 | `layer.inverse` | 회색 12 #eeeeef |
 | `status.danger.solid` | 위험 9 #de3412 | `layer.overlay` | #00000080 (라이트와 같음) |
-| `status.danger.solid-hover` | #e65941 | `bg.disabled` | 회색 3 #232224 |
+| `status.danger.solid-hover` | #e65941 | `bg.disabled` | 회색 투명 3 #f7eaf714 |
 | `status.danger.on-solid` | #000000 | `bg.hover` | 회색 투명 3 #f7eaf714 |
 | `line.strong` | 회색 9 #706d73 | `line.default` | 회색 6 #3b3a3d |
 | `bg.track` | 회색 9 #706d73 | `line.subtle` | 회색 투명 3 #f7eaf714 |
@@ -37,9 +37,9 @@
 | `bg.brand-soft-pressed` | 브랜드 5 #41384c | `bg.secondary-hover` | 보조 10 #afa8b9 |
 | `bg.secondary-pressed` | hover 에 흰색 20% #bfb9c7 | `bg.secondary-soft` | 보조 3 #312e35 |
 | `bg.secondary-soft-hover` | 보조 4 #47434d | `bg.secondary-soft-pressed` | 보조 5 #5c5763 |
-| `bg.neutral-soft-hover` | 회색 4 #2a292c | `bg.neutral-soft-pressed` | 회색 5 #323033 |
+| `bg.neutral-soft-hover` | 회색 투명 4 #f5ecff1c | `bg.neutral-soft-pressed` | 회색 투명 5 #fbedfc24 |
 | `bg.neutral-subtle` | 회색 투명 4 #f5ecff1c | `bg.pressed` | 회색 투명 4 #f5ecff1c |
-| `bg.subtle` | 회색 3 #232224 | `bg.handle` | 회색 8 #625f65 |
+| `bg.subtle` | 회색 투명 3 #f7eaf714 | `bg.handle` | 회색 8 #625f65 |
 | `text.placeholder` | 회색 11 #b5b3b8 | `text.brand` | 브랜드 11 #bfafd2 |
 | `text.brand-strong` | 브랜드 12 #e5d8f6 | `text.secondary` | 보조 11 #d8cfe3 |
 | `text.secondary-strong` | 보조 12 #efe8f9 | `text.on-accent` | #ffffff (`text.on-brand` 와 같은 색) |
@@ -60,7 +60,7 @@
 
 ## Preset Values
 
-프리셋은 미리 골라 둔 입력 색 185 개다. 생성기 규칙은 `DESIGN.md` Colors Customizing 의 넷이다. 지금 결정(hover 규칙, pressed 20%, 기본 색 #6A5C7B, 보조 색, 다크 5번 예외, 브랜드 11번 옮김, 두 테마 포커스 규칙, 반전 면 위 번호)으로 185 색을 다시 뽑은 값은 값 파일 하나에 있고, 그 파일은 이 저장소에 아직 없다. 아래에서 「파일」은 그 값 파일이다. `DESIGN.md` [Colors 13번] 이 다시 재는 색 짝은 라이트 169, 다크 169 다.
+프리셋은 미리 골라 둔 입력 색 185 개다. 생성기 규칙은 `DESIGN.md` Colors Customizing 의 넷이다. 지금 결정(hover 규칙, pressed 20%, 기본 색 #6A5C7B, 보조 색, 다크 5번 예외, 브랜드 11번 옮김, 두 테마 포커스 규칙, 반전 면 위 번호)으로 185 색을 다시 뽑은 값은 값 파일 하나에 있고, 그 파일은 이 저장소에 아직 없다. 아래에서 「파일」은 그 값 파일이다. 2026-12-29 에 정한 둘은 파일에 아직 넣지 않았고, 아래 셈도 넣기 전 값이다. 첫째는 누름과 9번의 색 차이(ΔE) 하한 4 다(`DESIGN.md` [Colors 9번]). 막지 않은 183 색 가운데 브랜드 라이트 68, 다크 21, 보조 다크 27 색의 누름이 바뀐다. 둘째는 투명해진 `bg.subtle` 위에서 다시 재는 포커스 단이다(`DESIGN.md` [Colors 10번]). 라이트 1, 다크 11 색이 9번에서 11번으로 바뀐다. 기본 브랜드 색은 둘 다 그대로다. `DESIGN.md` [Colors 13번] 이 다시 재는 색 짝은 라이트 169, 다크 169 다.
 
 - 실은 것: 색마다 라이트와 다크의 브랜드 1~12, 회색 1~12, 투명 단(브랜드 a4~a7, 회색 a3~a7), hover(`--nui-color-brand-hover`), pressed(`--nui-color-brand-active`), 9번 위 글자색, 포커스 단, 반전 면 위 브랜드 글자와 포커스 링의 단, 보조 S(9번)와 그 위 글자색, 보조 1~12번과 hover, pressed, 막힘 여부와 까닭. 칸 뜻은 파일 머리 `meta.fields` 에 있고, 기본 색 #6A5C7B 도 `default` 로 한 줄 싣는다
 - 프리셋 185 색 가운데 검사에 막히는 색은 둘(108 Spring Lily, 161 Nyctophile Blue)이다. 막지 않은 183 색 가운데 hover 를 10번에서 옮긴 색은 32 이고, 나머지 151 색은 hover 가 10번과 같은 값이다
