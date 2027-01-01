@@ -174,6 +174,53 @@ async function readNameProblems(page) {
   return { problems, groups };
 }
 
+/**
+ * 3 의 기다림 — 요소를 움직이는 것이 모두 끝날 때까지 기다린다. 끝나면 true, 상한을 넘기면 false (scripts.md §10).
+ * 기대값이 아니라 포기하는 때다. 보통은 0.5초 안에 끝난다.
+ */
+const SETTLE_LIMIT_MS = 5000;
+
+/**
+ * 움직이는 것은 버튼이 아니라 버튼을 담은 팝업이다. `getAnimations()` 는 부른 요소의 것만 돌려주어 버튼에만 물으면
+ * 팝업이 커지는 동안에도 비어 있다. 그래서 조상까지 묻고, 아래 둘이 함께 맞을 때 끝난 것으로 본다.
+ *
+ *  · 도는 애니메이션이 없다. framer-motion 은 `CSSTransition` 이 아니라 `Animation` 으로 나온다.
+ *    `@keyframes` 는 뺀다. 지금은 끝없이 도는 로딩 아이콘뿐이라 기다리면 끝나지 않는다
+ *  · 조상의 transform 이 모두 제자리(없음 또는 단위행렬)다. 토스트와 FullPopup 은 보이고 나서 몇십 ms 뒤에야
+ *    애니메이션이 생기고, BottomSheet 는 스크립트가 프레임마다 직접 옮겨 위 목록에 아예 안 나온다 (2027-01-02 실측)
+ */
+const waitForMotionEnd = (locator, limit = SETTLE_LIMIT_MS) =>
+  locator.evaluate(async (node, limitMs) => {
+    const deadline = performance.now() + limitMs;
+    // 프레임이 아예 안 오면 rAF 만으로는 영원히 기다린다. 상한에서 함께 깬다
+    const frame = () =>
+      new Promise((resolve) => {
+        const timer = setTimeout(
+          () => resolve(false),
+          Math.max(0, deadline - performance.now()),
+        );
+        requestAnimationFrame(() => {
+          clearTimeout(timer);
+          resolve(true);
+        });
+      });
+    const isRunning = (a) =>
+      a.playState !== "finished" && !(a instanceof CSSAnimation);
+    const isMoving = () => {
+      for (let el = node; el; el = el.parentElement) {
+        if (el.getAnimations().some(isRunning)) return true;
+        const { transform } = getComputedStyle(el);
+        if (transform !== "none" && !new DOMMatrix(transform).isIdentity)
+          return true;
+      }
+      return false;
+    };
+    // 프레임 둘 — 여는 동작이 만든 전환이 생길 틈이다
+    if (!(await frame()) || !(await frame())) return false;
+    while (isMoving()) if (!(await frame())) return false;
+    return true;
+  }, limit);
+
 // 검출력 시험 — `--selftest` (scripts.md §4). dev 서버 없이 돈다 — BASE 접속 확인 앞에 둔다.
 if (process.argv.includes("--selftest")) {
   const selftestBrowser = await chromium.launch();
@@ -193,6 +240,16 @@ if (process.argv.includes("--selftest")) {
   const framesFlat =
     "@keyframes nui-spin-fade { 0% { opacity: 1; } 100% { opacity: 1; } }";
   const isSpinnerHit = (animations) => spinnerReduceProblem(animations) != null;
+  // 팝업이 0.5 → 1 로 커진다. 기다린 뒤의 버튼 폭이 44 가 아니면 도중에 잰 것이다
+  const isReadEarly = async (motion) => {
+    await selftestPage.setContent(
+      '<div id="panel" style="transform: scale(0.5)"><button style="width: 44px; height: 44px; padding: 0; border: 0"></button></div>',
+    );
+    await selftestPage.evaluate(motion);
+    const button = selftestPage.locator("button");
+    const settled = await waitForMotionEnd(button, 2000);
+    return !settled || (await button.boundingBox()).width !== 44;
+  };
   const cases = [
     ["위반 글자 11px", () => fontTooSmall(11), true],
     [
@@ -483,6 +540,71 @@ if (process.argv.includes("--selftest")) {
       "통과 details (summary 가 이름 노릇을 한다)",
       () => isNameHit("<details><summary>왜</summary>까닭</details>"),
       false,
+    ],
+    [
+      "통과 담은 팝업이 애니메이션으로 커진다 (끝까지 기다린다)",
+      () =>
+        isReadEarly(() => {
+          const panel = document.getElementById("panel");
+          panel.style.transform = "none";
+          panel.animate(
+            { transform: ["scale(0.5)", "scale(1)"] },
+            { duration: 300 },
+          );
+        }),
+      false,
+    ],
+    [
+      "통과 팝업이 300ms 뒤에야 커지기 시작한다 (시작 전에 재지 않는다)",
+      () =>
+        isReadEarly(() => {
+          setTimeout(() => {
+            document.getElementById("panel").style.transform = "none";
+          }, 300);
+        }),
+      false,
+    ],
+    [
+      "통과 팝업의 CSS 전환 (끝까지 기다린다)",
+      () =>
+        isReadEarly(() => {
+          const panel = document.getElementById("panel");
+          panel.style.transition = "transform 300ms";
+          panel.getBoundingClientRect();
+          panel.style.transform = "none";
+        }),
+      false,
+    ],
+    [
+      "통과 팝업이 transform 없이 폭만 자란다 (끝까지 기다린다)",
+      () =>
+        isReadEarly(() => {
+          const panel = document.getElementById("panel");
+          panel.style.transform = "none";
+          panel.style.width = "44px";
+          panel.firstElementChild.style.width = "100%";
+          panel.animate({ width: ["20px", "44px"] }, { duration: 300 });
+        }),
+      false,
+    ],
+    [
+      "통과 로딩 아이콘이 끝없이 돈다 (그것은 기다리지 않는다)",
+      () =>
+        isReadEarly(() => {
+          const panel = document.getElementById("panel");
+          panel.style.transform = "none";
+          panel.insertAdjacentHTML(
+            "beforebegin",
+            "<style>@keyframes spin { to { opacity: 0.4; } }</style>",
+          );
+          panel.style.animation = "spin 1s infinite";
+        }),
+      false,
+    ],
+    [
+      "위반 팝업이 끝내 제 크기가 되지 않는다 (상한에서 재지 못했다고 한다)",
+      () => isReadEarly(() => {}),
+      true,
     ],
   ];
   let failed = 0;
@@ -2099,6 +2221,9 @@ const TOUCH_TARGETS = [
   ],
 ];
 
+/** 움직임이 끝나지 않아 재지 못한 대상. 실패로 세고 영수증에 수로 남긴다 */
+let unstable = 0;
+
 {
   const ctx = await browser.newContext({ viewport: VIEWPORT });
   const page = await ctx.newPage();
@@ -2110,7 +2235,7 @@ const TOUCH_TARGETS = [
       try {
         await open(page);
       } catch {
-        warn(`${label}: 열지 못해 재지 못했다`);
+        bad(`${label}: 열지 못해 재지 못했다`);
         continue;
       }
     }
@@ -2122,19 +2247,17 @@ const TOUCH_TARGETS = [
       .then(() => true)
       .catch(() => false);
     if (!appeared) {
-      warn(`${label}: 요소를 찾지 못했다 (${selector})`);
+      bad(`${label}: 요소를 찾지 못했다 (${selector})`);
       continue;
     }
-    // 팝업·달력은 scale 0.98 → 1 로 등장한다. 도중에 재면 모든 치수가 0.99배로
-    // 나와 44 가 43 이 된다. 등장 모션의 상한(duration-6 = 300ms)을 넘겨 기다린다 —
-    // 예전에는 `duration-8 = 400ms` 를 근거로 적었는데 그 토큰은 2026-09-11 에 없어졌다
-    // (tokens.md §3-5). 500 은 지금 상한의 1.6배라 그대로 둔다.
-    //
-    // ⚠️ 고정 대기라 메인 스레드가 바쁘면 도중을 잡을 수 있다 — `check-press` 가 그래서
-    //    「값이 멈출 때까지」로 바꿨다(scripts.md §10). 여기는 대상이 25개라 재시도를
-    //    걸면 검사가 크게 느려지고, 지금까지 흔들린 적이 없어 고정 대기를 유지한다.
-    //    흔들리기 시작하면 그때 같은 방식으로 옮긴다.
-    await page.waitForTimeout(500);
+    // 팝업·달력은 작게 시작해 커지며 등장한다. 도중에 재면 44 가 43 이 된다 (scripts.md §10)
+    if (!(await waitForMotionEnd(el))) {
+      unstable += 1;
+      bad(
+        `${label}: 재지 못했다 — ${SETTLE_LIMIT_MS}ms 안에 움직임이 끝나지 않았다`,
+      );
+      continue;
+    }
     const { box, hit } = await el.evaluate((node) => {
       // 히트 영역이 박스 밖으로 나가므로 요소를 화면 가운데에 둔다.
       // 가장자리에 걸치면 탐침이 뷰포트 밖으로 나가 짧게 잰다.
@@ -2265,7 +2388,7 @@ await browser.close();
 
 // 영수증 — 마지막 줄. 없으면 끝까지 안 돈 것이다 (tail 로 잘라 읽다가 대비 절을 놓친 적이 있다 · 2026-09-10).
 const receipt = (exit) =>
-  `RECEIPT check-a11y scope=${SCOPE ? [...SCOPE].join(",") : "all"} contrast=${CONTRAST_TARGETS.filter((t) => inScope(t[1])).length}×2 ghost=${ghostChecks} touch=${TOUCH_TARGETS.filter((t) => inScope(t[1])).length} names=${namePages.length} failures=${failures.length} warnings=${warnings.length} exit=${exit}`;
+  `RECEIPT check-a11y scope=${SCOPE ? [...SCOPE].join(",") : "all"} contrast=${CONTRAST_TARGETS.filter((t) => inScope(t[1])).length}×2 ghost=${ghostChecks} touch=${TOUCH_TARGETS.filter((t) => inScope(t[1])).length} names=${namePages.length} unstable=${unstable} failures=${failures.length} warnings=${warnings.length} exit=${exit}`;
 
 if (warnings.length > 0) {
   console.warn(`\n⚠️  경고 ${warnings.length}건 — 실패는 아니다`);
