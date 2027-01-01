@@ -188,7 +188,7 @@ function useFieldScope({
       ) {
         hasWarned.current = true;
         console.warn(
-          `[nui-kit] Field: 한 범위에 입력이 둘 이상이라(id: ${entries.map(({ id }) => id).join(", ")}) 마지막 입력의 메시지와 에러 상태만 남는다. 입력마다 <Field.Item> 으로 감싼다.`,
+          `[nui-kit] Field: 한 범위에 입력이 둘 이상이라(id: ${entries.map(({ id }) => id).join(", ")}) 한 입력의 메시지와 에러 상태만 남는다. 입력마다 <Field.Item> 으로 감싼다.`,
         );
       }
     }
