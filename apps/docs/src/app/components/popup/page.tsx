@@ -150,6 +150,12 @@ export function Providers({ children }) {
   return <PopupHost>{children}</PopupHost>;
 }`}</code>
       </pre>
+      <div className="doc-note doc-note--warn">
+        <code>transform</code> · <code>filter</code> · <code>perspective</code>{" "}
+        는 <code>body</code> 안의 <code>div</code> 에 둔다. <code>body</code> 에
+        두면 팝업이 화면이 아니라 <code>body</code> 를 기준으로 놓여, 긴
+        페이지에서는 화면 밖에 뜬다.
+      </div>
 
       <h2>훅의 모양</h2>
       <p>

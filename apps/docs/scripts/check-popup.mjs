@@ -188,16 +188,23 @@ const widthBrowser = await chromium.launch({
 const measureBackground = (p) =>
   p.evaluate(() => ({
     bodyWidth: document.body.getBoundingClientRect().width,
+    /** 문서 맨 위에서 잰 body 상자의 위끝 */
+    bodyTop: document.body.getBoundingClientRect().top + window.scrollY,
+    bodyPosition: getComputedStyle(document.body).position,
+    htmlPaddingRight: getComputedStyle(document.documentElement).paddingRight,
+    htmlDirection: getComputedStyle(document.documentElement).direction,
     headingLeft: document.querySelector("h1").getBoundingClientRect().left,
+    headingTop: document.querySelector("h1").getBoundingClientRect().top,
     scrollbar: window.innerWidth - document.documentElement.clientWidth,
     scrollY: Math.round(window.scrollY),
     panels: document.querySelectorAll(".nui-popup__panel").length,
   }));
 const hasShifted = (before, after) =>
   Math.abs(after.bodyWidth - before.bodyWidth) > SHIFT_TOLERANCE ||
-  Math.abs(after.headingLeft - before.headingLeft) > SHIFT_TOLERANCE;
+  Math.abs(after.headingLeft - before.headingLeft) > SHIFT_TOLERANCE ||
+  Math.abs(after.headingTop - before.headingTop) > SHIFT_TOLERANCE;
 const describeShift = (before, after) =>
-  `body ${before.bodyWidth} → ${after.bodyWidth} · h1 왼끝 ${before.headingLeft} → ${after.headingLeft}`;
+  `body ${before.bodyWidth} → ${after.bodyWidth} · h1 왼끝 ${before.headingLeft} → ${after.headingLeft} · h1 위끝 ${before.headingTop} → ${after.headingTop}`;
 // locator.click 은 버튼을 화면 안으로 스크롤한다 — 잠그기 전 위치가 바뀌므로 DOM 으로 누른다
 const pressByText = async (p, text) => {
   await p.evaluate(
@@ -232,6 +239,27 @@ const findWrongCondition = (before, opened, expected) => {
   }
   if (before.scrollY !== expected.scrollY) {
     return `scrollY 가 ${before.scrollY} (기대 ${expected.scrollY})`;
+  }
+  if (expected.bodyTop !== undefined && before.bodyTop !== expected.bodyTop) {
+    return `body 위끝이 ${before.bodyTop} (기대 ${expected.bodyTop})`;
+  }
+  if (
+    expected.bodyPosition !== undefined &&
+    before.bodyPosition !== expected.bodyPosition
+  ) {
+    return `body 의 position 이 ${before.bodyPosition} (기대 ${expected.bodyPosition})`;
+  }
+  if (
+    expected.htmlPaddingRight !== undefined &&
+    before.htmlPaddingRight !== expected.htmlPaddingRight
+  ) {
+    return `html 의 padding-right 가 ${before.htmlPaddingRight} (기대 ${expected.htmlPaddingRight})`;
+  }
+  if (
+    expected.htmlDirection !== undefined &&
+    before.htmlDirection !== expected.htmlDirection
+  ) {
+    return `html 의 direction 이 ${before.htmlDirection} (기대 ${expected.htmlDirection})`;
   }
   if (opened.panels !== 1) return `열린 팝업이 ${opened.panels} (기대 1)`;
   return null;
@@ -341,6 +369,86 @@ const measureAlwaysScrollable = async () => {
   });
 };
 
+// 소비자가 `body` 에 둔 폭과 여백 — 잠그면 body 가 고정돼 폭과 가운데 맞춤이 무시되고 여백 겹침이 풀렸다.
+// `bodyTop` 은 스타일이 정말 걸렸는지 보는 측정 조건이다. 겹치는 꼴은 8 과 20 이 겹쳐 20 이어야 한다.
+// `bodyPosition` · `htmlPaddingRight` · `htmlDirection` 도 같은 조건이고, `bodyTop` 만으로는 걸렸는지 모르는 줄에만 적는다.
+// `.doc-shell` 이 1440 에서 body 의 첫 흐름 자식이다(그 앞의 모바일 머리는 `display: none`)
+// `display: contents` 로 감싼 상자는 높이가 0 이라, 첫 흐름 자식을 높이로 찾으면 겹친 여백을 놓친다.
+// 소비자의 `position: relative` 는 `@layer` 밖이라 킷의 `fixed` 를 이긴다. 그때도 폭이 그대로여야 하고,
+// 소비자가 `html` 에 둔 여백을 덮거나 지워서 맞추면 안 된다. `scrollY` 를 안 적으면 200 까지 내리고 연다
+const CONSUMER_BODY_STYLES = [
+  {
+    label: "소비자 body 에 max-width 와 margin: 0 auto",
+    css: "body { margin: 0 auto; max-width: 1000px }",
+    bodyTop: 0,
+  },
+  {
+    label: "소비자 body 에 margin: 8px",
+    css: "body { margin: 8px }",
+    bodyTop: 8,
+  },
+  {
+    label: "소비자 body 의 여백과 첫 자식의 여백이 겹침",
+    css: "body { margin: 8px } body > .doc-shell { margin-top: 20px }",
+    bodyTop: 20,
+  },
+  {
+    label: "소비자가 페이지를 display: contents 로 감싸고 여백이 겹침",
+    css: "body { margin: 8px } body > .doc-shell { display: contents } .doc-shell > .doc-sidebar { display: none } .doc-shell > .doc-main { margin-top: 20px }",
+    bodyTop: 20,
+  },
+  {
+    label: "소비자 body 에 position: relative",
+    css: "body { position: relative }",
+    bodyTop: 0,
+    bodyPosition: "relative",
+  },
+  {
+    label: "소비자 body 에 position: relative · 맨 위에서 열기",
+    css: "body { position: relative }",
+    bodyTop: 0,
+    bodyPosition: "relative",
+    scrollY: 0,
+  },
+  {
+    label:
+      "소비자 html 에 padding-right: 40px !important · body 에 position: relative",
+    css: "html { padding-right: 40px !important } body { position: relative }",
+    bodyTop: 0,
+    bodyPosition: "relative",
+    htmlPaddingRight: "40px",
+  },
+  {
+    label:
+      "소비자 html 에 direction: rtl · body 에 position: relative · 맨 위에서 열기",
+    css: "html { direction: rtl } body { position: relative }",
+    bodyTop: 0,
+    bodyPosition: "relative",
+    htmlDirection: "rtl",
+    scrollY: 0,
+  },
+];
+const measureConsumerBody = async ({
+  label,
+  css,
+  bodyTop,
+  bodyPosition,
+  htmlPaddingRight,
+  htmlDirection,
+  scrollY = WIDTH_SCROLL_Y,
+}) => {
+  const p = await openWidthPage(widthBrowser, 1440, `${SCROLLBAR_CSS} ${css}`);
+  if (scrollY > 0) await scrollDown(p);
+  return measureOpenAndClose(p, label, {
+    scrollbar: SCROLLBAR_WIDTH,
+    scrollY,
+    bodyTop,
+    bodyPosition,
+    htmlPaddingRight,
+    htmlDirection,
+  });
+};
+
 const WIDTH_VIEWPORTS = [775, 1335, 1440];
 const widthMeasurements = WIDTH_VIEWPORTS.map(measureViewport);
 if (!SELFTEST) {
@@ -352,6 +460,13 @@ if (!SELFTEST) {
   );
 }
 const widthResults = (await Promise.all(widthMeasurements)).flat();
+if (!SELFTEST) {
+  // 위와 한꺼번에 열면 페이지가 열이라 닫힘이 고정 대기(700ms)를 넘길 수 있다 — 끝난 뒤에 연다
+  const consumerBodyResults = await Promise.all(
+    CONSUMER_BODY_STYLES.map(measureConsumerBody),
+  );
+  widthResults.push(...consumerBodyResults.flat());
+}
 await widthBrowser.close();
 for (const { passed, message } of widthResults) {
   widthChecks += 1;

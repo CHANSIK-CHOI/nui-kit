@@ -15,6 +15,71 @@ type UsePopupHostA11yParams = {
 };
 
 /**
+ * 잠그기 전과 뒤의 세로 자리를 견줄 첫 자식. 없으면 `undefined`.
+ *
+ * `fixed` 와 `sticky` 는 뺀다. 잠글 때 자리가 달라지는 까닭이 여백 겹침이 아니라서
+ * 그것에 맞추면 페이지 전체가 어긋난다. 높이가 0 인 것(빈 모달 자리 따위)도 뺀다. 빈 상자는
+ * 여백이 겹칠 때 뒤 내용과 다르게 움직인다. `display: contents` 는 상자가 없어 높이가 늘 0 이므로
+ * 건너뛰지 않고 그 안에서 찾는다.
+ */
+const findFirstFlowChild = (parent: Element): Element | undefined => {
+  for (const child of Array.from(parent.children)) {
+    const { display, position } = getComputedStyle(child);
+    if (display === "contents") {
+      const nestedChild = findFirstFlowChild(child);
+      if (nestedChild) return nestedChild;
+      continue;
+    }
+    if (child.getBoundingClientRect().height === 0) continue;
+    if (position === "static" || position === "relative") return child;
+  }
+  return undefined;
+};
+
+type HtmlPaddingRecord = {
+  /** 우리가 두기 전 인라인 값과 우선순위. 없었으면 빈 문자열 */
+  previousValue: string;
+  previousPriority: string;
+  /** 우리가 둔 뒤 브라우저가 돌려준 인라인 값. 남이 바꿨는지 견줄 때 쓴다 */
+  appliedValue: string;
+};
+
+/** `html` 의 오른쪽 여백을 지금 계산된 값에서 `extraWidth` 만큼 늘리고, 되돌릴 때 쓸 기록을 돌려준다 */
+const addHtmlPaddingRight = (extraWidth: number): HtmlPaddingRecord => {
+  const root = document.documentElement;
+  const { style } = root;
+  const previousValue = style.getPropertyValue("padding-right");
+  const previousPriority = style.getPropertyPriority("padding-right");
+  const currentPadding = Number.parseFloat(getComputedStyle(root).paddingRight);
+  // 프로젝트가 스타일시트에서 `!important` 로 둔 여백에도 지지 않게 한다
+  style.setProperty(
+    "padding-right",
+    `${currentPadding + extraWidth}px`,
+    "important",
+  );
+  return {
+    previousValue,
+    previousPriority,
+    appliedValue: style.getPropertyValue("padding-right"),
+  };
+};
+
+/** 팝업이 열린 동안 남이 값을 바꿨으면 건드리지 않는다 */
+const restoreHtmlPaddingRight = ({
+  previousValue,
+  previousPriority,
+  appliedValue,
+}: HtmlPaddingRecord) => {
+  const { style } = document.documentElement;
+  if (style.getPropertyValue("padding-right") !== appliedValue) return;
+  if (previousValue === "") {
+    style.removeProperty("padding-right");
+    return;
+  }
+  style.setProperty("padding-right", previousValue, previousPriority);
+};
+
+/**
  * 팝업이 떠 있는 동안의 문서 전체 처리: 배경 스크롤 잠금 + 배경 inert.
  *
  * ⚠️ 특정 루트 요소(`#__next` 같은 것)를 찾아 inert 처리하지 않는다.
@@ -31,6 +96,8 @@ export default function usePopupHostA11y({
   const lockedPathnameRef = useRef<string | null>(null);
   const isScrollLockedRef = useRef(false);
   const hasPopupRef = useRef(hasPopup);
+  /** `html` 의 오른쪽 여백을 늘렸을 때의 기록. 늘리지 않았으면 `null` */
+  const htmlPaddingRef = useRef<HtmlPaddingRecord | null>(null);
   /** inert 를 우리가 건 요소들과, 걸기 전 aria-hidden 원래값 */
   const inertedRef = useRef<Map<HTMLElement, string | null>>(new Map());
 
@@ -41,6 +108,10 @@ export default function usePopupHostA11y({
     document.body.classList.remove(PREVENT_SCROLL_CLASS);
     document.body.style.removeProperty(SCROLL_LOCK_TOP_VAR);
     document.body.style.removeProperty(SCROLL_LOCK_GAP_VAR);
+    if (htmlPaddingRef.current) {
+      restoreHtmlPaddingRight(htmlPaddingRef.current);
+      htmlPaddingRef.current = null;
+    }
     // ⚠️ **경로가 바뀌었으면 되돌리지 않는다** (LayerPopup.md §6 「스크롤 잠금과 주소」).
     //    팝업 안 링크로 이동하면 body 가 고정돼 라우터의 「맨 위로」가 효과가 없고, 경로가 바뀌어
     //    팝업이 닫힐 때 이 줄이 **새 페이지에서** 이전 위치로 되돌렸다 — 문서 사이트 모바일 목차에서
@@ -108,15 +179,39 @@ export default function usePopupHostA11y({
       // 사라지면 `scrollbar-gutter` 로 남긴 자리를 빼지 않은 창 폭을 준다
       const root = document.documentElement;
       const widthBeforeLock = root.getBoundingClientRect().width;
-      document.body.classList.add(PREVENT_SCROLL_CLASS);
-      const widenedBy = root.getBoundingClientRect().width - widthBeforeLock;
-      if (widenedBy > 0) {
-        document.body.style.setProperty(SCROLL_LOCK_GAP_VAR, `${widenedBy}px`);
-      }
+      const firstFlowChild = findFirstFlowChild(document.body);
+      const childTopBeforeLock = firstFlowChild?.getBoundingClientRect().top;
+      // 클래스보다 먼저 적는다. 나중에 적으면 소비자가 body 에 `transition: all` 을 둔 페이지에서 `top` 이
+      // 전환되는 도중의 자리를 아래에서 재게 된다
       document.body.style.setProperty(
         SCROLL_LOCK_TOP_VAR,
         `${scrollTopRef.current}px`,
       );
+      document.body.classList.add(PREVENT_SCROLL_CLASS);
+      const widenedBy = root.getBoundingClientRect().width - widthBeforeLock;
+      if (widenedBy > 0) {
+        // 프로젝트가 `@layer` 밖에서 body 에 `position` 을 두면 킷의 `fixed` 가 져서 `right` 가 폭을
+        // 줄이지 못한다. 그때는 body 를 담은 `html` 의 여백으로 줄인다. `right` 는 함께 적지 않는다.
+        // rtl 의 `relative` 에서는 `right` 가 `left` 를 이겨 내용이 그만큼 옆으로 밀린다
+        if (getComputedStyle(document.body).position === "fixed") {
+          document.body.style.setProperty(
+            SCROLL_LOCK_GAP_VAR,
+            `${widenedBy}px`,
+          );
+        } else {
+          htmlPaddingRef.current = addHtmlPaddingRight(widenedBy);
+        }
+      }
+      // body 를 고정하면 body 의 위 여백과 첫 자식의 위 여백이 더는 겹치지 않아(margin collapsing) 내용이
+      // 내려간다. 옮겨 간 만큼 더 올린다. 풀 때 되돌릴 위치(`scrollTopRef`)는 그대로다
+      if (firstFlowChild && childTopBeforeLock !== undefined) {
+        const movedDownBy =
+          firstFlowChild.getBoundingClientRect().top - childTopBeforeLock;
+        document.body.style.setProperty(
+          SCROLL_LOCK_TOP_VAR,
+          `${scrollTopRef.current + movedDownBy}px`,
+        );
+      }
       isScrollLockedRef.current = true;
     }
 
