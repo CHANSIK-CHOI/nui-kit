@@ -207,8 +207,10 @@ export default function FieldPage() {
           label="그룹이 필수면 항목은 조용하다"
           note="점은 그룹 라벨 하나 · aria-required 는 항목마다"
         >
-          <Field required>
-            <FieldLabel as="span">수신 채널</FieldLabel>
+          <Field required role="group" aria-labelledby="field-channel-label">
+            <FieldLabel as="span" id="field-channel-label">
+              수신 채널
+            </FieldLabel>
             <FieldItem optionalLabel="선택">
               <Checkbox />
               <FieldLabel>이메일</FieldLabel>
@@ -257,8 +259,10 @@ export default function FieldPage() {
           label="Item 의 에러는 Item 까지"
           note="안쪽 라벨만 빨갛고 바깥 라벨은 아니다"
         >
-          <Field>
-            <FieldLabel as="span">배송지</FieldLabel>
+          <Field role="group" aria-labelledby="field-error-address-label">
+            <FieldLabel as="span" id="field-error-address-label">
+              배송지
+            </FieldLabel>
             <FieldItem direction="column" align="start">
               <FieldLabel>상세 주소</FieldLabel>
               <Textfield
@@ -310,16 +314,26 @@ export default function FieldPage() {
 
       <Example
         row={false}
-        caption="row 에 컨트롤이 둘이어도 입력 열에 순서대로 쌓이고 Footer 는 그 아래다"
+        caption="row 에 FieldItem 이 둘이어도 입력 열에 순서대로 쌓이고 Footer 는 그 아래다"
       >
         <Field
           direction="row"
           align="start"
+          role="group"
+          aria-labelledby="field-row-address-label"
           infoMessage="검색 뒤 상세 주소를 적어 주세요"
         >
-          <FieldLabel>주소</FieldLabel>
-          <Textfield placeholder="우편번호" />
-          <Textfield placeholder="상세 주소" />
+          <FieldLabel as="span" id="field-row-address-label">
+            주소
+          </FieldLabel>
+          <FieldItem direction="column" align="start">
+            <FieldLabel>우편번호</FieldLabel>
+            <Textfield placeholder="06236" />
+          </FieldItem>
+          <FieldItem direction="column" align="start">
+            <FieldLabel>상세 주소</FieldLabel>
+            <Textfield placeholder="동 · 호수" />
+          </FieldItem>
         </Field>
       </Example>
 
@@ -353,13 +367,50 @@ export default function FieldPage() {
       </div>
 
       <h2>Field.Item</h2>
-      <p>Field 안에서 하위 그룹을 만든다. 자체 id 범위와 에러 상태를 갖는다.</p>
-      <Example row={false} caption="FieldItem 은 기본이 row 방향이다">
-        <Field>
-          <FieldLabel>배송지</FieldLabel>
+      <p>
+        Field 안에서 하위 그룹을 만든다. 자체 id 범위와 에러 상태를 갖는다. 기본
+        방향은 <code>row</code> 다.
+      </p>
+      <p>
+        입력이 둘 이상이면 입력마다 <code>Field.Item</code> 과{" "}
+        <code>Field.Label</code> 을 하나씩 둔다. 한 범위에 입력을 둘 넣으면 둘이
+        같은 <code>id</code> 를 받아 라벨이 첫 입력에만 이어진다.
+      </p>
+      <p>
+        묶음의 라벨은 <code>as=&quot;span&quot;</code> 으로 두고,{" "}
+        <code>Field</code> 에 <code>role=&quot;group&quot;</code> 과{" "}
+        <code>aria-labelledby</code> 를 준다. 스크린리더가 그 라벨을 묶음의
+        이름으로 읽는다. <code>CheckboxGroup</code> 과 <code>RadioGroup</code>{" "}
+        은 <code>Field</code> 의 라벨을 스스로 이름으로 쓴다. 이 둘을 넣을 때는{" "}
+        <code>Field</code> 의 <code>role</code> 과 <code>aria-labelledby</code>,
+        라벨의 <code>id</code> 를 주지 않는다.
+      </p>
+      <Example
+        row={false}
+        caption="입력마다 FieldItem 과 FieldLabel 을 하나씩 둔다"
+        code={`<Field role="group" aria-labelledby="address-label">
+  <FieldLabel as="span" id="address-label">배송지</FieldLabel>
+  <FieldItem direction="column" align="start">
+    <FieldLabel>우편번호</FieldLabel>
+    <Textfield placeholder="06236" />
+  </FieldItem>
+  <FieldItem direction="column" align="start">
+    <FieldLabel>상세 주소</FieldLabel>
+    <Textfield placeholder="동 · 호수" />
+  </FieldItem>
+</Field>`}
+      >
+        <Field role="group" aria-labelledby="field-item-address-label">
+          <FieldLabel as="span" id="field-item-address-label">
+            배송지
+          </FieldLabel>
           <FieldItem direction="column" align="start">
-            <Textfield placeholder="우편번호" />
-            <Textfield placeholder="상세 주소" />
+            <FieldLabel>우편번호</FieldLabel>
+            <Textfield placeholder="06236" />
+          </FieldItem>
+          <FieldItem direction="column" align="start">
+            <FieldLabel>상세 주소</FieldLabel>
+            <Textfield placeholder="동 · 호수" />
           </FieldItem>
         </Field>
       </Example>
