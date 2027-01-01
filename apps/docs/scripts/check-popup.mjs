@@ -190,6 +190,8 @@ const measureBackground = (p) =>
     bodyWidth: document.body.getBoundingClientRect().width,
     /** 문서 맨 위에서 잰 body 상자의 위끝 */
     bodyTop: document.body.getBoundingClientRect().top + window.scrollY,
+    bodyPosition: getComputedStyle(document.body).position,
+    htmlPaddingRight: getComputedStyle(document.documentElement).paddingRight,
     headingLeft: document.querySelector("h1").getBoundingClientRect().left,
     headingTop: document.querySelector("h1").getBoundingClientRect().top,
     scrollbar: window.innerWidth - document.documentElement.clientWidth,
@@ -239,6 +241,18 @@ const findWrongCondition = (before, opened, expected) => {
   }
   if (expected.bodyTop !== undefined && before.bodyTop !== expected.bodyTop) {
     return `body 위끝이 ${before.bodyTop} (기대 ${expected.bodyTop})`;
+  }
+  if (
+    expected.bodyPosition !== undefined &&
+    before.bodyPosition !== expected.bodyPosition
+  ) {
+    return `body 의 position 이 ${before.bodyPosition} (기대 ${expected.bodyPosition})`;
+  }
+  if (
+    expected.htmlPaddingRight !== undefined &&
+    before.htmlPaddingRight !== expected.htmlPaddingRight
+  ) {
+    return `html 의 padding-right 가 ${before.htmlPaddingRight} (기대 ${expected.htmlPaddingRight})`;
   }
   if (opened.panels !== 1) return `열린 팝업이 ${opened.panels} (기대 1)`;
   return null;
@@ -350,7 +364,11 @@ const measureAlwaysScrollable = async () => {
 
 // 소비자가 `body` 에 둔 폭과 여백 — 잠그면 body 가 고정돼 폭과 가운데 맞춤이 무시되고 여백 겹침이 풀렸다.
 // `bodyTop` 은 스타일이 정말 걸렸는지 보는 측정 조건이다. 겹치는 꼴은 8 과 20 이 겹쳐 20 이어야 한다.
+// `bodyPosition` 과 `htmlPaddingRight` 도 같은 조건이고, `bodyTop` 만으로는 걸렸는지 모르는 줄에만 적는다.
 // `.doc-shell` 이 1440 에서 body 의 첫 흐름 자식이다(그 앞의 모바일 머리는 `display: none`)
+// `display: contents` 로 감싼 상자는 높이가 0 이라, 첫 흐름 자식을 높이로 찾으면 겹친 여백을 놓친다.
+// 소비자의 `position: relative` 는 `@layer` 밖이라 킷의 `fixed` 를 이긴다. 그때도 폭이 그대로여야 하고,
+// 소비자가 `html` 에 둔 여백을 덮거나 지워서 맞추면 안 된다. `scrollY` 를 안 적으면 200 까지 내리고 연다
 const CONSUMER_BODY_STYLES = [
   {
     label: "소비자 body 에 max-width 와 margin: 0 auto",
@@ -367,14 +385,48 @@ const CONSUMER_BODY_STYLES = [
     css: "body { margin: 8px } body > .doc-shell { margin-top: 20px }",
     bodyTop: 20,
   },
+  {
+    label: "소비자가 페이지를 display: contents 로 감싸고 여백이 겹침",
+    css: "body { margin: 8px } body > .doc-shell { display: contents } .doc-shell > .doc-sidebar { display: none } .doc-shell > .doc-main { margin-top: 20px }",
+    bodyTop: 20,
+  },
+  {
+    label: "소비자 body 에 position: relative",
+    css: "body { position: relative }",
+    bodyTop: 0,
+    bodyPosition: "relative",
+  },
+  {
+    label: "소비자 body 에 position: relative · 맨 위에서 열기",
+    css: "body { position: relative }",
+    bodyTop: 0,
+    bodyPosition: "relative",
+    scrollY: 0,
+  },
+  {
+    label: "소비자 html 에 padding-right: 40px · body 에 position: relative",
+    css: "html { padding-right: 40px } body { position: relative }",
+    bodyTop: 0,
+    bodyPosition: "relative",
+    htmlPaddingRight: "40px",
+  },
 ];
-const measureConsumerBody = async ({ label, css, bodyTop }) => {
+const measureConsumerBody = async ({
+  label,
+  css,
+  bodyTop,
+  bodyPosition,
+  htmlPaddingRight,
+  scrollY = WIDTH_SCROLL_Y,
+}) => {
   const p = await openWidthPage(widthBrowser, 1440, `${SCROLLBAR_CSS} ${css}`);
-  await scrollDown(p);
+  if (scrollY > 0) await scrollDown(p);
   return measureOpenAndClose(p, label, {
     scrollbar: SCROLLBAR_WIDTH,
-    scrollY: WIDTH_SCROLL_Y,
+    scrollY,
     bodyTop,
+    bodyPosition,
+    htmlPaddingRight,
   });
 };
 
