@@ -23,11 +23,15 @@
  *    박스가 아니라 `elementFromPoint` 로 실제 눌리는 범위를 잰다.
  *    24px 미만은 실패, 44px 미만은 경고. 이유가 적힌 예외는 통과.
  * 4. 글자 최소 12px — `.nui-*` 의 직접 텍스트 (design.md TY5)
+ * 5. id 와 그룹 이름 — `nav.ts` 에 있는 **모든 페이지**. 겹친 id, 없는 id 를 가리키는 `label for` 와
+ *    `aria-labelledby`, 이름 없는 그룹을 실패로 본다. 처음 그려진 화면만 본다 —
+ *    열어야 나오는 것(팝업 · 달력 · 목록)은 보지 않는다.
  *
  * 사용: dev server 기동 후  node scripts/check-a11y.mjs [baseUrl]
  *       node scripts/check-a11y.mjs --selftest   검출력 시험(dev 서버 없이)
  */
 import { chromium } from "playwright";
+import { readFileSync } from "node:fs";
 
 // 글자 최소 — design.md TY5 (2026-11-19) — 12px 은 칩과 배지 자리.
 // 12px 의 자리 판정(칩, 배지)은 안 본다 — 자리 목록이 생기면 더한다.
@@ -121,8 +125,63 @@ function spinnerReduceProblem(animations) {
   return null;
 }
 
+/** 5 의 판정 ① — 페이지 안에서 돈다. 겹친 id 와 없는 id 를 가리키는 속성 */
+const READ_ID_PROBLEMS = () => {
+  const describe = (el) =>
+    `<${el.localName}> 「${(el.getAttribute("placeholder") || el.textContent).trim().slice(0, 20)}」`;
+  const byId = new Map();
+  for (const el of document.querySelectorAll("[id]"))
+    byId.set(el.id, [...(byId.get(el.id) ?? []), el]);
+  const problems = [];
+  for (const [id, els] of byId)
+    if (els.length > 1)
+      problems.push(
+        `id 「${id}」 를 ${els.length}곳이 쓴다: ${els.map(describe).join(", ")}`,
+      );
+  for (const attr of ["for", "aria-labelledby"])
+    for (const el of document.querySelectorAll(`[${attr}]`))
+      for (const id of el.getAttribute(attr).split(/\s+/).filter(Boolean))
+        if (!byId.has(id))
+          problems.push(
+            `${attr} 가 없는 id 「${id}」 를 가리킨다: ${describe(el)}`,
+          );
+  return problems;
+};
+
+/**
+ * 5 의 판정 ② — 이름 없는 그룹. 속성이 아니라 Chromium 접근성 트리의 이름을 읽는다 —
+ * `aria-labelledby` 가 있어도 가리키는 요소가 비었으면 이름이 없다.
+ * `<details>` 도 트리에서는 group 이지만 `<summary>` 가 이름 노릇을 하므로 뺀다.
+ */
+async function readNameProblems(page) {
+  const problems = await page.evaluate(READ_ID_PROBLEMS);
+  const cdp = await page.context().newCDPSession(page);
+  const { nodes } = await cdp.send("Accessibility.getFullAXTree");
+  let groups = 0;
+  for (const { ignored, role, name, backendDOMNodeId } of nodes) {
+    if (ignored || !["group", "radiogroup"].includes(role?.value)) continue;
+    const { node } = await cdp.send("DOM.describeNode", {
+      backendNodeId: backendDOMNodeId,
+    });
+    if (node.localName === "details") continue;
+    groups += 1;
+    if (name?.value?.trim()) continue;
+    const classAt = (node.attributes ?? []).indexOf("class");
+    const className = classAt < 0 ? "" : ` ${node.attributes[classAt + 1]}`;
+    problems.push(`이름 없는 ${role.value}: <${node.localName}>${className}`);
+  }
+  await cdp.detach();
+  return { problems, groups };
+}
+
 // 검출력 시험 — `--selftest` (scripts.md §4). dev 서버 없이 돈다 — BASE 접속 확인 앞에 둔다.
 if (process.argv.includes("--selftest")) {
+  const selftestBrowser = await chromium.launch();
+  const selftestPage = await selftestBrowser.newPage();
+  const isNameHit = async (html) => {
+    await selftestPage.setContent(html);
+    return (await readNameProblems(selftestPage)).problems.length > 0;
+  };
   // A — 옅어지기만 한다(처음 1 · 끝 0.4) · B — 옅어졌다 다시 짙어진다(처음 1 · 끝 1)
   const framesA =
     "@keyframes nui-spin-fade { 0% { opacity: 1; } 100% { opacity: 0.4; } }";
@@ -370,16 +429,72 @@ if (process.argv.includes("--selftest")) {
         ]),
       false,
     ],
+    [
+      "위반 입력 둘이 같은 id",
+      () =>
+        isNameHit(
+          '<label for="a">우편번호</label><input id="a"><input id="a" aria-label="상세 주소">',
+        ),
+      true,
+    ],
+    [
+      "위반 label for 가 없는 id",
+      () => isNameHit('<label for="none">배송지</label><input aria-label="a">'),
+      true,
+    ],
+    [
+      "위반 이름 없는 group",
+      () => isNameHit('<div role="group"><input aria-label="a"></div>'),
+      true,
+    ],
+    [
+      "위반 이름 없는 radiogroup",
+      () =>
+        isNameHit(
+          '<div role="radiogroup"><input type="radio" aria-label="a"></div>',
+        ),
+      true,
+    ],
+    [
+      "함정 aria-labelledby 둘 가운데 하나만 없는 id (이름은 읽힌다)",
+      () =>
+        isNameHit(
+          '<span id="a">수신 방법</span><div role="group" aria-labelledby="a none"><input aria-label="a"></div>',
+        ),
+      true,
+    ],
+    [
+      "함정 aria-labelledby 가 빈 요소를 가리킨다 (id 는 있다)",
+      () =>
+        isNameHit(
+          '<span id="a"></span><div role="group" aria-labelledby="a"><input aria-label="a"></div>',
+        ),
+      true,
+    ],
+    [
+      "통과 라벨과 이름이 모두 이어진 group",
+      () =>
+        isNameHit(
+          '<div role="group" aria-labelledby="a"><span id="a">배송지</span><label for="b">우편번호</label><input id="b"></div>',
+        ),
+      false,
+    ],
+    [
+      "통과 details (summary 가 이름 노릇을 한다)",
+      () => isNameHit("<details><summary>왜</summary>까닭</details>"),
+      false,
+    ],
   ];
   let failed = 0;
   for (const [label, run, want] of cases) {
-    const got = run();
+    const got = await run();
     const isOk = got === want;
     if (!isOk) failed += 1;
     console.log(
       `  ${isOk ? "✅" : "❌"} ${label} — 검출 ${got ? 1 : 0} (기대 ${want ? 1 : 0})`,
     );
   }
+  await selftestBrowser.close();
   console.log(
     `RECEIPT check-a11y selftest cases=${cases.length} failed=${failed} exit=${failed ? 1 : 0}`,
   );
@@ -2109,11 +2224,48 @@ const TOUCH_TARGETS = [
   await ctx.close();
 }
 
+// ── 5) id 와 그룹 이름 — 판정은 위 readNameProblems() 와 --selftest.
+// 위 절들과 달리 대상 목록을 두지 않는다. 데모는 어느 페이지에나 있어 nav.ts 의 페이지를 다 본다.
+console.log("\n■ id 와 그룹 이름 (nav.ts 의 모든 페이지)");
+const navSource = readFileSync(
+  new URL("../src/site/nav.ts", import.meta.url),
+  "utf8",
+);
+const namePages = [...navSource.matchAll(/href:\s*"([^"]+)"/g)]
+  .map((m) => m[1])
+  .filter(inScope);
+{
+  const ctx = await browser.newContext({ viewport: VIEWPORT });
+  const page = await ctx.newPage();
+  let groupCount = 0;
+  let problemCount = 0;
+  for (const url of namePages) {
+    const response = await page.goto(BASE + url, { waitUntil: "networkidle" });
+    if (!response?.ok()) {
+      problemCount += 1;
+      bad(`${url} — 페이지를 못 열었다 (HTTP ${response?.status()})`);
+      continue;
+    }
+    const { problems, groups } = await readNameProblems(page);
+    groupCount += groups;
+    problemCount += problems.length;
+    for (const problem of problems) bad(`${url} — ${problem}`);
+  }
+  if (SCOPE && namePages.length === 0) skipped("id 와 그룹 이름");
+  else if (!SCOPE && groupCount === 0)
+    bad("그룹을 하나도 못 셌다 — nav.ts 나 접근성 트리를 읽는 법이 바뀌었다");
+  else if (problemCount === 0)
+    ok(
+      `${namePages.length}페이지 · 그룹 ${groupCount}개 · 겹친 id, 끊긴 라벨, 이름 없는 그룹 없음`,
+    );
+  await ctx.close();
+}
+
 await browser.close();
 
 // 영수증 — 마지막 줄. 없으면 끝까지 안 돈 것이다 (tail 로 잘라 읽다가 대비 절을 놓친 적이 있다 · 2026-09-10).
 const receipt = (exit) =>
-  `RECEIPT check-a11y scope=${SCOPE ? [...SCOPE].join(",") : "all"} contrast=${CONTRAST_TARGETS.filter((t) => inScope(t[1])).length}×2 ghost=${ghostChecks} touch=${TOUCH_TARGETS.filter((t) => inScope(t[1])).length} failures=${failures.length} warnings=${warnings.length} exit=${exit}`;
+  `RECEIPT check-a11y scope=${SCOPE ? [...SCOPE].join(",") : "all"} contrast=${CONTRAST_TARGETS.filter((t) => inScope(t[1])).length}×2 ghost=${ghostChecks} touch=${TOUCH_TARGETS.filter((t) => inScope(t[1])).length} names=${namePages.length} failures=${failures.length} warnings=${warnings.length} exit=${exit}`;
 
 if (warnings.length > 0) {
   console.warn(`\n⚠️  경고 ${warnings.length}건 — 실패는 아니다`);
@@ -2124,6 +2276,6 @@ if (failures.length > 0) {
   process.exit(1);
 }
 console.log(
-  "\n✅ 접근성 검사 통과 — 모션 감소 대응 · 명도 대비(라이트·다크) · 터치 영역 · 글자 최소 12px",
+  "\n✅ 접근성 검사 통과 — 모션 감소 대응 · 명도 대비(라이트·다크) · 터치 영역 · 글자 최소 12px · id 와 그룹 이름",
 );
 console.log(receipt(0));
