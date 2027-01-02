@@ -375,7 +375,10 @@ const measureAlwaysScrollable = async () => {
 // `.doc-shell` 이 1440 에서 body 의 첫 흐름 자식이다(그 앞의 모바일 머리는 `display: none`)
 // `display: contents` 로 감싼 상자는 높이가 0 이라, 첫 흐름 자식을 높이로 찾으면 겹친 여백을 놓친다.
 // 소비자의 `position: relative` 는 `@layer` 밖이라 킷의 `fixed` 를 이긴다. 그때도 폭이 그대로여야 하고,
-// 소비자가 `html` 에 둔 여백을 덮거나 지워서 맞추면 안 된다. `scrollY` 를 안 적으면 200 까지 내리고 연다
+// 소비자가 `html` 에 둔 여백을 덮거나 지워서 맞추면 안 된다. `scrollY` 를 안 적으면 200 까지 내리고 연다.
+// `position: absolute` 는 `html` 을 좁혀도 창 폭을 따르고, 함께 둔 `inset` 이나 `width` 가 킷의 `right` 를 이긴다.
+// `html` 이 `width: 100%` 에 `content-box` 면 안쪽 여백을 늘려도 상자만 커지고 body 는 줄지 않는다.
+// `htmlStyle` 은 `html` 의 인라인이다. 묶음 속성에 `var()` 를 쓰면 낱개 값이 빈 문자열로 읽혀, 닫을 때 지우기 쉽다
 const CONSUMER_BODY_STYLES = [
   {
     label: "소비자 body 에 max-width 와 margin: 0 auto",
@@ -427,10 +430,91 @@ const CONSUMER_BODY_STYLES = [
     htmlDirection: "rtl",
     scrollY: 0,
   },
+  {
+    label: "소비자 body 에 position: absolute · 맨 위에서 열기",
+    css: "body { position: absolute }",
+    bodyTop: 0,
+    bodyPosition: "absolute",
+    scrollY: 0,
+  },
+  {
+    label: "소비자 body 에 position: absolute 와 inset: 0",
+    css: "body { position: absolute; inset: 0 }",
+    bodyTop: 0,
+    bodyPosition: "absolute",
+  },
+  {
+    label: "소비자 body 에 position: absolute 와 left: 0; right: 0",
+    css: "body { position: absolute; left: 0; right: 0 }",
+    bodyTop: 0,
+    bodyPosition: "absolute",
+  },
+  {
+    label: "소비자 body 에 position: absolute 와 width: 100%",
+    css: "body { position: absolute; width: 100% }",
+    bodyTop: 0,
+    bodyPosition: "absolute",
+  },
+  {
+    label: "소비자 html 에 direction: rtl · body 에 position: absolute",
+    css: "html { direction: rtl } body { position: absolute }",
+    bodyTop: 0,
+    bodyPosition: "absolute",
+    htmlDirection: "rtl",
+  },
+  {
+    label:
+      "소비자 html 에 direction: rtl · body 에 position: absolute 와 inset: 0",
+    css: "html { direction: rtl } body { position: absolute; inset: 0 }",
+    bodyTop: 0,
+    bodyPosition: "absolute",
+    htmlDirection: "rtl",
+  },
+  {
+    label:
+      "소비자 html 에 direction: rtl · body 에 position: absolute 와 width: 100%",
+    css: "html { direction: rtl } body { position: absolute; width: 100% }",
+    bodyTop: 0,
+    bodyPosition: "absolute",
+    htmlDirection: "rtl",
+  },
+  {
+    label:
+      "소비자 html 에 content-box 와 width: 100% · body 에 position: relative · 맨 위에서 열기",
+    css: "html { box-sizing: content-box; width: 100% } body { position: relative }",
+    bodyTop: 0,
+    bodyPosition: "relative",
+    scrollY: 0,
+  },
+  {
+    label:
+      "소비자 html 에 content-box 와 width: 100%, padding-right: 40px · body 에 position: relative",
+    css: "html { box-sizing: content-box; width: 100%; padding-right: 40px } body { position: relative }",
+    bodyTop: 0,
+    bodyPosition: "relative",
+    htmlPaddingRight: "40px",
+  },
+  {
+    label:
+      "소비자 html 인라인에 padding: var(--p) · body 에 position: relative",
+    css: "body { position: relative }",
+    htmlStyle: "--p: 20px; padding: var(--p)",
+    bodyTop: 20,
+    bodyPosition: "relative",
+    htmlPaddingRight: "20px",
+  },
+  {
+    label: "소비자 html 인라인에 margin: var(--m) · body 에 position: relative",
+    css: "body { position: relative }",
+    htmlStyle: "--m: 20px; margin: var(--m)",
+    bodyTop: 20,
+    bodyPosition: "relative",
+  },
 ];
 const measureConsumerBody = async ({
   label,
   css,
+  htmlStyle,
   bodyTop,
   bodyPosition,
   htmlPaddingRight,
@@ -438,6 +522,13 @@ const measureConsumerBody = async ({
   scrollY = WIDTH_SCROLL_Y,
 }) => {
   const p = await openWidthPage(widthBrowser, 1440, `${SCROLLBAR_CSS} ${css}`);
+  if (htmlStyle) {
+    await p.evaluate((addedStyle) => {
+      const root = document.documentElement;
+      const previousStyle = root.getAttribute("style") ?? "";
+      root.setAttribute("style", `${previousStyle}; ${addedStyle}`);
+    }, htmlStyle);
+  }
   if (scrollY > 0) await scrollDown(p);
   return measureOpenAndClose(p, label, {
     scrollbar: SCROLLBAR_WIDTH,
@@ -461,11 +552,20 @@ if (!SELFTEST) {
 }
 const widthResults = (await Promise.all(widthMeasurements)).flat();
 if (!SELFTEST) {
-  // 위와 한꺼번에 열면 페이지가 열이라 닫힘이 고정 대기(700ms)를 넘길 수 있다 — 끝난 뒤에 연다
-  const consumerBodyResults = await Promise.all(
-    CONSUMER_BODY_STYLES.map(measureConsumerBody),
-  );
-  widthResults.push(...consumerBodyResults.flat());
+  // 한꺼번에 많이 열면 닫힘이 고정 대기(700ms)를 넘길 수 있다 — 위가 끝난 뒤에 몇 개씩 나눠 연다
+  const PAGES_AT_ONCE = 6;
+  for (
+    let start = 0;
+    start < CONSUMER_BODY_STYLES.length;
+    start += PAGES_AT_ONCE
+  ) {
+    const consumerBodyResults = await Promise.all(
+      CONSUMER_BODY_STYLES.slice(start, start + PAGES_AT_ONCE).map(
+        measureConsumerBody,
+      ),
+    );
+    widthResults.push(...consumerBodyResults.flat());
+  }
 }
 await widthBrowser.close();
 for (const { passed, message } of widthResults) {
