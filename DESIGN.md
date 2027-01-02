@@ -13,9 +13,9 @@ colors:
     brand: "#6a5c7b"              # 브랜드 채움 버튼
     brand-hover: "#5d516d"
     brand-pressed: "#433a4f"      # 브랜드 채움 버튼 누름. hover 에 검정 20% 섞음([Colors 9번])
-    brand-soft: "#f4effa"         # 연한 면, 브랜드 3번
-    brand-soft-hover: "#ebe3f5"   # 브랜드 4번
-    brand-soft-pressed: "#ded4eb" # 브랜드 5번
+    brand-soft: "#6a0fc60e"       # 연한 면, 브랜드 투명 3번. 본문 면 위에서 브랜드 3번과 같은 색이고, 다크 팝업 안에서도 보인다([Colors 9번])
+    brand-soft-hover: "#5507af1a" # 브랜드 투명 4번
+    brand-soft-pressed: "#41038d29" # 브랜드 투명 5번
     secondary: "#564f60"
     secondary-hover: "#4b4555"       # 보조 10번
     secondary-pressed: "#35313d"     # hover 에 검정 20% 섞음([Colors 9번])
@@ -32,8 +32,8 @@ colors:
     neutral-faint: "#0f0f100e"    # 가만히 있는 옅은 면, 회색 투명 3번(킷 surface-neutral-soft). hover 와 값이 같아도 역할이 달라 따로 둔다
     hover: "#0f0f100e"            # 테두리 버튼, 목록 행, 표 행에 마우스를 올렸을 때
     pressed: "#14140a16"          # hover 와 같은 자리를 눌렀을 때, 회색 투명 4번
-    hover-on-inverse: "#ffffff1a"   # 반전 면 위 버튼 hover, color.white.a10. 다크는 color.black.a10
-    pressed-on-inverse: "#ffffff33" # 반전 면 위 버튼 누름, color.white.a20. 다크는 color.black.a20
+    hover-on-inverse: "#ffffff14"   # 반전 면 위 버튼 hover, color.white.a8. 다크는 color.black.a8
+    pressed-on-inverse: "#ffffff1f" # 반전 면 위 버튼 누름, color.white.a12. 다크는 color.black.a12
     disabled: "#0f0f100e"         # 쓸 수 없는 버튼과 입력 칸, 회색 투명 3번([Colors 9번])
     field: "#fcfcfd"              # 입력 칸, 셀렉트, 날짜 칸 바탕, 회색 1번
     field-readonly: "#f9f9f9"     # 읽기만 하는 입력 칸, 회색 2번
@@ -41,7 +41,7 @@ colors:
     track: "#8d8d8f"              # 꺼진 스위치의 트랙
     thumb: "#ffffff"              # 스위치 손잡이, color.white.solid
     handle: "#bbbbbc"             # 바텀 시트 손잡이, 회색 8번
-    selected: "#f4effa"           # 선택된 표 행, 카드. 브랜드 3번
+    selected: "#6a0fc60e"         # 선택된 표 행, 카드, 목록 항목. 브랜드 투명 3번
   text:
     default: "#202022"
     muted: "#646465"
@@ -254,6 +254,7 @@ motion:
     enter-emphasized: "cubic-bezier(0.23, 1, 0.32, 1)"
     exit: "cubic-bezier(0, 0, 0.15, 1)"
     drawer: "cubic-bezier(0.32, 0.72, 0, 1)"
+    expand: "cubic-bezier(0.5, 1, 0.89, 1)" # 제자리에서 높이가 펼쳐질 때(아코디언)
     color: "ease"
   scale:
     press-bare: 0.90
@@ -312,7 +313,7 @@ nui-kit 의 철학은 머리 YAML `description` 이고, 아래 셋은 그 우선
 
 색은 12 단계 팔레트 scale token 과 그것을 가리키는 semantic token, 두 층이다. 상태 색 팔레트는 고정이고, 브랜드, 보조, 회색 팔레트는 브랜드 색 하나에서 뽑는다. 단계 3번은 연한 바탕, 9번은 채움 면, 11번은 옅은 글자, 12번은 진한 글자다. 번호마다 라이트 값은 상태 색 넷이 머리 YAML `colors.danger`, `colors.warning`, `colors.success`, `colors.info` 에 있고, 브랜드, 보조, 회색은 프리셋 값 파일에 있다(이 저장소에는 아직 없다, `DESIGN.color-values.md` Preset Values).
 
-scale token 이름은 `color.<팔레트>.<번호>` 이고 투명 계단은 번호 앞에 `a` 를 붙인다(`color.gray.a3`). 검은색과 흰색은 묶음 `color.black`, `color.white` 아래 불투명한 `solid` 와 투명 계단 `a<불투명도 %>` 를 둔다(`color.black.solid` 는 #000, `color.black.a50` 은 검은색 50%). 투명 계단은 검은색이 `a10`, `a20`, `a50`, 흰색이 `a10`, `a20` 이다. black 과 white 의 `a` 뒤 숫자는 불투명도 % 이고, 다른 팔레트의 계단 번호는 12 를 넘지 않아 겹치지 않는다. 라이트에서 `{colors.layer.inverse}` 는 `color.black.solid`, `{colors.layer.overlay}` 는 `color.black.a50`, `{colors.text.on-inverse}` 는 `color.white.solid`, `{colors.bg.hover-on-inverse}` 는 `color.white.a10`, `{colors.bg.pressed-on-inverse}` 는 `color.white.a20` 을 가리킨다(다크는 `DESIGN.color-values.md` Dark Values).
+scale token 이름은 `color.<팔레트>.<번호>` 이고 투명 계단은 번호 앞에 `a` 를 붙인다(`color.gray.a3`). 검은색과 흰색은 묶음 `color.black`, `color.white` 아래 불투명한 `solid` 와 투명 계단 `a<불투명도 %>` 를 둔다(`color.black.solid` 는 #000, `color.black.a50` 은 검은색 50%). 투명 계단은 검은색이 `a8`, `a12`, `a50`, 흰색이 `a8`, `a12` 다. black 과 white 에는 번호 계단이 없어 `a` 뒤 숫자가 늘 불투명도 % 다(`color.white.a8` 은 흰색 8%, `color.gray.a5` 는 회색 투명 5번). 브랜드 투명 계단은 본문 면(`{colors.layer.default}`) 위에서 같은 번호의 불투명한 색과 같아지는 값이다. 라이트에서 `{colors.layer.inverse}` 는 `color.black.solid`, `{colors.layer.overlay}` 는 `color.black.a50`, `{colors.text.on-inverse}` 는 `color.white.solid`, `{colors.bg.hover-on-inverse}` 는 `color.white.a8`, `{colors.bg.pressed-on-inverse}` 는 `color.white.a12` 를 가리킨다(다크는 `DESIGN.color-values.md` Dark Values).
 
 ### Customizing
 
@@ -323,7 +324,7 @@ scale token 이름은 `color.<팔레트>.<번호>` 이고 투명 계단은 번�
 생성기는 아래 넷으로 팔레트를 뽑는다. 프리셋 가운데 검사에 막히는 색은 `DESIGN.color-values.md` Preset Values 에 있다.
 
 1. 선택한 색이 라이트와 다크에서 모두 같은 브랜드 컬러(9번)가 된다. 선택한 색이 solid 버튼의 배경색 그대로 나온다
-2. 1~12 사이 간격은 #01796F 의 단 사이 간격 비율을 틀로 쓰고, 1번과 12번도 고정하지 않는다. 예외 둘. 첫째, 다크에서 연한 면을 누른 색(5번) 위 `{colors.text.default}` 가 4.5:1 에 못 미치면 5번만 4.5:1 을 넘을 때까지 어둡게 옮긴다. 브랜드와 보조 팔레트에 똑같이 적용한다. 둘째, 브랜드 팔레트의 옅은 글자(11번)는 회색 1, 2, 3번과 브랜드 3, 4번, `{colors.bg.hover}` 를 얹은 면 층 위에서 모두 4.5:1 을 넘을 때까지 라이트는 어둡게, 다크는 밝게 옮긴다. 가만히 있는 면과 마우스를 올린 면이 여기 들고, 누른 면은 들지 않는다([Don't 9번])
+2. 1~12 사이 간격은 #01796F 의 단 사이 간격 비율을 틀로 쓰고, 1번과 12번도 고정하지 않는다. 예외 둘. 첫째, 다크에서 연한 면을 누른 색(5번) 위 `{colors.text.default}` 가 4.5:1 에 못 미치면 5번만 4.5:1 을 넘을 때까지 어둡게 옮긴다. 브랜드 연한 면은 투명해서, 투명 5번을 면 층 셋에 얹은 색으로 잰다. 브랜드와 보조 팔레트에 똑같이 적용한다. 둘째, 브랜드 팔레트의 옅은 글자(11번)는 회색 1, 2, 3번과 브랜드 3, 4번, 브랜드 투명 3, 4번과 `{colors.bg.hover}` 를 얹은 면 층 위에서 모두 4.5:1 을 넘을 때까지 라이트는 어둡게, 다크는 밝게 옮긴다. 가만히 있는 면과 마우스를 올린 면이 여기 들고, 누른 면은 들지 않는다([Don't 9번])
 3. 보조 색과 회색도 같은 한 색에서 뽑는다
 4. hover 는 10번에서 시작해 글자 대비 4.5:1 과 9번과의 색 차이(ΔE) 2 를 둘 다 넘을 때까지 옮기고, pressed 는 hover 에 글자 반대 색을 20% 섞되, 브랜드와 보조는 9번과의 색 차이(ΔE)가 4 이상이 될 때까지 더 섞는다([Colors 9번]). 9번 위 글자색을 고를 때와 hover 를 옮길 때 모두 대비를 반올림하지 않고 견준다
 
@@ -335,7 +336,7 @@ scale token 이름은 `color.<팔레트>.<번호>` 이고 투명 계단은 번�
 - [Colors 2번] 회색에 가까운 색(예 #777777)은 거절한다 (막음)
 - [Colors 3번] 이웃 단계의 밝기 순서가 거꾸로 되는 색과, 1번에서 9번까지 밝기 폭이 문턱(라이트 5, 다크 12) 아래인 색은 막는다 (막음)
 - [Colors 4번] 브랜드 9번과 상태 색 9번의 색 차이(ΔE)가 10 아래면 안내만 하고 막지 않는다 (알림)
-- [Colors 13번] 생성기가 색을 다 고른 뒤, 킷이 함께 쓰는 색 짝을 라이트와 다크에서 모두 다시 잰다. 글자는 4.5:1, 포커스 링과 선택 테두리와 체크 표시 같은 UI 요소는 3:1 이고, hover 와 누름도 잰다. 대비는 반올림하지 않고 견준다. 하나라도 못 미치면 어느 짝이 몇 대 1 인지 보이고 그 색으로 테마를 만들지 않는다. 짝은 라이트 169, 다크 169 개이고, 그 목록 파일은 이 저장소에 아직 없다 (막음)
+- [Colors 13번] 생성기가 색을 다 고른 뒤, 킷이 함께 쓰는 색 짝을 라이트와 다크에서 모두 다시 잰다. 글자는 4.5:1, 포커스 링과 선택 테두리와 체크 표시 같은 UI 요소는 3:1 이고, hover 와 누름도 잰다. 대비는 반올림하지 않고 견준다. 하나라도 못 미치면 어느 짝이 몇 대 1 인지 보이고 그 색으로 테마를 만들지 않는다. 짝은 라이트 211, 다크 211 개이고, 그 목록 파일은 이 저장소에 아직 없다 (막음)
 - [Colors 14번] 포커스 링과 선택 테두리를 브랜드 11번으로 그리는 색이면, 색을 고른 자리에서 그 까닭과 링 색 hex 를 알린다. 버튼 색은 고른 색 그대로라는 것도 함께 알린다 (알림)
 
 ### Usage
@@ -344,8 +345,8 @@ scale token 이름은 `color.<팔레트>.<번호>` 이고 투명 계단은 번�
 - [Colors 6번] 킷이 주는 색 역할은 브랜드, 보조, 회색, 상태(위험, 경고, 성공, 정보) 넷뿐이고, 차트와 태그 색은 주지 않는다. 프로젝트 화면에 킷 밖 색(차트, 태그, 그 밖에 필요한 색)이 필요하면 프로젝트가 직접 정해 `className` 으로 칠한다. 킷 컴포넌트 안에는 쓰지 않고, 글자와 UI 요소에 쓰면 [Accessibility 1번] 대비를 지킨다
 - [Colors 7번] 상태 색 11번 글자는 연한 바탕(3번) 위 4.5:1 로 맞춘다
 - [Colors 8번] 비활성 색(`{colors.text.disabled}`)은 바탕과 2.0:1 아래로 내리지 않는다
-- [Colors 9번] hover 와 pressed 는 따로 된 토큰이다. hover 는 마우스가 있는 기기에서만 그리고(`@media (hover: hover) and (pointer: fine)`), 누름은 어느 기기에서나 그린다. pressed 는 hover 에 글자색의 반대 색(흰 글자면 검정, 검정 글자면 흰색)을 20% 섞는다. 브랜드와 보조 채움의 누름은 9번과의 색 차이(ΔE)가 4 이상이 될 때까지 섞는 양을 20% 에서 늘린다. 검정 채움(`colors.bg.neutral`)도 hover 와 눌림 토큰 `colors.bg.neutral-hover`, `colors.bg.neutral-pressed` 를 따로 두고, 이 셈을 쓰지 않는다(검정에 가까운 면을 더 어둡게 해야 해서). `colors.bg.neutral-hover` 는 회색 12번에 흰색 10%, `colors.bg.neutral-pressed` 는 흰색 20% 를 섞은 값이다(oklab, 눌림의 20% 는 다른 눌림이 출발하는 양과 같다). 다크에서는 회색 12번이 밝은 회색이라 흰색을 섞으면 바뀐 것이 보이지 않아, 같은 양의 검정을 섞는다. 반전 면(`{colors.layer.inverse}`) 위 버튼도 같은 양이다. hover `{colors.bg.hover-on-inverse}` 는 흰색 10%, 눌림 `{colors.bg.pressed-on-inverse}` 는 흰색 20% 를 얹고, 다크는 반전 면이 밝아 검정 10%, 20% 를 얹는다. 연한 면 `colors.bg.brand-soft` 는 브랜드 3번이다. 회색 옅은 면(`colors.bg.neutral-soft`, `colors.bg.disabled`, `colors.bg.subtle`)은 회색 투명 3번이고, `colors.bg.neutral-soft-hover` 는 투명 4번, `colors.bg.neutral-soft-pressed` 는 투명 5번이다. 투명한 회색은 밑에 깔린 면에 겹쳐, 회색 3번이 바탕인 다크의 팝업 안에서도 면이 보인다. 연한 면 위 글자 `{colors.text.default}` 는 프리셋 185 색 모두 두 테마에서 4.5:1 을 넘는다
-- [Colors 10번] 포커스 표시(`{colors.line.focus}`)는 브랜드 9번 테두리(포커스 링)다. 라이트와 다크를 따로 재서, 브랜드 9번으로 그린 포커스 링과 선택된 카드의 테두리(`{colors.line.selected}`)는 그 테마에서 놓일 수 있는 면(면 층 셋, `{colors.bg.selected}`, 면 층 셋에 얹은 `{colors.bg.subtle}`) 가운데 하나라도 대비가 3:1 아래면 브랜드 11번으로 그린다. 브랜드 11번으로 바꾸는 이름은 이 둘뿐이다. 반전 면(`{colors.layer.inverse}`) 위 포커스 표시는 `{colors.line.focus-on-inverse}` 로, 반전 면 위 브랜드 글자(`{colors.text.brand-on-inverse}`)와 같은 번호다. 그 번호는 두 테마 모두 7번에서 6, 5, 4, 3번 차례로 반전 면 위 4.5:1 을 처음 넘는 번호이고(대비는 반올림하지 않고 견준다), 생성기가 브랜드 색마다 고른다. 기본 색은 두 테마 모두 7번이다. 토스트 액션과 닫기 버튼이 쓴다. 색을 채운 면(브랜드, 보조, 검정, 상태 색)이나 사진 위에 놓인 요소의 포커스 링은 그 면 위 글자색으로 그린다(브랜드 면이면 `{colors.text.on-brand}`)
+- [Colors 9번] hover 와 pressed 는 따로 된 토큰이다. hover 는 마우스가 있는 기기에서만 그리고(`@media (hover: hover) and (pointer: fine)`), 누름은 어느 기기에서나 그린다. pressed 는 hover 에 글자색의 반대 색(흰 글자면 검정, 검정 글자면 흰색)을 20% 섞는다. 브랜드와 보조 채움의 누름은 9번과의 색 차이(ΔE)가 4 이상이 될 때까지 섞는 양을 20% 에서 늘린다. 검정 채움(`colors.bg.neutral`)도 hover 와 눌림 토큰 `colors.bg.neutral-hover`, `colors.bg.neutral-pressed` 를 따로 두고, 이 셈을 쓰지 않는다(검정에 가까운 면을 더 어둡게 해야 해서). `colors.bg.neutral-hover` 는 회색 12번에 흰색 10%, `colors.bg.neutral-pressed` 는 흰색 20% 를 섞은 값이다(oklab, 눌림의 20% 는 다른 눌림이 출발하는 양과 같다). 다크에서는 회색 12번이 밝은 회색이라 흰색을 섞으면 바뀐 것이 보이지 않아, 같은 양의 검정을 섞는다. 반전 면(`{colors.layer.inverse}`) 위 버튼은 더 옅다. hover `{colors.bg.hover-on-inverse}` 는 흰색 8%, 눌림 `{colors.bg.pressed-on-inverse}` 는 흰색 12% 를 얹고, 다크는 반전 면이 밝아 검정 8%, 12% 를 얹는다. 연한 면 `colors.bg.brand-soft` 는 브랜드 투명 3번이고, `colors.bg.brand-soft-hover` 는 투명 4번, `colors.bg.brand-soft-pressed` 는 투명 5번이다. 고른 항목의 면 `colors.bg.selected` 도 브랜드 투명 3번이다. 회색 옅은 면(`colors.bg.neutral-soft`, `colors.bg.disabled`, `colors.bg.subtle`)은 회색 투명 3번이고, `colors.bg.neutral-soft-hover` 는 투명 4번, `colors.bg.neutral-soft-pressed` 는 투명 5번이다. 투명한 색은 밑에 깔린 면에 겹쳐, 회색 3번이 바탕인 다크의 팝업 안에서도 면이 보인다. 연한 면 위 글자 `{colors.text.default}` 는 프리셋 185 색 모두 두 테마에서 4.5:1 을 넘는다
+- [Colors 10번] 포커스 표시(`{colors.line.focus}`)는 브랜드 9번 테두리(포커스 링)다. 라이트와 다크를 따로 재서, 브랜드 9번으로 그린 포커스 링과 선택된 카드의 테두리(`{colors.line.selected}`)는 그 테마에서 놓일 수 있는 면(면 층 셋, 면 층 셋에 얹은 `{colors.bg.selected}` 와 `{colors.bg.subtle}`) 가운데 하나라도 대비가 3:1 아래면 브랜드 11번으로 그린다. 브랜드 11번으로 바꾸는 이름은 이 둘뿐이다. 반전 면(`{colors.layer.inverse}`) 위 포커스 표시는 `{colors.line.focus-on-inverse}` 로, 반전 면 위 브랜드 글자(`{colors.text.brand-on-inverse}`)와 같은 번호다. 그 번호는 두 테마 모두 7번에서 6, 5, 4, 3번 차례로 반전 면 위 4.5:1 을 처음 넘는 번호이고(대비는 반올림하지 않고 견준다), 생성기가 브랜드 색마다 고른다. 기본 색은 두 테마 모두 7번이다. 토스트 액션과 닫기 버튼이 쓴다. 색을 채운 면(브랜드, 보조, 검정, 상태 색)이나 사진 위에 놓인 요소의 포커스 링은 그 면 위 글자색으로 그린다(브랜드 면이면 `{colors.text.on-brand}`)
 - [Colors 11번] 반전 면(`{colors.layer.inverse}`) 위 글자는 `{colors.text.on-inverse}` 다. 토스트 제목과 메시지, 툴팁이 쓴다. 반전 면 위 브랜드 글자 버튼(`{colors.text.brand-on-inverse}`)은 마우스를 올리거나 누르는 동안 글자를 `{colors.text.on-inverse}` 로 바꾼다. 그동안 버튼 면이 글자와 비슷한 밝기로 옮겨 가, 브랜드 글자로는 4.5:1 을 못 넘는 색이 있어서다
 - [Colors 12번] 그라디언트 토큰은 없다. 프로젝트 화면에 그라디언트가 필요하면 색 토큰을 `var()` 로 읽어 직접 만든다
 
@@ -400,7 +401,7 @@ scale token 이름은 `color.<팔레트>.<번호>` 이고 투명 계단은 번�
 
 - [Typography 4번] 굵기는 여섯 300, 400, 500, 600, 700, 900 이다. 공통 글자 스타일과 컴포넌트 글자의 기본값은 제목, 버튼, 지금 위치 600, 칩, 배지, 표 머리 500, 그 밖(네비게이션 항목 포함) 400 이다. 화면 짜임 제목(페이지 제목, 절 제목, 소제목, 히어로)과 가격은 500, 600, 700 에서 고르고, 300 과 900 은 32px 이상 히어로 큰 제목에서만 고른다. 컴포넌트 글자는 고르지 않는다
 - [Typography 5번] 12px 아래는 계단 밖이라 권하지 않는다. 쓰면 막지 않고 알린다 (알림). 12px 은 칩과 배지 자리이고 글자색은 `{colors.text.default}` 만 쓴다
-- [Typography 6번] 자리별 글자색: 제목, 본문, 라벨, 입력값, 선택지 라벨, 목록 항목, 날짜 칸, 아코디언 머리, 행 주 글, 칩, 지금 위치는 `{colors.text.default}`. 보조 글, 캡션, 네비게이션 항목, 도움말, 표 머리, 행 보조 글은 `{colors.text.muted}`. 오류 글은 `{colors.status.danger.text}`. 토스트와 툴팁은 `{colors.text.on-inverse}`. 버튼 글자 스타일 셋의 색은 variant 가 정한다
+- [Typography 6번] 자리별 글자색: 제목, 본문, 라벨, 입력값, 선택지 라벨, 목록 항목, 날짜 칸(토요일은 `{colors.status.info.text}`, 일요일은 `{colors.status.danger.text}`), 아코디언 머리, 행 주 글, 칩, 지금 위치는 `{colors.text.default}`. 보조 글, 캡션, 네비게이션 항목, 도움말, 표 머리, 행 보조 글은 `{colors.text.muted}`. 오류 글은 `{colors.status.danger.text}`. 토스트와 툴팁은 `{colors.text.on-inverse}`. 버튼 글자 스타일 셋의 색은 variant 가 정한다
 - [Typography 7번] 비활성은 쓰임이 아니라 상태라, 어느 줄이든 `{colors.text.disabled}` 를 겹친다
 - [Typography 9번] 입력과 버튼이 나란하면 높이가 먼저 같고, 버튼 글자는 입력값(16px)보다 크게 두지 않는다
 - [Typography 10번] 페이지 바깥 상자 폭 768 미만에서 `pageTitle`, `sectionTitle`, `subsectionTitle` 은 같은 이름으로 22, 18, 16px(600)을 가리킨다. 본문, 보조 글, 캡션은 폭과 상관없이 한 값이다. 글꼴에 없는 굵기는 브라우저가 가까운 굵기 파일로 그린다. 600 은 더 굵은 쪽(700)부터, 900 은 있는 가장 굵은 파일을, 300 은 더 가는 쪽부터 찾고 없으면 400 을 그린다
@@ -487,7 +488,7 @@ scale token 이름은 `color.<팔레트>.<번호>` 이고 투명 계단은 번�
 - [Elevation 8번] 투명도 줄이기(`prefers-reduced-transparency: reduce`)나 움직임 줄이기(`prefers-reduced-motion: reduce`)에서는 킷 CSS 가 흐림을 끄고 딤만 남긴다. 프로젝트가 끌 수 없다
 - [Elevation 9번] 면 층은 다섯이다. `{colors.layer.basement}`(「낮은 면」이라고 부른다), `{colors.layer.default}`, `{colors.layer.floating}`, `{colors.layer.inverse}`, `{colors.layer.overlay}`. 숫자 레벨(elevation 1~5)은 두지 않는다
 - [Elevation 10번] 쌓임 순서는 나중에 연 것이 위이고, 겹친다고 z-index 를 올리지 않는다. 토스트는 대화 상자보다 위다
-- [Elevation 11번] 안에서 스크롤되는 상자(팝업 본문, 셀렉트 목록, 표)는 아래에 내용이 더 있으면 아래쪽 끝에 상자 면 색이 위로 갈수록 옅어지는 그라디언트를 둔다. 열자마자라도 둔다. 끝까지 내리면 사라진다. 위쪽 끝은 스크롤되었을 때만 1px 선을 둔다
+- [Elevation 11번] 안에서 스크롤되는 상자(팝업 본문, 셀렉트 목록, 표)는 아래에 내용이 더 있으면 아래쪽 끝에 상자 면 색이 위로 갈수록 옅어지는 그라디언트를 둔다. 열자마자라도 둔다. 끝까지 내리면 사라진다. 높이는 48px 이다. 위쪽 끝은 스크롤되었을 때만 1px 선을 둔다
 
 다크 `shadow-1`~`3` 은 라이트와 같은 크기에 검정 50%, 68%, 80% 다. 떠 있는 면(`colors.layer.floating`)은 위쪽 밝은 1px 선을 받고, 그림자 없는 대화 상자도 받는다. 반전 면(툴팁, 토스트)은 받지 않는다.
 
@@ -515,7 +516,7 @@ semantic token 은 scale token 하나를 가리킨다. 킷 컴포넌트는 seman
 | 누르는 칸 scale | `{sizes.target-1}` 40 × 40, `{sizes.target-2}` 44 × 44. 이름 하나가 높이와 폭 한 세트다 |
 | 버튼 | `button.small.height` 40(`height-4`), `button.medium.height` 48(`height-5`, 기본), `button.large.height` 56(`height-6`). 글 버튼(`text`)은 높이를 잡지 않는다([Accessibility 2번]) |
 | 입력, 셀렉트 | `textfield.medium.height`, `select.medium.height` 48(`height-5`, 기본), `textfield.large.height`, `select.large.height` 56(`height-6`). 하한은 44 이고, 누르는 칸 기준 `{sizes.target-2}` 에서 온 값이다 |
-| 아이콘 버튼 | `icon-button.small.size` 40(`height-4`), `icon-button.medium.size` 48(`height-5`), `icon-button.large.size` 56(`height-6`). 정사각이라 가로와 세로가 같고, 같은 크기 버튼과 높이가 같다 |
+| 아이콘 버튼 | `icon-button.small.size` 40(`height-4`), `icon-button.medium.size` 48(`height-5`), `icon-button.large.size` 56(`height-6`). 정사각이라 가로와 세로가 같고, 같은 크기 버튼과 높이가 같다. 글 바로 옆에 붙는 `inline` 은 24(`height-1`)이고 `text` 단계만 쓴다([Accessibility 2번]) |
 | 테두리 | `borders.width-1`, `width-2` |
 | 포커스 링 | 언제나 전체가 보이게 `outline` 으로 그린다. 그림자로 그리지 않는다. 두께는 모든 요소에서 2px(`{focus.width}`)이고, 요소 밖으로 2px(`{focus.offset}`) 띄운다. 틈은 비워 두어 링이 놓인 면이 보인다. 링 색은 `{colors.line.focus}`(반전 면 위 `{colors.line.focus-on-inverse}`, 색을 채운 면과 사진 위는 그 면 위 글자색, 오류 입력 칸 `{colors.status.danger.line}`)다. 두께와 거리 값은 머리 YAML `focus` 묶음 |
 
@@ -579,7 +580,7 @@ semantic token 은 scale token 하나를 가리킨다. 킷 컴포넌트는 seman
 
 이 절의 규칙은 KRDS 접근성 기준(2025-08 판)과 WCAG 2.2 AA 를 함께 따른다. KRDS 는 WCAG 2.1 을 따르고, WCAG 2.2 AA 는 2.1 AA 에 새 기준(포커스 가림 2.4.11, 끌기 동작 2.5.7, 누르는 크기 2.5.8 같은 것)을 더한 것이다. 누르는 크기 하한 24 처럼 KRDS 에 없는 값은 WCAG 2.2 에서 온다. 팀 기준 누르는 칸 44 는 WCAG 2.2 의 2.5.5 Target Size (Enhanced)(누르는 크기, 강화) AAA 기준이라, 누르는 크기에서는 팀이 AA 를 넘는다. KRDS 에 못 미치는 자리 넷은 Known Gaps 에 적는다.
 
-- [Accessibility 1번] 대비: 글자 4.5:1, UI 요소 3:1(비활성 글자는 [Colors 8번]). 입력 칸의 흐린 안내 글(placeholder)도 글자라 4.5:1 이다. 브랜드 색 검사가 킷이 함께 쓰는 색 짝을 모두 재서 못 미치는 브랜드 색을 막는다([Colors 13번]). 프로젝트가 직접 고른 짝은 검사가 재지 않아 화면을 만드는 사람이 잰다 (막음)
+- [Accessibility 1번] 대비: 글자 4.5:1, UI 요소 3:1(비활성 글자는 [Colors 8번]). 읽기 전용 칸도 포커스를 받아 비활성 칸의 예외에 들지 않는다. 다만 라벨과 안의 글이 칸이 있음을 알려 주므로 테두리는 3:1 을 지키지 않아도 되고(WCAG 1.4.11 설명 글), 안의 글은 4.5:1 을 지킨다. 입력 칸의 흐린 안내 글(placeholder)도 글자라 4.5:1 이다. 브랜드 색 검사가 킷이 함께 쓰는 색 짝을 모두 재서 못 미치는 브랜드 색을 막는다([Colors 13번]). 프로젝트가 직접 고른 짝은 검사가 재지 않아 화면을 만드는 사람이 잰다 (막음)
 - [Accessibility 2번] 누르는 크기: 가로와 세로 모두 44 는 팀 기준이고 24 는 예외 없는 팀 하한이다. 킷 컴포넌트는 `checkbox.target` 같은 semantic token 이 `{sizes.target-2}`(44 × 44, 높이와 폭 한 세트)를 가리키고, 프로젝트 화면은 `{sizes.target-2}` 를 바로 쓴다. WCAG 2.5.8 의 예외 조항을 이 하한에 쓰지 않는다. 체크박스, 라디오, 스위치는 보이는 크기가 더 작아도 누르는 칸은 44 다. 아이콘만인 버튼(`IconButton`)의 누르는 칸은 아이콘 크기와 상관없이 정한다. 모바일 Header(페이지 바깥 상자 폭 768 미만, [Layout 1번] `md` 아래) 안의 아이콘 버튼(뒤로 가기, 검색, 메뉴)은 40 × 40 이 기본이다(`{sizes.target-1}`). 바깥 상자 폭 768 이상의 Header 와 Header 밖의 아이콘 버튼은 44 × 44 가 기본이고, 예외로 40 × 40 까지 허용하며 40 은 까닭을 남기고 쓴다. 예외가 하나 더 있다. 글 줄 안의 작은 아이콘 버튼은 24 × 24 다. 글 줄 안이란 버튼이 글과 같은 줄에 있고 그 글 바로 옆에 붙는 자리이며, 펼침, 정보, 도움말처럼 그 글에 딸린 것만 든다(가격 옆 펼침, 「무료배송」 옆 정보 툴팁). 여기에 40 을 두면 줄 높이를 넘는다. 아이콘은 24 칸 정가운데에 두고, 24 는 하한이라 더 줄이지 않는다. 줄 끝이나 칸 모서리에 따로 선 아이콘(찜, 공유, 닫기, 꺾쇠)과 Header 안 버튼은 글 줄 안이 아니다. 누르는 칸 scale token 에 24 가 없어 정사각 상자 값 `{sizes.height-1}` 로 적는다. 아이콘 버튼을 나란히 둘 때는 누르는 칸끼리 겹치지 않게 둔다. 면도 테두리도 없는 글 버튼(`text`)과 문장 안 링크는 높이를 잡지 않고, 위아래 여백을 더해 누르는 높이를 24 이상으로 둔다. 메뉴와 탭은 글만 있어도 44 다. 40 × 40, 24 × 24, 글 버튼과 링크의 높이 24 는 KRDS 의 44 × 44 권장 아래라 Known Gaps 에 적는다
 - [Accessibility 3번] 포커스는 반드시 보인다(예외 [Layout 17번]). 포커스 링은 언제나 전체가 보이게 그린다. 모양은 Shapes 절 포커스 링, 색은 Colors 절 포커스 표시다. 링은 전환 없이 바로 나타나고 사라진다
 - [Accessibility 4번] 색만으로 정보를 전하지 않는다. 본문 문장 안 링크와 글 버튼에는 밑줄을 함께 둔다. 메뉴, 목록, 면이나 테두리가 있는 버튼처럼 자리나 모양으로 누르는 것임을 아는 곳은 밑줄이 없어도 된다
@@ -614,6 +615,7 @@ semantic token 은 scale token 하나를 가리킨다. 킷 컴포넌트는 seman
 | `Select` 목록, `Datepicker`, 메뉴 | `floating-enter` / `floating-exit` | `enter-emphasized` / `exit` |
 | `Alert`, `Confirm`, `LayerPopup`(페이드와 배율) | `overlay-enter` / `overlay-exit` | `enter-emphasized` / `exit` |
 | `FullPopup`, 드로어 | `overlay-enter` / `overlay-exit` | `drawer` / `exit` |
+| `Accordion` 높이 | `duration-5` / `duration-4` | `expand` / `exit` |
 
 킷 컴포넌트는 위 표의 semantic token 을 쓴다. 표에 없는 툴팁과 토스트의 시간은 그 설계 글에 있고, 곡선은 [Motion 2번] 과 같다. 프로젝트 화면의 움직임 시간은 scale token `duration-1` 에서 `duration-6` 에서 고른다. 곡선과 배율은 scale token 이 없어 화면도 위 이름 가운데 고른다.
 
@@ -644,7 +646,7 @@ semantic token 은 scale token 하나를 가리킨다. 킷 컴포넌트는 seman
 
 - [Icons 1번] 기본 아이콘은 nui-kit 이 직접 그린 한 벌이다. 채운 꼴은 채울 면이 있는 아이콘에만 둔다. 꺾쇠, 닫기처럼 선만 있는 아이콘과 검색처럼 채우면 다른 것으로 보이는 아이콘은 선 꼴뿐이다. 지금 선 꼴뿐인 것은 17가지다: 검색, 닫기, 꺾쇠 넷, 체크, 로딩, 메뉴, 더하기, 빼기, 뒤로 가기, 오른쪽 화살표, 더보기, 바깥 링크, 내려받기, 새로고침. 먼저 쓸 29가지와 킷이 이미 쓰는 아이콘이 16, 20, 24 로 모두 갖춰질 때까지 킷과 화면은 지금 아이콘 lucide 를 쓰고, 한 화면에 두 세트를 섞지 않는다. lucide 에는 채운 꼴이 없어, 그동안 글 곁은 선 꼴만 쓰고 켜고 끄는 버튼의 켜짐은 같은 아이콘의 안을 채운다. 다른 아이콘을 더할 때도 아래 크기와 선을 따른다
 - [Icons 2번] 크기는 16, 20, 24 셋(`{sizes.size-icon-1}` 에서 `size-icon-3` 까지)이고 24 가 끝이다. 선은 크기와 상관없이 1.5 다. 크기마다 따로 그린 파일을 쓰고, 파일 하나를 키우거나 줄여 다른 크기에 쓰지 않는다(줄이면 선도 같은 비로 얇아져서). 화면에 lucide 를 놓는 동안은 그림이 24 하나뿐이라, 선이 든 요소에 `stroke-width: 1.5px` 과 `vector-effect: non-scaling-stroke` 를 걸어 세 크기 모두 1.5 로 맞춘다. 25 에서 47 까지는 두지 않는다
-- [Icons 3번] 글 곁 아이콘은 곁 글 크기로 고른다. 글 13~14 에 16, 15~16 에 20, 18~24 에 24 다. 버튼 안 아이콘도 버튼 라벨 크기로 이 표를 따른다. 꼴은 곁 글 굵기로 고른다. 600 이상 글 곁은 채운 꼴, 400 과 500 글 곁은 선 꼴이다. 켜고 끄는 버튼은 켜짐이 채운 꼴, 꺼짐이 선 꼴이다. 이 버튼은 곁 글 굵기로 꼴을 고르는 규칙의 예외라, 곁 글이 600 이상이어도 이 줄이 앞선다. 채운 꼴이 없는 아이콘은 굵은 글 곁이나 켜짐에서도 선 꼴을 쓴다
+- [Icons 3번] 글 곁 아이콘은 곁 글 크기로 고른다. 글 13~14 에 16, 15~16 에 20, 18~24 에 24 다. 버튼 안 아이콘도 버튼 라벨 크기로 이 표를 따른다. 아이콘만 있는 버튼은 곁 글이 없어 버튼 높이로 고른다. 24 에 16, 40 에 20, 48 과 56 에 24 다. 꼴은 곁 글 굵기로 고른다. 600 이상 글 곁은 채운 꼴, 400 과 500 글 곁은 선 꼴이다. 켜고 끄는 버튼은 켜짐이 채운 꼴, 꺼짐이 선 꼴이다. 이 버튼은 곁 글 굵기로 꼴을 고르는 규칙의 예외라, 곁 글이 600 이상이어도 이 줄이 앞선다. 채운 꼴이 없는 아이콘은 굵은 글 곁이나 켜짐에서도 선 꼴을 쓴다
 - [Icons 5번] 뜻을 더하지 않는 아이콘(같은 뜻의 글 곁에 놓인 아이콘)은 `aria-hidden="true"` 로 낭독에서 숨긴다
 
 픽토그램은 48 이상 자리에 놓이는 그림이다. 중립색 본선(`{colors.text.default}`)에 포인트 색 `{colors.text.icon-brand}`(브랜드 9번) 디테일을 더해 그린다. 뜻은 본선이 전하고 포인트는 꾸밈이다([Don't 10번]). 브랜드 색을 바꾸면 포인트도 같이 바뀐다. 알림창 픽토그램의 포인트는 그 알림 뜻의 상태 색이다. 아이콘을 키운 것은 픽토그램이 아니다(Mews 원문 「Pictograms are not a replacement for icons.」(픽토그램은 아이콘을 대신하지 않는다)에서 우리가 풀어 쓴 문장이다).
@@ -658,7 +660,7 @@ semantic token 은 scale token 하나를 가리킨다. 킷 컴포넌트는 seman
 | `solid` | 주 행동 하나 | `primary`, `neutral`, `danger` |
 | `soft` | 주 행동 곁에서 다른 일을 하는 둘째 행동 | `neutral`, `primary` |
 | `line` | 무르기, 반복되는 자리(목록 행 버튼) | `neutral`, `danger` |
-| `text` | 목록과 문장 안 | 넷 모두 |
+| `text` | 목록과 문장 안, 면 없이 아이콘만 두는 버튼(팝업 닫기, 뒤로 가기) | 넷 모두 |
 
 - [Hierarchy 1번] 색 역할은 넷 `neutral`, `primary`, `secondary`, `danger` 다. 덜 띄울 것은 색이 아니라 단계로 내린다
 - [Hierarchy 2번] 표 밖 조합은 막지 않고 개발 경고로 알린다 (알림)
@@ -770,7 +772,9 @@ Writing 절 규칙의 예문과 표기 표다. 프로젝트에서 나온 새 예
 - `soft` 버튼의 글자색은 정하지 않았다. 어떤 브랜드 색에서도 연한 면 위 4.5:1 을 지켜야 하고, 값은 버튼을 만들 때 정한다. `{colors.text.default}` 와 브랜드 12번은 프리셋 185 색 모두 두 테마에서 연한 면 위 4.5:1 을 넘는다. 브랜드 11번은 가만히 있을 때와 hover 에서만 4.5:1 을 넘고, 누른 면에서는 쓰지 않는다([Don't 9번])
 - 킷 생성기와 브랜드 색 검사 코드는 아직 옛 규칙이다. Colors Customizing 의 1번(고른 색이 늘 9번), 2번의 간격 틀과 두 예외, 4번(hover 를 옮기는 단계), [Colors 3번], [Colors 4번], [Colors 9번] 의 누름 20% 와 색 차이 4 하한(킷은 12% 이고 하한이 없다), [Colors 10번] 의 라이트 링 규칙, [Colors 13번], [Colors 14번] 은 킷 코드를 고칠 때 넣는다. 그때까지 직접 넣은 브랜드 색은 사람이 짝을 잰다
 - 2026-12-29 에 더한 규칙 가운데 여섯은 킷 코드에 아직 없고, 킷 컴포넌트와 스타일을 고칠 때 넣는다. 제목 클래스의 `text-wrap: balance`([Typography 2번]), rem 으로 적은 폭 경계(킷은 768px, 1328px, [Layout 1번]), 색을 채운 면과 사진 위의 포커스 링 색([Colors 10번]), 글 버튼의 밑줄([Accessibility 4번]), 스스로 닫히지 않는 「되돌리기」 토스트(킷은 4초 뒤에 닫힘, [Accessibility 14번]), 여러 줄 글의 첫 줄에 맞춘 오류 아이콘([Layout 22번])이다
-- 2026-12-30 에 더하거나 바꾼 규칙 가운데 넷은 킷 코드에 아직 없고, 그 컴포넌트를 고칠 때 넣는다. 강제 색 모드에서도 남는 테두리와 표시([Accessibility 17번]), 스크롤되는 상자 아래쪽 끝의 그라디언트([Elevation 11번], 킷은 1px 선이고 킷 검사가 그라디언트를 모두 막는다. 그라디언트 높이는 셀렉트를 만들 때 정한다), 포커스를 받을 요소가 없는 팝업 본문의 `tabindex`([Accessibility 19번]), 레이어 팝업의 화면 여백([Layout 25번], 킷은 화면 폭과 상관없이 양옆 24px, 위아래 20px)이다
+- 2026-12-30 에 더하거나 바꾼 규칙 가운데 넷은 킷 코드에 아직 없고, 그 컴포넌트를 고칠 때 넣는다. 강제 색 모드에서도 남는 테두리와 표시([Accessibility 17번]), 스크롤되는 상자 아래쪽 끝의 그라디언트([Elevation 11번], 킷은 1px 선이고 킷 검사가 그라디언트를 모두 막는다), 포커스를 받을 요소가 없는 팝업 본문의 `tabindex`([Accessibility 19번]), 레이어 팝업의 화면 여백([Layout 25번], 킷은 화면 폭과 상관없이 양옆 24px, 위아래 20px)이다
+- 2027-01-02 에 바꾼 값 가운데 셋은 킷 코드에 아직 없고, 그 컴포넌트를 고칠 때 넣는다. 투명한 브랜드 연한 면([Colors 9번], 킷은 불투명한 브랜드 3, 4, 5번), 반전 면 위 버튼의 8% 와 12%([Colors 9번], 킷의 새 이름 변수는 10% 와 20% 이고, 토스트가 지금 읽는 옛 이름 `--nui-control-bg-hover-on-inverse`, `--nui-control-bg-active-on-inverse` 는 라이트 7.8% 와 11%, 다크 6.3% 와 9.4% 다), 곡선 이름 `expand`(킷에는 옛 이름 `--nui-easing-expand` 로 같은 값이 있다)다
+- 2027-01-02 에 정한 아이콘 버튼 규칙 셋은 킷 코드에 아직 없고, 아이콘 버튼을 고칠 때 넣는다. `text` 단계(킷의 `IconButton` 은 `solid` 와 `line` 만 받는다), 글 바로 옆에 붙는 24 크기 `inline`, 버튼 높이로 고르는 아이콘 크기([Icons 3번], 킷은 40 에 16, 48 에 20 이다)다
 - 누름의 색 차이 하한 4([Colors 9번])는 버튼을 만들 때 휴대폰에서 눌러 보고 확정한다
 - 개발 경고 셋은 킷 코드에 아직 없다. 12px 아래 글자([Typography 5번]), 표 밖 버튼 조합([Hierarchy 2번]), `confirmLabel` 없는 위험 `Confirm`([Writing 4번])이다. 그때까지 사람이 본다
 - 가장자리 공개 변수(`--nui-page-edge` 꼴)를 CSS `@property` 로 길이 타입 등록할지는 정하지 않았다. 킷 저장소에 화면 격자를 짜기 전에 정한다
@@ -782,7 +786,7 @@ Writing 절 규칙의 예문과 표기 표다. 프로젝트에서 나온 새 예
 
 | 갈래 | 킷에 없는 이름 | 이름은 같고 값이 다른 것 |
 | --- | --- | --- |
-| 색 | 없음. `colors.bg`, `colors.text`, `colors.line`, `colors.layer`, `colors.status` 의 이름 84개는 0.2.0 에는 없고 그 뒤에 더했다. 킷 컴포넌트는 아직 옛 이름(`--nui-action-primary` 꼴)을 읽는다 | 회색 옅은 면 다섯(`bg.neutral-soft`, `bg.neutral-soft-hover`, `bg.neutral-soft-pressed`, `bg.disabled`, `bg.subtle`). 이 파일은 회색 투명 3, 4, 5번이고, 킷은 아직 불투명한 회색 3, 4, 5번이다([Colors 9번]). 상태 색 1~12번(`--nui-color-danger-9` 꼴)과 기본 브랜드 색(브랜드, 보조, 회색 1~12번)은 0.2.0 뒤에 이 파일 값으로 바꿨다. `color.black` 은 킷에 없고 `color.white` 는 `--nui-color-white` 하나뿐이다 |
+| 색 | 브랜드 투명 3번(`color.brand.a3`). `colors.bg`, `colors.text`, `colors.line`, `colors.layer`, `colors.status` 의 이름 84개는 0.2.0 에는 없고 그 뒤에 더했다. 킷 컴포넌트는 아직 옛 이름(`--nui-action-primary` 꼴)을 읽는다 | 회색 옅은 면 다섯(`bg.neutral-soft`, `bg.neutral-soft-hover`, `bg.neutral-soft-pressed`, `bg.disabled`, `bg.subtle`). 이 파일은 회색 투명 3, 4, 5번이고, 킷은 아직 불투명한 회색 3, 4, 5번이다([Colors 9번]). 브랜드 연한 면 넷(`bg.brand-soft`, `bg.brand-soft-hover`, `bg.brand-soft-pressed`, `bg.selected`)도 이 파일은 브랜드 투명 3, 4, 5, 3번, 킷은 불투명한 같은 번호다. 브랜드 투명 4번과 5번(`--nui-color-brand-a4`, `--nui-color-brand-a5`)은 라이트 값이 같고 다크 값이 다르다. 킷 다크는 #d0a6fc30, #d3affd3f 이고 이 파일은 #c295fa29, #cca6fe38 이다(킷은 회색 1번, 이 파일은 회색 2번 위에서 맞췄다). 반전 면 위 버튼 둘(`bg.hover-on-inverse`, `bg.pressed-on-inverse`)은 이 파일이 8%, 12%, 킷이 10%, 20% 다. 상태 색 1~12번(`--nui-color-danger-9` 꼴)과 기본 브랜드 색(브랜드, 보조, 회색 1~12번)은 0.2.0 뒤에 이 파일 값으로 바꿨다. `color.black` 은 킷에 없고 `color.white` 는 `--nui-color-white` 하나뿐이다 |
 | 글자 | 없음. 글자 클래스 `nui-typography-*`(공통 글자 스타일 여섯과 글자 scale token 68개), 폭을 재는 상자 `nui-page`, 자간 `letter-spacing-6` 과 `letter-spacing-7` 은 0.2.0 에는 없고 그 뒤에 더했다. 크기와 굵기의 CSS 변수는 13, 14, 16, 18, 20px 과 400, 700 뿐이라, 다른 크기와 굵기는 클래스로 건다. 역할 이름 여덟의 값은 킷 안에 있고, 킷 컴포넌트는 아직 그 값을 읽지 않는다 | 없음. 자간 `letter-spacing-1` 에서 `letter-spacing-5` 는 0.2.0 에서 모두 0 이고, 그 뒤에 이 파일 값(-1%, -2.5%)으로 바꿨다. 킷 컴포넌트 글자는 아직 0 이라 자간 스위치(`--nui-letter-spacing-*`)를 따라오지 않는다 |
 | 모서리 | 없음. `radius-6` 에서 `radius-10` 은 0.2.0 에는 없고 그 뒤에 더했다 | 없음. `radius-1` 에서 `radius-5` 는 0.2.0 에서 4, 6, 8, 10, 12 이고, 그 뒤에 이 파일 값 2, 4, 6, 8, 10 으로 바꿨다. 킷 컴포넌트의 모서리는 아직 옛 값이다 |
 | 간격 | 없음. `space-6` 에서 `space-10` 은 0.2.0 에는 없고 그 뒤에 더했다 | 없음 |
@@ -790,6 +794,6 @@ Writing 절 규칙의 예문과 표기 표다. 프로젝트에서 나온 새 예
 | 크기 | 없음. `height-*`, `target-*`, `size-icon-1` 에서 `size-icon-3` 은 0.2.0 에는 없고 그 뒤에 더했다. 킷 컴포넌트는 아직 옛 이름(`size-control-md` 꼴)을 읽는다 | 없음 |
 | 그림자와 흐림 | 없음. `shadow-floating`, `blur-1`, `overlay-blur` 는 0.2.0 에는 없고 그 뒤에 더했다 | 없음. `shadow-1` 에서 `shadow-3` 은 0.2.0 뒤에 이 파일 값으로 바꿨다. 킷 컴포넌트의 그림자는 아직 옛 두 겹이다 |
 | 포커스 | 없음 | 없음. `focus-offset` 은 0.2.0 에서 4px 이고, 그 뒤에 이 파일 값 2px 로 바꿨다. 킷 컴포넌트는 아직 4px 을 띄운다 |
-| 움직임 | 없음. `--nui-motion-` 으로 시작하는 이름은 0.2.0 에는 없고 그 뒤에 더했다. 0.2.0 에 있던 `--nui-duration-1`~`-6`, `--nui-easing-exit`, `--nui-easing-enter-emphasized` 는 새 이름을 가리키고, 컴포넌트를 다 옮기면 지운다 | 없음. `easing-enter-emphasized` 는 0.2.0 뒤에 이 파일 값으로 바꿨다. 킷의 대화 상자, 목록, 달력, 툴팁, 토스트는 아직 옛 곡선으로 움직인다 |
+| 움직임 | `--nui-motion-easing-expand`(옛 이름 `--nui-easing-expand` 만 있다). 그 밖에 `--nui-motion-` 으로 시작하는 이름은 0.2.0 에는 없고 그 뒤에 더했다. 0.2.0 에 있던 `--nui-duration-1`~`-6`, `--nui-easing-exit`, `--nui-easing-enter-emphasized` 는 새 이름을 가리키고, 컴포넌트를 다 옮기면 지운다 | 없음. `easing-enter-emphasized` 는 0.2.0 뒤에 이 파일 값으로 바꿨다. 킷의 대화 상자, 목록, 달력, 툴팁, 토스트는 아직 옛 곡선으로 움직인다 |
 
 컴포넌트 이름 토큰 가운데 버튼, 아이콘 버튼, 입력 칸, 셀렉트의 높이와 모서리는 같은 이름의 변수를 킷 컴포넌트 CSS 가 이미 읽는다(`--nui-button--medium-height` 꼴). 기본값은 높이와 small 모서리(6)가 이 파일과 같고, medium 과 large 모서리는 킷이 6 과 8, 이 파일이 8 과 10 이다.
