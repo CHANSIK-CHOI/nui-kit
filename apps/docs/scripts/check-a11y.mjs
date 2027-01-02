@@ -2446,12 +2446,13 @@ const namePages = [...navSource.matchAll(/href:\s*"([^"]+)"/g)]
 await browser.close();
 
 // 영수증 — 마지막 줄. 없으면 끝까지 안 돈 것이다 (tail 로 잘라 읽다가 대비 절을 놓친 적이 있다 · 2026-09-10).
+const touchCount = TOUCH_TARGETS.filter((t) => inScope(t[1])).length;
 const receipt = (exit) =>
-  `RECEIPT check-a11y scope=${SCOPE ? [...SCOPE].join(",") : "all"} contrast=${CONTRAST_TARGETS.filter((t) => inScope(t[1])).length}×2 ghost=${ghostChecks} touch=${TOUCH_TARGETS.filter((t) => inScope(t[1])).length} below44=${below44.length} names=${namePages.length} unstable=${unstable} failures=${failures.length} warnings=${warnings.length} exit=${exit}`;
+  `RECEIPT check-a11y scope=${SCOPE ? [...SCOPE].join(",") : "all"} contrast=${CONTRAST_TARGETS.filter((t) => inScope(t[1])).length}×2 ghost=${ghostChecks} touch=${touchCount} below44=${below44.length} names=${namePages.length} unstable=${unstable} failures=${failures.length} warnings=${warnings.length} exit=${exit}`;
 
 if (below44.length > 0) {
   console.log(
-    `\n⏳ 아직 44 로 올리지 않은 자리 ${below44.length}곳 — ${below44.join(", ")}`,
+    `\n⏳ 아직 44 로 올리지 않은 자리 ${below44.length}곳 (잰 ${touchCount}곳 가운데) — ${below44.join(", ")}`,
   );
 }
 if (warnings.length > 0) {
