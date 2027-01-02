@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { usePopupStore } from "./popup.store.js";
 
 const FOCUSABLE_SELECTOR = [
   "a[href]",
@@ -29,32 +28,26 @@ function hasFocusedElement() {
   return activeElement !== null && activeElement !== document.body;
 }
 
-// 겹친 팝업이 함께 닫힐 때 아래가 먼저 사라지면, 위가 남아 있는 동안 뒤 페이지가 `inert` 라 포커스를
-// 못 받는다. 그 요소를 적어 두었다가 마지막 팝업이 사라질 때 다시 시도한다
-let blockedReturnFocus: HTMLElement | null = null;
+type PopupOpener = {
+  /** 팝업이 뜰 때 포커스를 갖고 있던 요소 — 보통 그 팝업을 연 버튼이다 */
+  element: Element | null;
+  isPopupGone: boolean;
+};
 
-/** 팝업을 열기 전 요소로 포커스를 되돌린다 — 이미 포커스가 있으면 이어서 열린 팝업의 것이라 빼앗지 않는다 */
-function restoreFocus(lastFocusedElement: HTMLElement | null) {
-  const previouslyBlockedElement = blockedReturnFocus;
-  // 남은 팝업이 없으면 뒤 페이지의 `inert` 가 풀린 뒤라 다시 할 일이 없다. 적어 두면 나중의 다른 팝업이
-  // 이 요소로 포커스를 보낸다
-  const hasRemainingPopup = usePopupStore.getState().items.length > 0;
-  if (!hasRemainingPopup) blockedReturnFocus = null;
+// 뜬 차례대로 쌓는다. 아래 팝업이 먼저 사라지면 위 팝업을 연 버튼도 함께 지워지므로, 사라진 팝업의 것도
+// 위가 사라질 때까지 남겨 둔다 (확인 창이 알림을 이어 열면 알림이 닫힐 때 확인 창을 연 버튼으로 간다)
+const popupOpeners: PopupOpener[] = [];
 
-  if (hasFocusedElement()) return;
+/**
+ * 맨 위에서 사라진 팝업을 연 요소로 포커스를 되돌린다. 그 요소가 없어졌으면 먼저 사라진 아래 팝업의 것으로 간다.
+ * 위에 팝업이 남아 있으면 아무것도 하지 않는다 — 포커스는 그 팝업의 것이고 뒤 페이지는 `inert` 다
+ */
+function restoreFocus() {
+  while (popupOpeners.at(-1)?.isPopupGone) {
+    const element = popupOpeners.pop()?.element;
 
-  for (const element of [lastFocusedElement, previouslyBlockedElement]) {
-    if (!element?.isConnected) continue;
-
-    element.focus();
-    if (hasFocusedElement()) {
-      blockedReturnFocus = null;
-      return;
-    }
-  }
-
-  if (hasRemainingPopup && lastFocusedElement?.isConnected) {
-    blockedReturnFocus = lastFocusedElement;
+    if (hasFocusedElement()) continue;
+    if (element instanceof HTMLElement && element.isConnected) element.focus();
   }
 }
 
@@ -83,22 +76,20 @@ export default function usePopupPanelA11y({
   onRequestClose,
 }: UsePopupPanelA11yParams) {
   const panelRef = useRef<HTMLElement | null>(null);
-  const lastFocusedElementRef = useRef<HTMLElement | null>(null);
   // 위에 다른 팝업이 뜰 때 이 패널에서 포커스를 갖고 있던 요소 — 보통 그 팝업을 연 버튼이다
   const returnFocusRef = useRef<HTMLElement | null>(null);
 
   // 열기 직전 포커스를 기억했다가 닫힐 때 되돌린다
   useEffect(() => {
-    const activeElement = document.activeElement;
-
-    if (activeElement instanceof HTMLElement) {
-      lastFocusedElementRef.current = activeElement;
-    }
+    const opener: PopupOpener = {
+      element: document.activeElement,
+      isPopupGone: false,
+    };
+    popupOpeners.push(opener);
 
     return () => {
-      const lastFocusedElement = lastFocusedElementRef.current;
-
-      window.requestAnimationFrame(() => restoreFocus(lastFocusedElement));
+      opener.isPopupGone = true;
+      window.requestAnimationFrame(restoreFocus);
     };
   }, []);
 
