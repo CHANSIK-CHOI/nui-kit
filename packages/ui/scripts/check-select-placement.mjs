@@ -11,12 +11,12 @@
  *    로 바뀐다. 둘 다 spec 의 ⚠️ 에 적힌, 실제로 설계 중에 한 번씩 밟은 함정이다.
  *
  * ── 왜 브라우저가 아닌가
- *    보는 것이 순수 함수의 반환값이다. 24칸을 데모로 깔면 페이지가 조합표가 된다. 그리고 이
+ *    보는 것이 함수의 반환값이다(훅 하나는 「연 채로 바꿈」 절이 작은 React 로 부른다). 24칸을 데모로 깔면 페이지가 조합표가 된다. 그리고 이
  *    함수는 **배럴에서도 dist 청크에서도 export 되지 않는다** — 공개 API 가 아니라서다
  *    (Select.md §3-3). 그래서 `Select.utils.ts` 를 **esbuild 로 메모리에서 번들해** 부른다.
  *    esbuild 는 `packages/ui` 의 devDependency 로 명시했다 — `tsup` 을 따라 들어온 것에 기대면 번들러를
  *    바꾸는 날 배포 게이트가 `Cannot find module` 로 막힌다(리뷰 WARN · 2026-09-17). 파일을 쓰지 않는다.
- *    ⚠️ 번들은 트리 셰이킹으로 두 함수만 남지만(실측 2.4KB) **external import 는 남는다** —
+ *    ⚠️ 번들은 트리 셰이킹으로 부르는 함수만 남지만(실측 2.4KB) **external import 는 남는다** —
  *    esbuild 는 외부 모듈의 부작용을 모르므로 `require("react")` · `require("react-select")` 를
  *    지우지 않는다. 불러오기는 하고 쓰지는 않는다(리뷰 WARN · 2026-09-17). 그래서 react-select 가
  *    모듈 최상단에서 `document` 를 건드리게 되면 이 검사는 Select 와 무관하게 **요란하게** 깨진다 —
@@ -544,7 +544,7 @@ const JUDGE_MUTANTS = [
 ];
 
 /**
- * 연 채로 `menuPlacement` 를 바꿔도 열린 쪽을 지키나 — `useDropdownPlacement` (Select.md §6-7 · 2027-01-02).
+ * 연 채로 `menuPlacement` 를 `"auto"` 로 바꿔도 열린 쪽을 지키나 — `useDropdownPlacement` (Select.md §6-7 · 2027-01-02).
  * `"top"` 으로 연 메뉴가 `"auto"` 로 바뀌는 순간 아래로 뒤집혀 화면 밖으로 나갔다.
  *
  * 이 폴더에는 DOM 도구가 없어 훅이 쓰는 React 셋(`useState` · `useRef` · `useLayoutEffect`)만 여기서 흉내 낸다.
@@ -615,7 +615,8 @@ const HELD = [
 
 function runHeld(useHook, report) {
   let bad = 0;
-  if (report) console.log("\n■ 연 채로 바꿈 — 닫을 때까지 열린 쪽을 지킨다");
+  if (report)
+    console.log("\n■ 연 채로 auto 로 바꿈 — 닫을 때까지 열린 쪽을 지킨다");
   for (const [anchor, values, want, why] of HELD) {
     const got = placementsWhileOpen(useHook, anchor, values);
     const pass = got.join() === want.join();
@@ -660,12 +661,6 @@ const HELD_MUTANTS = [
 ];
 
 async function run() {
-  // 훅이 자리를 잴 때 읽는 브라우저 값 둘 — 여백과 간격 8, 뷰포트 높이 800
-  globalThis.document = { documentElement: { clientHeight: JUDGE_VH } };
-  globalThis.getComputedStyle = () => ({
-    getPropertyValue: () => `${JUDGE_SPACE}px`,
-  });
-
   const utils = await loadUtils();
   const real = {
     resolve: utils.resolveMenuPlacementProps,
@@ -686,6 +681,12 @@ async function run() {
 
   runTable(real, true);
   runJudge(utils.resolveDropdownPlacement, true);
+  // 훅이 자리를 잴 때 읽는 브라우저 값 둘 — 여백과 간격 8, 뷰포트 높이 800.
+  // 모듈을 다 읽은 뒤에 심는다 — 먼저 심으면 모듈 최상단에서 `document` 를 건드리는 코드가 조용히 통과한다
+  globalThis.document = { documentElement: { clientHeight: JUDGE_VH } };
+  globalThis.getComputedStyle = () => ({
+    getPropertyValue: () => `${JUDGE_SPACE}px`,
+  });
   runHeld(utils.useDropdownPlacement, true);
 
   for (const [key, n] of Object.entries(counts)) {
