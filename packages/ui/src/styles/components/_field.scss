@@ -177,9 +177,8 @@ $choice-control-widths: (
       gap: #{hook("field--grid-gap", var(#{v("space-4")}))};
       width: 100%;
 
-      // ⏸️ 모바일 1열 붕괴(브레이크포인트)는 보류 — 별도 단계에서 일괄 적용.
-      //    현재는 컬럼 수를 항상 적용한다. 1열이 필요하면
-      //    --nui-field-grid-columns: 1 로 제어한다.
+      // 화면 폭마다 다른 값을 두지 않는다 (`DESIGN.md` Layout 2번). 컬럼 수를 항상 적용한다.
+      // 1열이 필요하면 --nui-field-grid-columns: 1 로 제어한다.
       grid-template-columns: repeat(
         var(#{v("field-grid-columns")}, 2),
         minmax(0, 1fr)

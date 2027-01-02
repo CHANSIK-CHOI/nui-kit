@@ -473,7 +473,7 @@ function innerVarHoverProblems(css) {
  *
  *   색      배경과 글자가 짝이다. 배경만 바꾸면 대비가 깨지는데 **소비자는 모른다**
  *           (저시력 사용자만 겪는다). 그래서 훅을 두지 않는다 —
- *           창구는 브랜드 색 프리셋과 className 둘뿐이다 (tokens.md §6-1).
+ *           색을 바꾸는 창구는 브랜드 색 하나다 (`DESIGN.md` Colors Customizing · tokens.md §6-1).
  *   치수    바꾸면 결과가 바로 보인다. 짝도 없다. 그래서 컴포넌트별로 연다.
  *
  * 예외 하나 — **포커스 링 두께**는 치수지만 막는다. 얇아지면 키보드 사용자만
@@ -1818,7 +1818,7 @@ for (const file of readdirSync(COMPONENTS_DIR).filter((f) =>
     problems.push(`${file}: ${problem}`);
   }
 
-  // 3) 공개 훅 — 색은 열지 않는다 · 이름은 {컴포넌트}--{옵션?}-{속성}
+  // 3) 공개 훅 — 색은 열지 않는다 · 이름은 {컴포넌트}--{옵션?}-{요소?}-{속성}
   for (const m of css.matchAll(/hook\(\s*"([a-z0-9-]+)"/g)) {
     const bad = hookProblem(m[1]);
     if (bad) problems.push(`${file}: ${bad}`);
