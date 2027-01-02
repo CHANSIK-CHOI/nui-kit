@@ -38,7 +38,8 @@
     "LICENSE",
     "presets.json",
     "DESIGN.md",
-    "DESIGN.color-values.md"
+    "DESIGN.color-values.md",
+    "!dist/**/*.d.ts.map"
   ],
   "exports": {
     ".": {
