@@ -11,12 +11,12 @@
  *    로 바뀐다. 둘 다 spec 의 ⚠️ 에 적힌, 실제로 설계 중에 한 번씩 밟은 함정이다.
  *
  * ── 왜 브라우저가 아닌가
- *    보는 것이 순수 함수의 반환값이다. 24칸을 데모로 깔면 페이지가 조합표가 된다. 그리고 이
+ *    보는 것이 함수의 반환값이다(훅 하나는 「연 채로 바꿈」 절이 작은 React 로 부른다). 24칸을 데모로 깔면 페이지가 조합표가 된다. 그리고 이
  *    함수는 **배럴에서도 dist 청크에서도 export 되지 않는다** — 공개 API 가 아니라서다
  *    (Select.md §3-3). 그래서 `Select.utils.ts` 를 **esbuild 로 메모리에서 번들해** 부른다.
  *    esbuild 는 `packages/ui` 의 devDependency 로 명시했다 — `tsup` 을 따라 들어온 것에 기대면 번들러를
  *    바꾸는 날 배포 게이트가 `Cannot find module` 로 막힌다(리뷰 WARN · 2026-09-17). 파일을 쓰지 않는다.
- *    ⚠️ 번들은 트리 셰이킹으로 두 함수만 남지만(실측 2.4KB) **external import 는 남는다** —
+ *    ⚠️ 번들은 트리 셰이킹으로 부르는 함수만 남지만(실측 2.4KB) **external import 는 남는다** —
  *    esbuild 는 외부 모듈의 부작용을 모르므로 `require("react")` · `require("react-select")` 를
  *    지우지 않는다. 불러오기는 하고 쓰지는 않는다(리뷰 WARN · 2026-09-17). 그래서 react-select 가
  *    모듈 최상단에서 `document` 를 건드리게 되면 이 검사는 Select 와 무관하게 **요란하게** 깨진다 —
@@ -35,6 +35,7 @@
  * 헛짚기 — 첫 실행(2026-09-17) 행 24 · 키 유무 8 · placement 4 · 일치 24 · 헛짚기 0.
  *   넘침(같은 날 둘째 판) — placement 5(기본 `"auto"`) · **판정 함수 7행**(`internal/dropdownPlacement` —
  *   Select · Datepicker 공용 순수 함수) · 헛짚기 0 · 변이 11/11(배치 7 · 판정 4).
+ *   연 채로 바꿈(2027-01-02) — 훅 `useDropdownPlacement` 4행 · 헛짚기 0 · 변이 13/13(훅 2 를 더했다).
  *
  * 사용:
  *   node scripts/check-select-placement.mjs              전수
@@ -43,6 +44,7 @@
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { onExitReceipt } from "../../../.github/scripts/lib/script-kit.mjs";
 
 const SELFTEST = process.argv.includes("--selftest");
 
@@ -52,18 +54,25 @@ const require = createRequire(join(UI, "package.json"));
 
 let checks = 0;
 let failures = 0;
-const counts = { rows: 0, keys: 0, placement: 0, agree: 0, judge: 0 };
+const counts = {
+  rows: 0,
+  keys: 0,
+  placement: 0,
+  agree: 0,
+  judge: 0,
+  held: 0,
+};
 let mutantsDetected = 0;
 
-process.on("exit", (code) => {
-  console.log(
-    `RECEIPT check-select-placement rows=${counts.rows} keys=${counts.keys} placement=${counts.placement} agree=${counts.agree} judge=${counts.judge} checks=${checks} failures=${failures}` +
-      (SELFTEST
-        ? ` mutants=${MUTANTS.length + JUDGE_MUTANTS.length} detected=${mutantsDetected}`
-        : "") +
-      ` exit=${code}`,
-  );
-});
+onExitReceipt("check-select-placement", () => ({
+  ...counts,
+  checks,
+  failures,
+  ...(SELFTEST && {
+    mutants: MUTANTS.length + JUDGE_MUTANTS.length + HELD_MUTANTS.length,
+    detected: mutantsDetected,
+  }),
+}));
 
 async function loadUtils() {
   const esbuild = require("esbuild");
@@ -71,7 +80,7 @@ async function loadUtils() {
     stdin: {
       contents: [
         `export { resolveMenuPlacementProps, needsSelectPortalRoot } from "./src/components/Select/Select.utils.ts";`,
-        `export { resolveDropdownPlacement } from "./src/internal/dropdownPlacement.tsx";`,
+        `export { resolveDropdownPlacement, measureDropdownPlacement, useDropdownPlacement } from "./src/internal/dropdownPlacement.tsx";`,
       ].join("\n"),
       resolveDir: UI,
       loader: "ts",
@@ -86,13 +95,22 @@ async function loadUtils() {
     logLevel: "silent",
     loader: { ".scss": "empty", ".css": "empty" },
   });
-  const mod = { exports: {} };
-  new Function("require", "module", "exports", out.outputFiles[0].text)(
-    require,
-    mod,
-    mod.exports,
-  );
-  return mod.exports;
+  const evaluate = (requireModule) => {
+    const mod = { exports: {} };
+    new Function("require", "module", "exports", out.outputFiles[0].text)(
+      requireModule,
+      mod,
+      mod.exports,
+    );
+    return mod.exports;
+  };
+  return {
+    ...evaluate(require),
+    // 훅만 작은 React(`hooks`)로 부른다 — 아래 「연 채로 바꿈」 절
+    useDropdownPlacement: evaluate((id) =>
+      id === "react" ? hooks : require(id),
+    ).useDropdownPlacement,
+  };
 }
 
 /** 우리 portal 컨테이너(`#nui-select-root`) 자리 · 소비자가 준 요소 자리 — 동일성으로만 본다 */
@@ -525,6 +543,123 @@ const JUDGE_MUTANTS = [
   },
 ];
 
+/**
+ * 연 채로 `menuPlacement` 를 `"auto"` 로 바꿔도 열린 쪽을 지키나 — `useDropdownPlacement` (Select.md §6-7 · 2027-01-02).
+ * `"top"` 으로 연 메뉴가 `"auto"` 로 바뀌는 순간 아래로 뒤집혀 화면 밖으로 나갔다.
+ *
+ * 이 폴더에는 DOM 도구가 없어 훅이 쓰는 React 셋(`useState` · `useRef` · `useLayoutEffect`)만 여기서 흉내 낸다.
+ * 훅이 다른 React API 를 쓰기 시작하면 「is not a function」으로 멈춘다 — 그때 여기에 더한다.
+ * 못 보는 것 — 실제 `Select` 가 이 훅에 `menuPlacement` 를 제대로 넘기는지, 화면에 그려진 자리.
+ */
+let cells = [];
+let cursor = 0;
+let effects = [];
+let isStale = false;
+const cell = (create) => {
+  const index = cursor++;
+  if (!(index in cells)) cells[index] = create();
+  return cells[index];
+};
+const hooks = {
+  useRef: (current) => cell(() => ({ current })),
+  useState: (initial) => {
+    const state = cell(() => ({ value: initial }));
+    const set = (value) => {
+      if (Object.is(state.value, value)) return;
+      state.value = value;
+      isStale = true;
+    };
+    return [state.value, set];
+  },
+  useLayoutEffect: (effect, deps) => {
+    const last = cell(() => ({ deps: null }));
+    const isSame =
+      deps && last.deps && deps.every((d, i) => Object.is(d, last.deps[i]));
+    last.deps = deps;
+    if (!isSame) effects.push(effect);
+  },
+};
+
+/** 메뉴를 `values[0]` 으로 열고 차례로 바꾸며, 그때마다 어느 쪽인지 적는다 */
+function placementsWhileOpen(useHook, [top, bottom], values) {
+  const panel = {
+    offsetHeight: 350,
+    offsetParent: { getBoundingClientRect: () => ({ top, bottom }) },
+  };
+  cells = [];
+  return values.map((preference) => {
+    let result;
+    let renders = 0;
+    do {
+      if (++renders > 10) throw new Error("훅이 다시 그리기를 멈추지 않는다");
+      isStale = false;
+      cursor = 0;
+      effects = [];
+      result = useHook(preference);
+      result.panelRef.current = panel;
+      for (const effect of effects) effect();
+    } while (isStale);
+    return result.placement;
+  });
+}
+
+/** 열: [트리거 자리, 연 값 → 바꾼 값, 기대(열 때 → 바꾼 뒤), 이유] — 뷰포트 800 · 패널 350 */
+const LOW = [600, 648]; // 위에만 들어간다
+const HIGH = [100, 148]; // 아래에만 들어간다
+const HELD = [
+  [LOW, ["top", "auto"], ["top", "top"], "아래로 뒤집히면 화면 밖이다"],
+  [HIGH, ["top", "auto"], ["top", "top"], "열린 뒤에 다시 재지 않는다"],
+  [LOW, ["bottom", "auto"], ["bottom", "bottom"], "열린 뒤에 다시 재지 않는다"],
+  [LOW, ["auto", "auto"], ["top", "top"], "열 때 잰 방향을 지킨다"],
+];
+
+function runHeld(useHook, report) {
+  let bad = 0;
+  if (report)
+    console.log("\n■ 연 채로 auto 로 바꿈 — 닫을 때까지 열린 쪽을 지킨다");
+  for (const [anchor, values, want, why] of HELD) {
+    const got = placementsWhileOpen(useHook, anchor, values);
+    const pass = got.join() === want.join();
+    if (!pass) bad += 1;
+    if (!report) continue;
+    counts.held += 1;
+    checks += 1;
+    if (!pass) failures += 1;
+    console.log(
+      `   ${pass ? "✅" : "❌"} A ${anchor.join("~")} · ${values.join(" → ")} 이면 ${want.join(" → ")} (${why})` +
+        (pass ? "" : ` — 받은 값 ${got.join(" → ")}`),
+    );
+  }
+  return bad;
+}
+
+/** 훅의 변이 — 처음 값(`first`)이나 다시 재는 때(`deps`) 한 자리만 틀린 훅 */
+const heldMutant =
+  ({ first, deps }) =>
+  (measure) =>
+  (preference) => {
+    const isAuto = preference === "auto";
+    const panelRef = hooks.useRef(null);
+    const [measured, setMeasured] = hooks.useState(first(preference));
+    hooks.useLayoutEffect(() => {
+      if (isAuto) setMeasured(measure(panelRef.current));
+    }, deps(isAuto));
+    return { placement: isAuto ? measured : preference, panelRef };
+  };
+const HELD_MUTANTS = [
+  {
+    name: "잰 방향의 처음 값이 늘 bottom 이다 (2027-01-02 이전 코드)",
+    make: heldMutant({ first: () => "bottom", deps: () => [] }),
+  },
+  {
+    name: "auto 로 바뀌면 다시 잰다 (의존성에 isAuto 를 넣음)",
+    make: heldMutant({
+      first: (preference) => (preference === "auto" ? "bottom" : preference),
+      deps: (isAuto) => [isAuto],
+    }),
+  },
+];
+
 async function run() {
   const utils = await loadUtils();
   const real = {
@@ -534,7 +669,9 @@ async function run() {
   if (
     typeof real.resolve !== "function" ||
     typeof real.needsRoot !== "function" ||
-    typeof utils.resolveDropdownPlacement !== "function"
+    typeof utils.resolveDropdownPlacement !== "function" ||
+    typeof utils.measureDropdownPlacement !== "function" ||
+    typeof utils.useDropdownPlacement !== "function"
   ) {
     console.error(
       "❌ Select.utils.ts · internal/dropdownPlacement.tsx 에서 함수를 못 찾았다 — 이름이 바뀌었으면 이 스크립트도 고친다",
@@ -544,6 +681,13 @@ async function run() {
 
   runTable(real, true);
   runJudge(utils.resolveDropdownPlacement, true);
+  // 훅이 자리를 잴 때 읽는 브라우저 값 둘 — 여백과 간격 8, 뷰포트 높이 800.
+  // 모듈을 다 읽은 뒤에 심는다 — 먼저 심으면 모듈 최상단에서 `document` 를 건드리는 코드가 조용히 통과한다
+  globalThis.document = { documentElement: { clientHeight: JUDGE_VH } };
+  globalThis.getComputedStyle = () => ({
+    getPropertyValue: () => `${JUDGE_SPACE}px`,
+  });
+  runHeld(utils.useDropdownPlacement, true);
 
   for (const [key, n] of Object.entries(counts)) {
     if (n === 0) {
@@ -583,15 +727,26 @@ async function run() {
         console.log(`   ❌ 못 잡았다 — 판정: ${m.name}`);
       }
     }
+    for (const m of HELD_MUTANTS) {
+      const bad = runHeld(m.make(utils.measureDropdownPlacement), false);
+      checks += 1;
+      if (bad > 0) {
+        mutantsDetected += 1;
+        console.log(`   🎯 검출 — 연 채로 바꿈: ${m.name} (실패한 행 ${bad})`);
+      } else {
+        failures += 1;
+        console.log(`   ❌ 못 잡았다 — 연 채로 바꿈: ${m.name}`);
+      }
+    }
     console.log(
-      `\n🎯 검출력 ${mutantsDetected}/${MUTANTS.length + JUDGE_MUTANTS.length}`,
+      `\n🎯 검출력 ${mutantsDetected}/${MUTANTS.length + JUDGE_MUTANTS.length + HELD_MUTANTS.length}`,
     );
     process.exit(failures === 0 ? 0 : 1);
   }
 
   console.log(
     failures === 0
-      ? `\n✅ Select 배치 해석 통과 — 조합 ${counts.rows} · 키 유무 ${counts.keys} · placement ${counts.placement} · 일치 ${counts.agree} · 판정 ${counts.judge}`
+      ? `\n✅ Select 배치 해석 통과 — 조합 ${counts.rows} · 키 유무 ${counts.keys} · placement ${counts.placement} · 일치 ${counts.agree} · 판정 ${counts.judge} · 연 채로 바꿈 ${counts.held}`
       : `\n❌ ${failures}건 실패`,
   );
   process.exit(failures === 0 ? 0 : 1);
