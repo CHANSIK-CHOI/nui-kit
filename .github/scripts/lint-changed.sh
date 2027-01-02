@@ -13,6 +13,8 @@
 #   못 막는다. 예외 둘째 — 스크립트 폴더 .mjs 의 끝날 때 훅 직접 쓰기(플러그인 .github/lint/no-direct-exit-hook.grit)
 #   는 지금 13 곳이 있어도 오류다. 고치는 법이 한 줄로 정해져 있어(script-kit 의 onExitReceipt) 그 파일을 고치는
 #   PR 이 함께 옮긴다(규칙 문서 scripts.md §11). 예외 셋째 — React 훅 규칙 둘(호출 순서, 빠진 의존성)도 오류다.
+#   타입 검사가 못 보는 결함이고, 경고로 두면 CI 를 막지 못한다. 남는 의존성은 보고하지 않는다 — 다시 돌리려고
+#   일부러 넣은 자리가 있어(Toast 의 `open`) 보고대로 빼면 결함이 된다.
 #   일부러 뺀 의존성은 그 훅 위에 `// biome-ignore lint/correctness/useExhaustiveDependencies: <이유>` 를 단다.
 # 왜 index 를 꺼내나 — Biome 의 `--staged` 는 작업 트리 내용을 읽는다(실측: index 에 위반을 넣고 작업 트리를
 #   고치면 통과한다). 그래서 index 를 통째로 임시 폴더에 꺼내 거기서 목록을 넘긴다. 한 파일만 꺼내면 순환 ·
