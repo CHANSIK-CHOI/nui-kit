@@ -298,7 +298,9 @@ export default function AccessibilityPage() {
       </div>
 
       <p>
-        <code>outline: none</code> 을 쓸 때는 대체 표시를 함께 준다. 포커스
+        직접 만드는 요소의 포커스 표시는 <code>outline</code> 하나로 그린다.
+        입력 컨트롤의 테두리 색과 링은 지금 킷의 모습이고, 새로 만드는 요소에는
+        따라 하지 않는다. <code>outline: none</code> 으로 지우지 않는다. 포커스
         표시를 없애면 키보드 사용자는 자기 위치를 잃는다.
       </p>
 

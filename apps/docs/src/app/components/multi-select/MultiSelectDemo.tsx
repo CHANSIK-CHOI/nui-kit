@@ -35,7 +35,7 @@ export function MultiSelectBasicDemo() {
           options={CITIES}
           value={cities}
           onChange={(next) => setCities(next)}
-          placeholder="지역을 고르세요"
+          placeholder="선택"
           isSearchable
           isClearable
         />
@@ -62,7 +62,7 @@ export function MultiSelectSizeDemo() {
           options={CITIES}
           value={medium}
           onChange={(next) => setMedium(next)}
-          placeholder="지역을 고르세요"
+          placeholder="선택"
         />
       </Case>
       <Case label="large" note="56px · 둥글기 8">
@@ -71,7 +71,7 @@ export function MultiSelectSizeDemo() {
           options={CITIES}
           value={large}
           onChange={(next) => setLarge(next)}
-          placeholder="지역을 고르세요"
+          placeholder="선택"
         />
       </Case>
     </CaseGrid>
@@ -93,7 +93,7 @@ export function MultiSelectMenuDemo() {
           options={CITIES}
           value={kept}
           onChange={(next) => setKept(next)}
-          placeholder="지역을 고르세요"
+          placeholder="선택"
           closeMenuOnSelect={false}
         />
       </Case>
@@ -102,7 +102,7 @@ export function MultiSelectMenuDemo() {
           options={CITIES}
           value={shown}
           onChange={(next) => setShown(next)}
-          placeholder="지역을 고르세요"
+          placeholder="선택"
           hideSelectedOptions={false}
         />
       </Case>
@@ -124,7 +124,7 @@ export function MultiSelectChipDemo() {
           options={CITIES}
           value={labeled}
           onChange={(next) => setLabeled(next)}
-          placeholder="지역을 고르세요"
+          placeholder="선택"
           removeButtonLabel={(label) => `Remove ${label}`}
         />
       </Case>
@@ -132,7 +132,7 @@ export function MultiSelectChipDemo() {
         <MultiSelect
           options={CITIES}
           value={["seoul", "busan"]}
-          placeholder="지역을 고르세요"
+          placeholder="선택"
           readOnly
         />
       </Case>

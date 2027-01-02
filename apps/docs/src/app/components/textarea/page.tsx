@@ -31,7 +31,7 @@ export default function TextareaPage() {
         <Case label="기본" note="rows 4">
           <Field>
             <FieldLabel>문의 내용</FieldLabel>
-            <Textarea placeholder="주문 번호와 함께 적어 주세요" />
+            <Textarea placeholder="예: 주문 번호 1234, 아직 못 받았어요" />
           </Field>
         </Case>
         <Case label="rows 2">
@@ -81,13 +81,17 @@ export default function TextareaPage() {
         <Case label="vertical" note="오른쪽 아래를 끌면 늘어난다">
           <Field>
             <FieldLabel>메모</FieldLabel>
-            <Textarea placeholder="오른쪽 아래를 끌어 보세요" rows={3} />
+            <Textarea placeholder="예: 금요일까지 회신" rows={3} />
           </Field>
         </Case>
         <Case label="none" note="고정">
           <Field>
             <FieldLabel>메모</FieldLabel>
-            <Textarea placeholder="크기가 고정된다" resize="none" rows={3} />
+            <Textarea
+              placeholder="예: 금요일까지 회신"
+              resize="none"
+              rows={3}
+            />
           </Field>
         </Case>
       </CaseGrid>
@@ -100,7 +104,7 @@ export default function TextareaPage() {
           <Field>
             <FieldLabel>문의 내용</FieldLabel>
             <Textarea
-              placeholder="주문 번호와 함께 적어 주세요"
+              placeholder="예: 주문 번호 1234, 아직 못 받았어요"
               rows={2}
               value={p.disabled || p.readOnly ? "주문이 안 와요" : undefined}
               errorMessage={p.isError ? "10자 이상 적어 주세요" : undefined}
@@ -115,9 +119,8 @@ export default function TextareaPage() {
 
       <h2>커스터마이징</h2>
       <p>
-        색은 컴포넌트별로 열려 있지 않다. 한 곳만 바꾸려면{" "}
-        <code>className</code> 을, 화면 전체를 바꾸려면{" "}
-        <Link href="/brand-colors">브랜드 프리셋</Link>을 쓴다.
+        색은 컴포넌트별로 열려 있지 않다. 색을 바꾸는 길은{" "}
+        <Link href="/design-system/color">브랜드 색 하나</Link>다.
       </p>
       <HookTable group="textarea" />
 

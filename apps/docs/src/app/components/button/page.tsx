@@ -338,9 +338,9 @@ export default function ButtonPage() {
         변수를 쓴다.
       </div>
       <p>
-        색은 컴포넌트별로 열려 있지 않다. 버튼 하나의 색을 바꾸려면{" "}
-        <code>className</code> 을, 화면 전체를 바꾸려면{" "}
-        <Link href="/brand-colors">브랜드 프리셋</Link>을 쓴다.
+        색은 컴포넌트별로 열려 있지 않다. 버튼마다 <code>color</code> 로 역할을
+        고르고, 색 자체를 바꾸는 길은{" "}
+        <Link href="/design-system/color">브랜드 색 하나</Link>다.
       </p>
 
       <DesignNote title="왜 색만 못 바꾸나">
@@ -351,9 +351,8 @@ export default function ButtonPage() {
           겪는다. 치수는 반대다. 바꾸면 바로 보이고 짝도 없다.
         </p>
         <p>
-          <code>className</code> 으로 바꾸게 하면 배경과 글자를 같은 자리에 쓰게
-          되므로 짝을 놓치기 어렵다. 막는 것이 아니라 짝을 지키는 경로로
-          유도한다.
+          그래서 배경과 글자를 브랜드 색 하나에서 짝으로 만든다. 한쪽만 따로
+          바꾸는 자리가 없으니 짝이 어긋나지 않는다.
         </p>
       </DesignNote>
 

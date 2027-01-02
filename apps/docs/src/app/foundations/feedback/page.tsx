@@ -37,22 +37,22 @@ const KINDS = [
 
 const WHEN_VALIDATE = [
   {
-    what: "단순 규칙",
-    ex: "필수 · 글자 수 · 자릿수 · 형식",
+    what: "필수 칸이 찼는지",
+    ex: "빈 칸 · 고르지 않은 선택지 · 필수 동의",
     when: "입력하는 동안",
-    why: "그 자리에서 알 수 있는 것을 제출까지 미루지 않는다",
+    why: "제출하기 전에는 에러를 띄우지 않고 제출 버튼만 켜고 끈다",
   },
   {
-    what: "서버가 아는 것",
-    ex: "아이디 중복 · 재고 · 권한",
+    what: "값이 맞는지",
+    ex: "글자 수 · 형식 · 비밀번호 규칙 · 카드 번호 · 재고",
     when: "제출할 때",
-    why: "타이핑마다 서버를 부르면 느리고, 치는 중간이 에러로 보인다",
+    why: "치는 중간의 값이 에러로 보이지 않는다. 뜬 에러는 값이 맞게 되면 바로 걷는다",
   },
   {
-    what: "보안 · 금융",
-    ex: "계좌 · 카드 번호 · 비밀번호 규칙",
-    when: "입력하는 동안",
-    why: "틀린 채로 제출하는 비용이 크다",
+    what: "제출 전에 알아야 나은 것",
+    ex: "아이디 중복",
+    when: "칸을 떠날 때",
+    why: "나머지 칸을 다 채운 뒤에 처음으로 돌아가지 않는다",
   },
 ] as const;
 
@@ -159,9 +159,7 @@ export default function FeedbackPage() {
       </div>
 
       <h2>언제 검증하나</h2>
-      <p>
-        「입력하는 동안」이 전부는 아니다. 무엇을 검사하느냐가 시점을 정한다.
-      </p>
+      <p>에러는 제출할 때 처음 띄운다. 무엇을 검사하느냐에 따라 예외가 있다.</p>
       <div className="doc-table-wrap">
         <table className="doc-table">
           <thead>
@@ -202,9 +200,9 @@ async function save() {
   setSaving(true);
   try {
     await api.save(form);
-    toast.open({ message: "저장했어요", tone: "success" });
+    toast.open({ message: "저장했어요.", tone: "success" });
   } catch {
-    toast.open({ message: "저장하지 못했어요. 잠시 후 다시 시도해 주세요", tone: "error" });
+    toast.open({ message: "저장하지 못했어요. 잠시 후 다시 시도해 주세요.", tone: "error" });
   } finally {
     setSaving(false);
   }

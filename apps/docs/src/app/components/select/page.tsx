@@ -91,7 +91,7 @@ export default function SelectPage() {
             <FieldLabel>거주 지역</FieldLabel>
             <Select
               options={CITIES}
-              placeholder="지역을 고르세요"
+              placeholder="선택"
               value={p.disabled || p.readOnly ? "seoul" : null}
               errorMessage={p.isError ? "지역을 골라 주세요" : undefined}
               disabled={p.disabled}
@@ -153,8 +153,8 @@ export default function SelectPage() {
       <h2>커스터마이징</h2>
       <p>
         치수와 모양을 연다. 아래 변수는 <code>MultiSelect</code> 도 함께 쓴다.
-        색이 바뀌는 창구는{" "}
-        <Link href="/design-system/color">프리셋과 className</Link> 둘뿐이다.
+        색을 바꾸는 길은 <Link href="/design-system/color">브랜드 색 하나</Link>
+        다.
       </p>
       <HookTable group="select" />
       <p>

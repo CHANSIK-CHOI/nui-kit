@@ -60,7 +60,7 @@ export function SelectBasicDemo() {
           options={CITIES}
           value={city}
           onChange={(next) => setCity(next)}
-          placeholder="지역을 고르세요"
+          placeholder="선택"
         />
       </Field>
       <p style={{ marginTop: 12 }}>
@@ -86,7 +86,7 @@ export function SelectSizeDemo() {
             options={CITIES}
             value={medium}
             onChange={(next) => setMedium(next)}
-            placeholder="지역을 고르세요"
+            placeholder="선택"
           />
           <div style={{ flexShrink: 0, width: 120 }}>
             <Button>적용</Button>
@@ -100,7 +100,7 @@ export function SelectSizeDemo() {
             options={CITIES}
             value={large}
             onChange={(next) => setLarge(next)}
-            placeholder="지역을 고르세요"
+            placeholder="선택"
           />
           <div style={{ flexShrink: 0, width: 120 }}>
             <Button size="large">적용</Button>
@@ -126,7 +126,7 @@ export function SelectSearchDemo() {
           options={CITIES}
           value={searchable}
           onChange={(next) => setSearchable(next)}
-          placeholder="지역 이름을 치세요"
+          placeholder="예: 서울"
           isSearchable
         />
       </Case>
@@ -135,7 +135,7 @@ export function SelectSearchDemo() {
           options={CITIES}
           value={clearable}
           onChange={(next) => setClearable(next)}
-          placeholder="지역을 고르세요"
+          placeholder="선택"
           isClearable
         />
       </Case>
@@ -159,7 +159,7 @@ options={[{ label: "세종", value: "sejong", isDisabled: true }]}`}
           options={GROUPED}
           value={grouped}
           onChange={(next) => setGrouped(next)}
-          placeholder="지역을 고르세요"
+          placeholder="선택"
         />
       </Case>
       <Case label="isDisabled" note="세종은 고를 수 없다">
@@ -167,16 +167,11 @@ options={[{ label: "세종", value: "sejong", isDisabled: true }]}`}
           options={WITH_DISABLED}
           value={partial}
           onChange={(next) => setPartial(next)}
-          placeholder="지역을 고르세요"
+          placeholder="선택"
         />
       </Case>
       <Case label="isLoading" note="불러오는 동안">
-        <Select
-          options={[]}
-          value={null}
-          placeholder="지역을 고르세요"
-          isLoading
-        />
+        <Select options={[]} value={null} placeholder="선택" isLoading />
       </Case>
     </CaseGrid>
   );
@@ -207,7 +202,7 @@ export function SelectPlacementDemo() {
           options={CITIES}
           value={auto}
           onChange={(next) => setAuto(next)}
-          placeholder="지역"
+          placeholder="선택"
         />
       </Case>
       {/* `data-demo` — `check-menu-motion` 의 「방향 고정」 절이 이 두 케이스를 집는다 */}
@@ -218,7 +213,7 @@ export function SelectPlacementDemo() {
             options={CITIES}
             value={bottom}
             onChange={(next) => setBottom(next)}
-            placeholder="지역"
+            placeholder="선택"
           />
         </div>
       </Case>
@@ -229,7 +224,7 @@ export function SelectPlacementDemo() {
             options={CITIES}
             value={top}
             onChange={(next) => setTop(next)}
-            placeholder="지역"
+            placeholder="선택"
           />
         </div>
       </Case>
@@ -257,7 +252,7 @@ export function SelectPortalDemo() {
             options={CITIES}
             value={inPlace}
             onChange={(next) => setInPlace(next)}
-            placeholder="지역"
+            placeholder="선택"
           />
         </div>
       </Case>
@@ -269,7 +264,7 @@ export function SelectPortalDemo() {
             options={CITIES}
             value={portaled}
             onChange={(next) => setPortaled(next)}
-            placeholder="지역"
+            placeholder="선택"
           />
         </div>
       </Case>
@@ -280,7 +275,7 @@ export function SelectPortalDemo() {
             options={CITIES}
             value={inFlow}
             onChange={(next) => setInFlow(next)}
-            placeholder="지역"
+            placeholder="선택"
           />
         </div>
       </Case>
@@ -296,7 +291,7 @@ export function SelectPortalDemo() {
             options={CITIES}
             value={portaledDoc}
             onChange={(next) => setPortaledDoc(next)}
-            placeholder="지역"
+            placeholder="선택"
           />
         </div>
       </Case>

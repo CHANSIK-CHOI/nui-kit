@@ -25,7 +25,8 @@ export function DateRangePickerSizeDemo() {
         <DateRangePicker
           selected={medium}
           onSelectedChange={setMedium}
-          placeholder="기간을 고르세요"
+          aria-label="숙박 기간"
+          placeholder="2026.03.31 - 2026.04.02"
           calendarLabel="숙박 기간 달력"
         />
       </Case>
@@ -34,7 +35,8 @@ export function DateRangePickerSizeDemo() {
           size="large"
           selected={large}
           onSelectedChange={setLarge}
-          placeholder="기간을 고르세요"
+          aria-label="숙박 기간"
+          placeholder="2026.03.31 - 2026.04.02"
           calendarLabel="숙박 기간 달력"
         />
       </Case>
@@ -57,7 +59,7 @@ export function DateRangePickerBasicDemo() {
         <DateRangePicker
           selected={range}
           onSelectedChange={setRange}
-          placeholder="기간을 고르세요"
+          placeholder="2026.03.31 - 2026.04.02"
           isClearable
         />
       </Field>
@@ -83,7 +85,8 @@ export function DateRangePickerConfirmDemo() {
         <DateRangePicker
           selected={labeled}
           onSelectedChange={setLabeled}
-          placeholder="기간을 고르세요"
+          aria-label="숙박 기간"
+          placeholder="2026.03.31 - 2026.04.02"
           confirmLabel="기간 적용"
         />
       </Case>
@@ -91,7 +94,8 @@ export function DateRangePickerConfirmDemo() {
         <DateRangePicker
           selected={instant}
           onSelectedChange={setInstant}
-          placeholder="기간을 고르세요"
+          aria-label="숙박 기간"
+          placeholder="2026.03.31 - 2026.04.02"
           hasConfirmButton={false}
         />
       </Case>

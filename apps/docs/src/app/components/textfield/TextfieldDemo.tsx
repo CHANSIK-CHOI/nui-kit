@@ -6,7 +6,7 @@ import { Example } from "@/components/guide";
 
 /** 값 소유가 필요한 예제이므로 Client Component 로 분리한다. */
 export function TextfieldDemo() {
-  const [value, setValue] = useState("지워보세요");
+  const [value, setValue] = useState("운동화");
 
   return (
     <Example row={false} caption="isClearable — 값이 있을 때만 버튼이 나타난다">
@@ -18,7 +18,7 @@ export function TextfieldDemo() {
           onChange={(event) => setValue(event.target.value)}
           onClear={() => setValue("")}
           isClearable
-          placeholder="입력해보세요"
+          placeholder="예: 운동화"
         />
       </Field>
     </Example>

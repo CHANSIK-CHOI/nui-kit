@@ -101,7 +101,7 @@ export default function DateRangePickerPage() {
           <Field>
             <FieldLabel>숙박 기간</FieldLabel>
             <DateRangePicker
-              placeholder="기간을 고르세요"
+              placeholder="2026.03.31 - 2026.04.02"
               selected={p.disabled || p.readOnly ? PICKED : undefined}
               errorMessage={p.isError ? "기간을 골라 주세요" : undefined}
               disabled={p.disabled}
@@ -116,8 +116,8 @@ export default function DateRangePickerPage() {
       <h2>커스터마이징</h2>
       <p>
         아래 변수는 <code>Datepicker</code> · <code>DateMultiplePicker</code> 와
-        함께 쓴다. 색이 바뀌는 창구는{" "}
-        <Link href="/design-system/color">프리셋과 className</Link> 둘뿐이다.
+        함께 쓴다. 색을 바꾸는 길은{" "}
+        <Link href="/design-system/color">브랜드 색 하나</Link>다.
       </p>
       <HookTable group="datepicker" />
 

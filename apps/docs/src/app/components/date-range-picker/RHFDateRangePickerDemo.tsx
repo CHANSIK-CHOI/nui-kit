@@ -45,7 +45,7 @@ export function RHFDateRangePickerDemo() {
                 validate: (value: DateRange | undefined) =>
                   Boolean(value?.from && value?.to) || "기간을 골라 주세요",
               }}
-              placeholder="기간을 고르세요"
+              placeholder="2026.03.31 - 2026.04.02"
               isClearable
             />
           </Field>

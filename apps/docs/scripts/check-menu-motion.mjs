@@ -262,7 +262,7 @@ const TARGETS = [
     label: "Datepicker",
     path: "/components/datepicker",
     opener: "click", // 이 이벤트가 메뉴를 연다
-    trigger: '.nui-datepicker input[placeholder="날짜를 고르세요"]',
+    trigger: '.nui-datepicker input[placeholder="2026.03.31"]',
     panel: ".nui-datepicker__dropdown",
     option: ".nui-daypicker__day-button",
     closers: ["escape", "outside"],
@@ -279,7 +279,7 @@ const TARGETS = [
     overflow: [
       {
         mode: "기본",
-        trigger: '.nui-datepicker input[placeholder="날짜를 고르세요"]',
+        trigger: '.nui-datepicker input[placeholder="2026.03.31"]',
       },
       {
         mode: "hasPortal",

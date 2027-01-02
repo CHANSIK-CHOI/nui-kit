@@ -43,7 +43,7 @@ export function Providers({ children }) {
 
 // 어디서든
 const toast = useToast();
-toast.open({ message: "저장했어요" });`}</code>
+toast.open({ message: "저장했어요." });`}</code>
       </pre>
       <div className="doc-note doc-note--warn">
         <code>ToastHost</code> 가 없으면 <code>open()</code> 이 쌓기만 하고
@@ -58,9 +58,9 @@ toast.open({ message: "저장했어요" });`}</code>
       </p>
       <ToastBasicDemo />
       <div className="doc-note">
-        문구는 명사 + 동사의 긍정문으로 적는다. 「업로드를 완료했어요」가 맞고
-        「실패하지 않았어요」는 읽는 사람이 한 번 뒤집어야 한다. 한 문장이면
-        마침표를 찍지 않는다.
+        문구는 명사 + 동사의 긍정문으로 적고 마침표를 찍는다. 「업로드를
+        완료했어요.」가 맞고 「실패하지 않았어요.」는 읽는 사람이 한 번 뒤집어야
+        한다.
       </div>
 
       <DesignNote title="왜 tone 이 배경을 바꾸지 않나">
@@ -167,9 +167,9 @@ const isShowing = toasts.some((t) => t.status === "open");`}</code>
 
       <h2>커스터마이징</h2>
       <p>
-        폭과 모서리는 열려 있다. 색이 바뀌는 창구는{" "}
-        <Link href="/design-system/color">프리셋과 className</Link> 둘뿐이다.
-        테두리가 없는 컴포넌트라 두께 변수도 없다.
+        폭과 모서리는 열려 있다. 색을 바꾸는 길은{" "}
+        <Link href="/design-system/color">브랜드 색 하나</Link>다. 테두리가 없는
+        컴포넌트라 두께 변수도 없다.
       </p>
       <HookTable group="toast" />
 

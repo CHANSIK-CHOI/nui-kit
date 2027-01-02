@@ -271,8 +271,8 @@ const closeEverything = usePopupStore((s) => s.closeAll);`}</code>
 
       <h2>커스터마이징</h2>
       <p>
-        아래 변수는 다섯이 함께 쓴다. 색이 바뀌는 창구는{" "}
-        <Link href="/design-system/color">프리셋과 className</Link> 둘뿐이다.
+        아래 변수는 다섯이 함께 쓴다. 색을 바꾸는 길은{" "}
+        <Link href="/design-system/color">브랜드 색 하나</Link>다.
       </p>
       <HookTable group="popup" />
 

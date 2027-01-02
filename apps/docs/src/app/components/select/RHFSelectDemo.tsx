@@ -51,7 +51,7 @@ export function RHFSelectDemo() {
               name="city"
               rules={{ required: "지역을 골라 주세요" }}
               options={CITIES}
-              placeholder="지역을 고르세요"
+              placeholder="선택"
               isSearchable
               isClearable
             />

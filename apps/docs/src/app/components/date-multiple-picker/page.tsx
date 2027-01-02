@@ -89,7 +89,7 @@ export default function DateMultiplePickerPage() {
           <Field>
             <FieldLabel>참석 가능일</FieldLabel>
             <DateMultiplePicker
-              placeholder="날짜를 고르세요"
+              placeholder="선택"
               selected={p.disabled || p.readOnly ? PICKED : undefined}
               errorMessage={p.isError ? "하루 이상 골라 주세요" : undefined}
               disabled={p.disabled}
@@ -104,8 +104,8 @@ export default function DateMultiplePickerPage() {
       <h2>커스터마이징</h2>
       <p>
         아래 변수는 <code>Datepicker</code> · <code>DateRangePicker</code> 와
-        함께 쓰인다. 색이 바뀌는 창구는{" "}
-        <Link href="/design-system/color">프리셋과 className</Link> 둘뿐이다.
+        함께 쓰인다. 색을 바꾸는 길은{" "}
+        <Link href="/design-system/color">브랜드 색 하나</Link>다.
       </p>
       <HookTable group="datepicker" />
 

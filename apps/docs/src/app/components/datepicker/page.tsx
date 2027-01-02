@@ -121,7 +121,7 @@ export default function DatepickerPage() {
           <Field>
             <FieldLabel>생년월일</FieldLabel>
             <Datepicker
-              placeholder="날짜를 고르세요"
+              placeholder="2026.03.31"
               infoMessage="yyyy.MM.dd 형식으로 입력해 주세요"
               autoComplete="bday"
             />
@@ -132,7 +132,7 @@ export default function DatepickerPage() {
             <FieldLabel>방문일</FieldLabel>
             <Datepicker
               selected={PICKED}
-              placeholder="날짜를 고르세요"
+              placeholder="2026.03.31"
               isTextInputBlocked
             />
           </Field>
@@ -166,7 +166,7 @@ export default function DatepickerPage() {
           <Field>
             <FieldLabel>방문일</FieldLabel>
             <Datepicker
-              placeholder="날짜를 고르세요"
+              placeholder="2026.03.31"
               selected={p.disabled || p.readOnly ? PICKED : undefined}
               errorMessage={p.isError ? "방문일을 골라 주세요" : undefined}
               disabled={p.disabled}
@@ -237,8 +237,8 @@ export default function DatepickerPage() {
       <h2>커스터마이징</h2>
       <p>
         달력 치수와 팝업 외형을 연다. 아래 변수는 <code>DateRangePicker</code> ·{" "}
-        <code>DateMultiplePicker</code> 도 함께 쓴다. 색이 바뀌는 창구는{" "}
-        <Link href="/design-system/color">프리셋과 className</Link> 둘뿐이다.
+        <code>DateMultiplePicker</code> 도 함께 쓴다. 색을 바꾸는 길은{" "}
+        <Link href="/design-system/color">브랜드 색 하나</Link>다.
       </p>
       <HookTable group="datepicker" />
       <p>

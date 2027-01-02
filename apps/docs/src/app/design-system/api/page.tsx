@@ -101,7 +101,7 @@ export default function ApiPage() {
         것을 그대로 넘길 수 있다.
       </p>
       <pre className="doc-code">
-        <code>{`<Select menuPlacement="auto" maxMenuHeight={480} filterOption={fn} />`}</code>
+        <code>{`<Select maxMenuHeight={480} filterOption={fn} />`}</code>
       </pre>
       <div className="doc-note">
         <strong>여러 컴포넌트에 걸치는 개념은 반대다.</strong>{" "}
@@ -189,7 +189,7 @@ export default function ApiPage() {
       </p>
       <pre className="doc-code">
         <code>{`// 토스트 — 상태로도 연다
-<Toast open={isOpen} message="저장했어요" onRequestClose={close} />
+<Toast open={isOpen} message="저장했어요." onRequestClose={close} />
 
 // 팝업 — 훅으로 연다. 기다렸다가 답을 받는다
 const confirm = useConfirm();

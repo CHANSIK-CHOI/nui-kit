@@ -44,7 +44,7 @@ export function RHFDateMultiplePickerDemo() {
                 validate: (value: Date[] | undefined) =>
                   (value?.length ?? 0) > 0 || "하루 이상 골라 주세요",
               }}
-              placeholder="날짜를 고르세요"
+              placeholder="선택"
               isClearable
             />
           </Field>

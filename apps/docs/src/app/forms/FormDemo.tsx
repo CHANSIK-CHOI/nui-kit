@@ -89,7 +89,7 @@ export function FormDemo() {
             name="plan"
             options={PLANS}
             rules={{ required: "요금제를 골라 주세요" }}
-            placeholder="고르세요"
+            placeholder="선택"
           />
         </Field>
 

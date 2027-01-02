@@ -41,7 +41,7 @@ export function RHFTextareaDemo() {
                 required: "소개를 입력해 주세요.",
                 maxLength: { value: 80, message: "80자를 넘었습니다." },
               }}
-              placeholder="한 줄로 소개해 주세요"
+              placeholder="예: 프론트엔드 개발자"
             />
           </Field>
           <div style={{ display: "flex", gap: 8, marginTop: 16 }}>

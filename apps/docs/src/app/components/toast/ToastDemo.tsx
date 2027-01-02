@@ -12,13 +12,13 @@ export function ToastBasicDemo() {
     <CaseGrid
       columns={3}
       caption="tone 셋. 성공과 에러에는 아이콘이 붙는다"
-      code={`toast.open({ message: "저장을 완료했어요", tone: "success" });`}
+      code={`toast.open({ message: "저장을 완료했어요.", tone: "success" });`}
     >
       <Case label="default" note="무슨 일이 있었다">
         <Button
           size="medium"
           variant="line"
-          onClick={() => toast.open({ message: "저장했어요" })}
+          onClick={() => toast.open({ message: "저장했어요." })}
         >
           기본 토스트
         </Button>
@@ -28,7 +28,7 @@ export function ToastBasicDemo() {
           size="medium"
           variant="line"
           onClick={() =>
-            toast.open({ message: "저장을 완료했어요", tone: "success" })
+            toast.open({ message: "저장을 완료했어요.", tone: "success" })
           }
         >
           성공 토스트
@@ -59,8 +59,8 @@ export function ToastActionDemo() {
   return (
     <CaseGrid
       columns={3}
-      code={`toast.open({ message: "항목을 삭제했어요", action: { label: "되돌리기", onClick: restore } });
-toast.open({ message: "링크를 복사했어요", closable: true, closeLabel: "알림 닫기" });`}
+      code={`toast.open({ message: "항목을 삭제했어요.", action: { label: "되돌리기", onClick: restore } });
+toast.open({ message: "링크를 복사했어요.", closable: true, closeLabel: "알림 닫기" });`}
     >
       <Case label="action" note="누르면 실행하고 닫힌다">
         <Button
@@ -68,11 +68,14 @@ toast.open({ message: "링크를 복사했어요", closable: true, closeLabel: "
           variant="line"
           onClick={() =>
             toast.open({
-              message: "항목을 삭제했어요",
+              message: "항목을 삭제했어요.",
               action: {
                 label: "되돌리기",
                 onClick: () =>
-                  toast.open({ message: "삭제를 되돌렸어요", tone: "success" }),
+                  toast.open({
+                    message: "삭제를 되돌렸어요.",
+                    tone: "success",
+                  }),
               },
             })
           }
@@ -85,7 +88,7 @@ toast.open({ message: "링크를 복사했어요", closable: true, closeLabel: "
           size="medium"
           variant="line"
           onClick={() =>
-            toast.open({ message: "마우스를 올려 보세요", closable: true })
+            toast.open({ message: "마우스를 올려 보세요.", closable: true })
           }
         >
           닫기 버튼 있는 토스트
@@ -97,7 +100,7 @@ toast.open({ message: "링크를 복사했어요", closable: true, closeLabel: "
           variant="line"
           onClick={() =>
             toast.open({
-              message: "링크를 복사했어요",
+              message: "링크를 복사했어요.",
               closable: true,
               closeLabel: "알림 닫기",
             })
@@ -125,7 +128,7 @@ toast.open({ message: "…", duration: 0, closable: true });`}
           size="medium"
           variant="line"
           onClick={() =>
-            toast.open({ message: "6초 뒤에 사라져요", duration: 6000 })
+            toast.open({ message: "6초 뒤에 사라져요.", duration: 6000 })
           }
         >
           긴 토스트
@@ -137,7 +140,7 @@ toast.open({ message: "…", duration: 0, closable: true });`}
           variant="line"
           onClick={() =>
             toast.open({
-              message: "닫기를 누를 때까지 남아요",
+              message: "닫기를 누를 때까지 남아요.",
               duration: 0,
               closable: true,
             })
@@ -199,7 +202,7 @@ export function ToastDeclarativeDemo() {
     <Example
       row={false}
       caption="제자리에 그려진다. 모션이 끝난 순서를 아래에 적는다"
-      code={`<Toast open={isOpen} message="저장했어요" onRequestClose={() => setIsOpen(false)} onOpenComplete={…} onCloseComplete={…} />`}
+      code={`<Toast open={isOpen} message="저장했어요." onRequestClose={() => setIsOpen(false)} onOpenComplete={…} onCloseComplete={…} />`}
     >
       <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
         <Button
@@ -221,7 +224,7 @@ export function ToastDeclarativeDemo() {
       <div style={{ marginTop: 16, minHeight: 64 }}>
         <Toast
           open={isOpen}
-          message="선언형으로 그린 토스트예요"
+          message="선언형으로 그린 토스트예요."
           duration={2500}
           onRequestClose={() => {
             push("onRequestClose");

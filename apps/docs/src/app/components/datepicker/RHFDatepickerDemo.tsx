@@ -42,7 +42,7 @@ export function RHFDatepickerDemo() {
               control={control}
               name="visitDate"
               rules={{ required: "방문일을 골라 주세요" }}
-              placeholder="날짜를 고르세요"
+              placeholder="2026.03.31"
               isClearable
             />
           </Field>
