@@ -11,6 +11,8 @@ name: CI
 #   lint       — PR 이 바꾼 코드 파일에만 Biome 린트(오류는 막음)와 knip(경고만). PR 에서만 돈다
 #   changeset  — 라이브러리 소스가 바뀐 PR 에 changeset 이 있나 (로컬 Stop 훅의 CI 판). PR 에서만 돈다
 #
+# 따로 `size` — 진입점, CSS, 설치 크기가 선을 넘으면 빨간불을 낸다. 필수 검사로 걸지 않는다. 병합은 사람이 보고 정한다
+#
 # ⚠️ Playwright 계 verify:*(a11y · popup · press · menu-motion …)는 넣지 않았다 — dev 서버 · 브라우저가
 #    필요하고 a11y 하나가 3~4분, 모션 검사는 프레임 타이밍에 기대 공유 러너에서 흔들린다. 근거와 다음 단계는
 #    vault 보고서 project-nui-kit-ci-pr-gate-2026-09-24 에 있다. 예외 둘 — `portal-inert`, `react-18`(아래 잡 주석)
@@ -221,3 +223,37 @@ jobs:
       - run: bash .github/scripts/check-changeset.sh "origin/$BASE_REF"
         env:
           BASE_REF: ${{ github.base_ref }}
+
+  # 쓰는 쪽이 받는 크기를 PR 마다 본다. 표는 실행 요약(Summary)에 나온다. 선과 재는 방법은
+  # packages/ui/scripts/check-size.mjs 머리 주석, 기준값은 size-baseline.mjs 에 있다
+  size:
+    name: size
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # PR 체크아웃의 HEAD 는 병합 커밋이다. 그 첫 부모(HEAD^1)가 이 PR 을 뺀 기준 브랜치다
+          fetch-depth: 2
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build:ui
+      # 이 PR 이 늘린 몫을 보이려고 기준 브랜치도 빌드한다. 여기서 실패하거나 5분을 넘겨도 판정은 그대로고
+      # 「이 PR」 칸만 빠진다
+      - name: build base
+        if: github.event_name == 'pull_request'
+        continue-on-error: true
+        timeout-minutes: 5
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/base" HEAD^1
+          cd "$RUNNER_TEMP/base"
+          npm ci
+          npm run build:ui
+      - if: github.event_name == 'pull_request'
+        run: npm run verify:size -w @nui-kit/react -- --base "$RUNNER_TEMP/base"
+      - if: github.event_name != 'pull_request'
+        run: npm run verify:size -w @nui-kit/react
