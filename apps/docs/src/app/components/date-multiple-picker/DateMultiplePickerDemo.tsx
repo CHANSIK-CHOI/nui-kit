@@ -22,7 +22,8 @@ export function DateMultiplePickerSizeDemo() {
         <DateMultiplePicker
           selected={medium}
           onSelectedChange={setMedium}
-          placeholder="날짜를 고르세요"
+          aria-label="참석 가능일"
+          placeholder="선택"
           calendarLabel="참석 가능일 달력"
         />
       </Case>
@@ -31,7 +32,8 @@ export function DateMultiplePickerSizeDemo() {
           size="large"
           selected={large}
           onSelectedChange={setLarge}
-          placeholder="날짜를 고르세요"
+          aria-label="참석 가능일"
+          placeholder="선택"
           calendarLabel="참석 가능일 달력"
         />
       </Case>
@@ -54,7 +56,7 @@ export function DateMultiplePickerBasicDemo() {
         <DateMultiplePicker
           selected={dates}
           onSelectedChange={setDates}
-          placeholder="날짜를 고르세요"
+          placeholder="선택"
           isClearable
         />
       </Field>
@@ -80,7 +82,8 @@ export function DateMultiplePickerConfirmDemo() {
         <DateMultiplePicker
           selected={labeled}
           onSelectedChange={setLabeled}
-          placeholder="날짜를 고르세요"
+          aria-label="참석 가능일"
+          placeholder="선택"
           confirmLabel="날짜 적용"
         />
       </Case>
@@ -88,7 +91,8 @@ export function DateMultiplePickerConfirmDemo() {
         <DateMultiplePicker
           selected={instant}
           onSelectedChange={setInstant}
-          placeholder="날짜를 고르세요"
+          aria-label="참석 가능일"
+          placeholder="선택"
           hasConfirmButton={false}
         />
         <p style={{ marginTop: 12 }}>

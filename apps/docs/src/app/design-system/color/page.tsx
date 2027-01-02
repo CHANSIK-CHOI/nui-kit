@@ -123,41 +123,51 @@ import "@nui-kit/react/styles/themes/preset-42.css";   // 고른 색 하나`}</c
         마찬가지다.
       </p>
 
-      <h2>바꾸는 길은 둘이다</h2>
+      <h2>바꾸는 길은 브랜드 색 하나다</h2>
       <div className="doc-table-wrap">
         <table className="doc-table">
           <thead>
             <tr>
-              <th>범위</th>
+              <th>고르는 색</th>
               <th>방법</th>
             </tr>
           </thead>
           <tbody>
             <tr>
               <th scope="row" className="doc-wrap">
-                화면 전체
+                준비된 색
               </th>
               <td className="doc-wrap">
                 <Link href="/brand-colors">프리셋 {presets.count}색</Link> 중
-                하나를 고른다. 목록에 없으면{" "}
-                <code>npx nui-theme --accent &quot;#b1002a&quot;</code> 로
-                만든다
+                하나를 고른다
               </td>
             </tr>
             <tr>
               <th scope="row" className="doc-wrap">
-                컴포넌트 하나
+                목록에 없는 색
               </th>
               <td className="doc-wrap">
-                <code>className</code> 으로 배경과 글자를 함께 지정한다
+                <code>npx nui-theme --accent &quot;#b1002a&quot;</code> 로
+                만든다
               </td>
             </tr>
           </tbody>
         </table>
       </div>
+      <p>
+        컴포넌트 하나의 색만 바꾸는 창구는 없다. 배경과 글자는 브랜드 색에서
+        짝으로 나오므로, 한쪽만 바꾸면 대비가 기준 아래로 떨어질 수 있다.
+      </p>
+
+      <h2>킷이 주지 않는 색은 프로젝트가 정한다</h2>
+      <p>
+        차트나 태그처럼 킷에 없는 색은 프로젝트가 직접 정해{" "}
+        <code>className</code> 으로 칠한다. 킷 컴포넌트 안에는 쓰지 않는다.
+        글자는 4.5:1, UI 요소는 3:1 대비를 지킨다.
+      </p>
       <pre className="doc-code">
-        <code>{`/* 배경과 글자를 같은 자리에 쓴다 — 짝을 놓치지 않는다 */
-.my-tooltip {
+        <code>{`/* 킷에 없는 태그 색. 배경과 글자를 같은 자리에 쓴다 */
+.order-tag {
   background: #1f2937;
   color: #f9fafb;
 }`}</code>

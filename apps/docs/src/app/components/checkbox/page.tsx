@@ -208,8 +208,8 @@ export default function CheckboxPage() {
       <p>
         크기 · 둥글기 · 테두리 두께가 열려 있다. <code>Radio</code> ·{" "}
         <code>Switch</code> 는 각자의 변수를 가지므로 체크박스만 손봐도 옆이
-        따라 움직이지 않는다. 색이 바뀌는 창구는{" "}
-        <Link href="/design-system/color">프리셋과 className</Link> 둘뿐이다.
+        따라 움직이지 않는다. 색을 바꾸는 길은{" "}
+        <Link href="/design-system/color">브랜드 색 하나</Link>다.
       </p>
       <p>
         둥글기는 <code>square</code> 의 상자에 걸린다. 24×24 정사각이라{" "}

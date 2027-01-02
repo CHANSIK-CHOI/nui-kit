@@ -60,10 +60,10 @@ export default function CustomizingPage() {
               </th>
               <td className="doc-wrap">
                 <Link href="/design-system/color">
-                  프리셋 · <code>npx nui-theme</code> 또는 className
+                  프리셋 또는 <code>npx nui-theme --accent</code>
                 </Link>
               </td>
-              <td className="doc-wrap">화면 전체 또는 그 요소만</td>
+              <td className="doc-wrap">화면 전체</td>
             </tr>
             <tr>
               <th scope="row" className="doc-wrap">

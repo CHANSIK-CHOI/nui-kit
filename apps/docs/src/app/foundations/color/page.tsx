@@ -26,15 +26,17 @@ export default function ColorPage() {
       </p>
 
       <p>
-        색을 바꾸는 길은 둘이다. 화면 전체는 브랜드 색 하나(프리셋 또는{" "}
-        <code>npx nui-theme</code>), 한 컴포넌트는 <code>className</code>. 왜 그
-        둘뿐인지는 <Link href="/design-system/color">색은 고르는 것이다</Link>{" "}
-        에 있다.
+        색을 바꾸는 길은 브랜드 색 하나다.{" "}
+        <Link href="/brand-colors">프리셋</Link>에서 고르거나{" "}
+        <code>npx nui-theme --accent</code> 로 만든다. 왜 하나뿐인지는{" "}
+        <Link href="/design-system/color">색은 고르는 것이다</Link> 에 있다.
       </p>
 
       <h2>역할별 색</h2>
       <p>
-        <code>className</code> 으로 색을 맞출 때 아래 이름을 참조한다.
+        직접 만드는 화면에서는 아래 이름을 참조한다. 차트나 태그처럼 여기에 없는
+        색은 프로젝트가 정해 <code>className</code> 으로 칠한다. 킷 컴포넌트
+        안에는 쓰지 않는다.
       </p>
 
       <h3 id="text">글자</h3>

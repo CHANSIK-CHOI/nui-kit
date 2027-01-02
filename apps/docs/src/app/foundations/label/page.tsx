@@ -8,7 +8,7 @@ const PLACES = [
   {
     where: "버튼 · 확인 버튼 · 토스트 액션",
     form: "행동 동사",
-    yes: ["삭제", "동의합니다", "되돌리기"],
+    yes: ["삭제", "동의", "되돌리기"],
     no: ["확인", "예", "완료"],
     why: "버튼만 읽어도 무엇이 일어나는지 알 수 있다",
   },
@@ -28,24 +28,24 @@ const PLACES = [
   },
   {
     where: "도움말 · 에러 메시지",
-    form: "행동 지시형",
-    yes: ["10-11자리로 입력해 주세요"],
+    form: "행동 지시형 · 문장이면 마침표",
+    yes: ["10-11자리로 입력해 주세요."],
     no: ["번호가 잘못됐습니다"],
     why: "잘못을 알리는 것이 아니라 다음에 할 일을 알린다",
   },
   {
     where: "Toast",
-    form: "명사 + 동사 · 긍정문",
-    yes: ["업로드를 완료했어요"],
-    no: ["실패하지 않았어요"],
+    form: "명사 + 동사 · 긍정문 · 마침표",
+    yes: ["업로드를 완료했어요."],
+    no: ["실패하지 않았어요."],
     why: "부정문은 읽는 사람이 한 번 뒤집어야 한다",
   },
   {
     where: "Placeholder",
-    form: "어떤 종류의 값인지",
-    yes: ["지역을 고르세요"],
-    no: ["휴대폰 번호"],
-    why: "라벨을 반복하지 않는다. 라벨 대용으로도 쓰지 않는다",
+    form: "값의 예나 꼴 · 고르는 칸은 비우거나 「선택」",
+    yes: ["예: 서울 강남구", "선택"],
+    no: ["지역을 고르세요", "휴대폰 번호"],
+    why: "시키는 말을 쓰지 않고 라벨을 반복하지 않는다. 라벨 대용으로도 쓰지 않는다",
   },
   {
     where: "「없음」 옵션",
@@ -124,7 +124,7 @@ confirm.open({ title: "이 글을 삭제할까요?", confirmLabel: "삭제", ton
 <Textfield errorMessage="번호가 잘못됐습니다" />
 
 // ✅ 무엇을 하면 되는지 말한다
-<Textfield errorMessage="10-11자리 숫자로 입력해 주세요" />`}</code>
+<Textfield errorMessage="10-11자리 숫자로 입력해 주세요." />`}</code>
       </pre>
 
       <h2>라벨 대신 placeholder 를 쓰지 않는다</h2>
@@ -136,7 +136,7 @@ confirm.open({ title: "이 글을 삭제할까요?", confirmLabel: "삭제", ton
         <code>{`// ❌ 입력을 시작하면 무슨 칸인지 사라진다
 <Textfield placeholder="휴대폰 번호" />
 
-// ✅ 라벨은 남고, placeholder 는 값의 종류를 알린다
+// ✅ 라벨은 남고, placeholder 는 값의 예를 보여 준다
 <Field>
   <Field.Label>휴대폰 번호</Field.Label>
   <Textfield placeholder="010-0000-0000" />

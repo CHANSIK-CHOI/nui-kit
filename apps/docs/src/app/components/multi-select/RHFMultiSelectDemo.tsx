@@ -53,7 +53,7 @@ export function RHFMultiSelectDemo() {
                   value.length > 0 || "한 곳 이상 골라 주세요",
               }}
               options={CITIES}
-              placeholder="지역을 고르세요"
+              placeholder="선택"
               isSearchable
             />
           </Field>

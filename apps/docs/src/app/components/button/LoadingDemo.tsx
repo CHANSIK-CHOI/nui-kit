@@ -68,7 +68,7 @@ export function LoadingDemo() {
             <Textfield
               value={name}
               onChange={(event) => setName(event.target.value)}
-              placeholder="입력 후 Enter"
+              placeholder="홍길동"
             />
           </Field>
           <Button type="submit" isLoading={isSaving}>

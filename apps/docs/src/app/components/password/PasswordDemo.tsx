@@ -21,7 +21,7 @@ export function PasswordDemo() {
           onChange={(event) => setValue(event.target.value)}
           onClear={() => setValue("")}
           isClearable
-          placeholder="8자 이상 입력"
+          placeholder="8자 이상"
         />
       </Field>
     </Example>

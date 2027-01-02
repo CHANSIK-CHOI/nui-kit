@@ -580,7 +580,7 @@ function hookProblem(name) {
   if (COLOR_HOOK.test(name)) {
     return (
       `색 훅 '${name}' — 색은 컴포넌트별로 열지 않는다. ` +
-      `창구는 브랜드 색 프리셋과 className 뿐이다 (tokens.md §6-1)`
+      `색을 바꾸는 창구는 브랜드 색 하나다 (\`DESIGN.md\` Colors Customizing · tokens.md §6-1)`
     );
   }
   const bad = checkHookName(name);

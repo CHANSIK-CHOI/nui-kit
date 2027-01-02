@@ -124,13 +124,9 @@ export default function TooltipPage() {
 
       <h2>커스터마이징</h2>
       <p>
-        폭 상한과 모서리가 열려 있다. 색이 바뀌는 창구는{" "}
-        <Link href="/design-system/color">프리셋과 className</Link> 둘뿐이다.
+        폭 상한과 모서리가 열려 있다. 색을 바꾸는 길은{" "}
+        <Link href="/design-system/color">브랜드 색 하나</Link>다.
       </p>
-      <div className="doc-note doc-note--warn">
-        <code>className</code> 으로 배경을 바꿀 때는 말풍선과 화살표를 함께
-        바꾼다. 둘이 같은 색을 쓰므로 하나만 바꾸면 화살표가 따로 논다.
-      </div>
       <HookTable group="tooltip" />
 
       <h2>API</h2>

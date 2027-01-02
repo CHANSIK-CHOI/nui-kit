@@ -136,7 +136,7 @@ import "@nui-kit/react/styles/themes/preset-42.css";   // 고른 색 하나`}</c
               </th>
               <td className="doc-wrap">
                 <Link href="/brand-colors">브랜드 프리셋</Link> 또는{" "}
-                <code>className</code>
+                <code>npx nui-theme --accent</code>
               </td>
               <td className="doc-wrap">
                 배경과 글자는 짝이라 한쪽만 바꾸면 대비가 소리 없이 깨진다

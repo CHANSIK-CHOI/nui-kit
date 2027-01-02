@@ -233,7 +233,7 @@ export default function MotionPage() {
   initial={
     shouldReduceMotion
       ? { opacity: 0 }
-      : { opacity: 0, transform: "translateY(-8px) scale(0.98)" }
+      : { opacity: 0, transform: "translateY(-8px) scale(0.97)" }
   }
   transition={{ duration: 0.2, ease: [0, 0, 0.15, 1] }}
 />`}</code>

@@ -361,8 +361,8 @@ export default function FieldPage() {
         </FieldGrid>
       </Example>
       <div className="doc-note doc-note--warn">
-        <strong>모바일 1열 붕괴는 보류 상태다.</strong> 지금은 모든 뷰포트에서
-        지정한 열 수를 유지한다. 1열이 필요하면 <code>columns={1}</code> 로
+        <strong>화면이 좁아져도 열 수는 그대로다.</strong> 컴포넌트 안에 화면
+        폭마다 다른 값을 두지 않는다. 1열이 필요하면 <code>columns={1}</code> 로
         제어한다.
       </div>
 
@@ -418,8 +418,9 @@ export default function FieldPage() {
       <h2>커스터마이징</h2>
       <p>
         라벨과 컨트롤 사이, 필드와 필드 사이, row 라벨의 폭을 연다. 색은
-        컴포넌트별로 열려 있지 않다. 한 곳만 바꾸려면 <code>className</code> 을
-        쓴다. 안에 놓이는 컨트롤의 변수는{" "}
+        컴포넌트별로 열려 있지 않다. 색을 바꾸는 길은{" "}
+        <Link href="/design-system/color">브랜드 색 하나</Link>다. 안에 놓이는
+        컨트롤의 변수는{" "}
         <Link href="/foundations/customizing">커스터마이징</Link> 에 모여 있다.
       </p>
       <HookTable group="field" />

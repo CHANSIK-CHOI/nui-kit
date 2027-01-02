@@ -132,8 +132,8 @@ export default function ButtonLinkPage() {
 
       <h2>커스터마이징</h2>
       <p>
-        <code>Button</code> 과 같은 변수를 쓴다. 한 요소만 바꾸려면{" "}
-        <code>className</code> 으로 그 요소에만 값을 준다.
+        <code>Button</code> 과 같은 변수를 쓴다. 한 요소의 치수만 바꾸려면{" "}
+        <code>className</code> 으로 그 요소에만 변수 값을 준다.
       </p>
       <HookTable group="button" />
 

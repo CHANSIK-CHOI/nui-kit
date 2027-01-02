@@ -165,7 +165,7 @@ export function FieldFullDemo() {
                 options={CITIES}
                 value={city}
                 onChange={(next) => setCity(next)}
-                placeholder="지역을 고르세요"
+                placeholder="선택"
               />
             </Field>
             <Field optionalLabel="선택">
@@ -174,7 +174,7 @@ export function FieldFullDemo() {
                 options={CITIES}
                 value={interests}
                 onChange={(next) => setInterests(next)}
-                placeholder="여러 곳을 고르세요"
+                placeholder="선택"
                 isClearable
               />
             </Field>
@@ -183,7 +183,7 @@ export function FieldFullDemo() {
               <Datepicker
                 selected={date}
                 onSelectedChange={setDate}
-                placeholder="날짜를 고르세요"
+                placeholder="2026.03.31"
                 isClearable
               />
             </Field>

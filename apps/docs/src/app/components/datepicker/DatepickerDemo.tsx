@@ -22,7 +22,7 @@ export function DatepickerBasicDemo() {
         <Datepicker
           selected={date}
           onSelectedChange={setDate}
-          placeholder="날짜를 고르세요"
+          placeholder="2026.03.31"
           isClearable
         />
       </Field>
@@ -47,7 +47,8 @@ export function DatepickerSizeDemo() {
         <Datepicker
           selected={medium}
           onSelectedChange={setMedium}
-          placeholder="날짜를 고르세요"
+          aria-label="예약일"
+          placeholder="2026.03.31"
           calendarLabel="예약일 달력"
         />
       </Case>
@@ -56,7 +57,8 @@ export function DatepickerSizeDemo() {
           size="large"
           selected={large}
           onSelectedChange={setLarge}
-          placeholder="날짜를 고르세요"
+          aria-label="예약일"
+          placeholder="2026.03.31"
           calendarLabel="예약일 달력"
         />
       </Case>

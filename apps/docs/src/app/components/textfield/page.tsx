@@ -243,9 +243,8 @@ export default function TextfieldPage() {
 
       <h2>커스터마이징</h2>
       <p>
-        색은 컴포넌트별로 열려 있지 않다. 한 곳만 바꾸려면{" "}
-        <code>className</code> 을, 화면 전체를 바꾸려면{" "}
-        <Link href="/brand-colors">브랜드 프리셋</Link>을 쓴다. 아래 변수는{" "}
+        색은 컴포넌트별로 열려 있지 않다. 색을 바꾸는 길은{" "}
+        <Link href="/design-system/color">브랜드 색 하나</Link>다. 아래 변수는{" "}
         <code>Search</code> · <code>Password</code> 도 함께 쓴다.
       </p>
       <HookTable group="textfield" />
