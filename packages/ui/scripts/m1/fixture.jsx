@@ -315,6 +315,7 @@ function Popups() {
   const layer = useLayerPopup();
   const sheet = useBottomSheet();
   const full = useFullPopup();
+  // biome-ignore lint/correctness/useExhaustiveDependencies: 비교용 팝업을 마운트 때 한 번만 연다
   useEffect(() => {
     if (location.hash.includes("popups=off")) return;
     const api = { layer, sheet, full };
