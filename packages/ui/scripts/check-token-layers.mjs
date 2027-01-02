@@ -134,17 +134,20 @@ const LINE_COMMENT = /\/\/[^\n\r\f]*/y;
 const BEFORE_ELSE =
   /(?:\s|\/\*(?:[^*]|\*(?!\/))*\*\/|\/\/[^\n\r\f]*(?![^\n\r\f]))*@else/y;
 const CLOSER = { "{": "}", "(": ")", "[": "]" };
+/** 주석에서 가릴 글자. `:hover` 는 콜론을 남겨야 속성 이름을 찾는 2) 절의 결과가 달라지지 않는다 */
+const COMMENT_MARK = /v\(|:hover/y;
+const MASKED = { "v(": "v[", ":hover": ":Hover" };
 
 /**
- * 주석에 적힌 이름만 지운 코드 — 1) · 2) · 4) 절이 함께 쓴다. 주석의 색 이름은 화면에 나오지 않는다.
- * 주석을 통째로 걷지 않고 그 안의 `v(` 만 `v[` 로 바꾼다. 주석 밖은 한 글자도 달라지지 않아, 주석 밖에 쓴 이름은 그대로 걸린다.
+ * 주석에 적힌 이름과 `:hover` 만 가린 코드 — 1) · 2) · 4) 절이 함께 쓴다. 주석의 글자는 화면에 나오지 않는다.
+ * 주석을 통째로 걷지 않고 그 안의 `v(` 를 `v[` 로, `:hover` 를 `:Hover` 로만 바꾼다. 주석 밖은 한 글자도 달라지지 않아, 주석 밖에 쓴 이름은 그대로 걸린다.
  *
  * 문자열 · 주소 · 커스텀 속성 값에도 `//` 와 `/*` 가 글자로 든다. 정규식은 겹친 보간에서 짝을 놓쳐, 앞에서부터 한 글자씩
  * 읽으며 지금 무엇이 열려 있는지 `open` 에 쌓는다. 주석으로 보는 자리는 Sass 와 같다
  * (순수 CSS `@function` 의 `result:` 값에서 `//` 를 주석으로 읽는 것만 다르다).
  *   text     주석이 없는 곳 (문자열 · 주소 · 문장 자리의 블록 주석)
  *   slashes  `//` 가 글자인 곳 (커스텀 속성 값). 문장 첫머리의 `--` 로 열고, 콜론을 지나면 켠다
- *   mute     이름을 지우는 곳 (문장 자리의 블록 주석. Sass 가 그 안의 보간을 읽어 `*\/` 하나로 끝을 못 정한다)
+ *   mute     이름과 `:hover` 를 가리는 곳 (문장 자리의 블록 주석. Sass 가 그 안의 보간을 읽어 `*\/` 하나로 끝을 못 정한다)
  */
 function withoutCommentNames(css) {
   const open = [{ close: "" }];
@@ -176,7 +179,7 @@ function withoutCommentNames(css) {
       open.pop();
       continue;
     } else if (top.text) {
-      if (top.mute && css.startsWith("v(", at)) piece = "v(";
+      if (top.mute) piece = read(COMMENT_MARK) ?? char;
     } else if (char === '"' || char === "'") {
       open.push({ close: char, text: true, mute: top.mute });
     } else if (at !== plainCall && read(URL_HEAD)) {
@@ -209,13 +212,13 @@ function withoutCommentNames(css) {
       const comment =
         read(BLOCK_COMMENT) ?? (top.slashes ? undefined : read(LINE_COMMENT));
       if (comment) {
-        out += comment.replaceAll("v(", "v[");
+        out += comment.replace(/v\(|:hover/g, (mark) => MASKED[mark]);
         at += comment.length;
         continue;
       }
-      if (top.mute && css.startsWith("v(", at)) piece = "v(";
+      if (top.mute) piece = read(COMMENT_MARK) ?? char;
     }
-    out += top.mute && piece === "v(" ? "v[" : piece;
+    out += (top.mute && MASKED[piece]) || piece;
     at += piece.length;
     head = nextHead;
   }
@@ -348,7 +351,7 @@ function hoverBlocks(code) {
 function hoverFaceProblems(css) {
   const code = withoutCommentNames(css);
   // 여기서는 줄 첫머리의 첫 `}` 까지만 읽는다. 안쪽 블록이 있으면 거기서 끊기지만, `hoverBlocks` 가 보지 않는
-  // `:not(:hover)` 블록과 주석에 적힌 `:hover` 바로 뒤의 블록을 이 줄이 본다.
+  // `:not(:hover)` 블록을 이 줄이 본다.
   const untilFirstClose = [
     ...code.matchAll(/:hover[^{]*\{([\s\S]*?)\n\s*\}/g),
   ].map((m) => m[1]);
@@ -849,7 +852,7 @@ function literalProblems(css, file = "components/_x.scss", used) {
   return out;
 }
 
-// 검출력 시험 — `--selftest` (scripts.md §4). 위반 76 · 함정 35 · 통과 39 (150 사례). 하나라도 어긋나면 exit 1.
+// 검출력 시험 — `--selftest` (scripts.md §4). 위반 77 · 함정 37 · 통과 39 (153 사례). 하나라도 어긋나면 exit 1.
 // 사례 꼴 [label, fn, input, want] — want 는 검출 수(배열이면 길이, 문자열이면 1, null 이면 0).
 if (process.argv.includes("--selftest")) {
   const cases = [
@@ -1101,9 +1104,27 @@ if (process.argv.includes("--selftest")) {
       1,
     ],
     [
-      "위반 주석에 적힌 :hover 바로 뒤 블록의 가만히 있는 면",
+      "함정 주석에 적힌 :hover 바로 뒤 블록의 가만히 있는 면",
       hoverFaceProblems,
       '// a:hover 는 따로 둔다\na {\n  background-color: var(#{v("color-bg-brand-soft")});\n}',
+      0,
+    ],
+    [
+      "함정 블록 주석(보간 든 것 · 셀렉터 안)에 적힌 :hover 바로 뒤 블록의 가만히 있는 면",
+      hoverFaceProblems,
+      '/* a:hover #{"b:hover"} */\na /* &:hover */ {\n  background-color: var(#{v("color-bg-brand-soft")});\n}',
+      0,
+    ],
+    [
+      "위반 주석에도 :hover 가 적힌 진짜 :hover 블록의 가만히 있는 면",
+      hoverFaceProblems,
+      '// a:hover 는 따로 둔다\na:hover /* b:hover */ {\n  // c:hover\n  background-color: var(#{v("color-bg-brand-soft")});\n}',
+      1,
+    ],
+    [
+      "위반 문자열 속 // 뒤의 진짜 :hover 블록에 적은 가만히 있는 면",
+      hoverFaceProblems,
+      '[href^="//"]:hover {\n  background-color: var(#{v("color-bg-brand-soft")});\n}',
       1,
     ],
     [
