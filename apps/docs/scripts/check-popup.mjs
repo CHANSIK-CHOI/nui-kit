@@ -191,6 +191,7 @@ const measureBackground = (p) =>
     /** 문서 맨 위에서 잰 body 상자의 위끝 */
     bodyTop: document.body.getBoundingClientRect().top + window.scrollY,
     bodyPosition: getComputedStyle(document.body).position,
+    bodyBoxSizing: getComputedStyle(document.body).boxSizing,
     htmlPaddingRight: getComputedStyle(document.documentElement).paddingRight,
     htmlDirection: getComputedStyle(document.documentElement).direction,
     headingLeft: document.querySelector("h1").getBoundingClientRect().left,
@@ -248,6 +249,12 @@ const findWrongCondition = (before, opened, expected) => {
     before.bodyPosition !== expected.bodyPosition
   ) {
     return `body 의 position 이 ${before.bodyPosition} (기대 ${expected.bodyPosition})`;
+  }
+  if (
+    expected.bodyBoxSizing !== undefined &&
+    before.bodyBoxSizing !== expected.bodyBoxSizing
+  ) {
+    return `body 의 box-sizing 이 ${before.bodyBoxSizing} (기대 ${expected.bodyBoxSizing})`;
   }
   if (
     expected.htmlPaddingRight !== undefined &&
@@ -371,11 +378,20 @@ const measureAlwaysScrollable = async () => {
 
 // 소비자가 `body` 에 둔 폭과 여백 — 잠그면 body 가 고정돼 폭과 가운데 맞춤이 무시되고 여백 겹침이 풀렸다.
 // `bodyTop` 은 스타일이 정말 걸렸는지 보는 측정 조건이다. 겹치는 꼴은 8 과 20 이 겹쳐 20 이어야 한다.
-// `bodyPosition` · `htmlPaddingRight` · `htmlDirection` 도 같은 조건이고, `bodyTop` 만으로는 걸렸는지 모르는 줄에만 적는다.
+// `bodyPosition` · `bodyBoxSizing` · `htmlPaddingRight` · `htmlDirection` 도 같은 조건이고, `bodyTop` 만으로는 걸렸는지 모르는 줄에만 적는다.
 // `.doc-shell` 이 1440 에서 body 의 첫 흐름 자식이다(그 앞의 모바일 머리는 `display: none`)
 // `display: contents` 로 감싼 상자는 높이가 0 이라, 첫 흐름 자식을 높이로 찾으면 겹친 여백을 놓친다.
 // 소비자의 `position: relative` 는 `@layer` 밖이라 킷의 `fixed` 를 이긴다. 그때도 폭이 그대로여야 하고,
-// 소비자가 `html` 에 둔 여백을 덮거나 지워서 맞추면 안 된다. `scrollY` 를 안 적으면 200 까지 내리고 연다
+// 소비자가 `html` 에 둔 여백을 덮거나 지워서 맞추면 안 된다. `scrollY` 를 안 적으면 200 까지 내리고 연다.
+// `position: absolute` 는 `html` 을 좁혀도 창 폭을 따르고, 함께 둔 `inset` 이나 `width` 가 킷의 `right` 를 이긴다.
+// `html` 이 `width: 100%` 에 `content-box` 면 안쪽 여백을 늘려도 상자만 커지고 body 는 줄지 않는다.
+// `htmlStyle` 과 `bodyStyle` 은 `html` 과 `body` 의 인라인이다. 묶음 속성에 `var()` 를 쓰면 낱개 값이 빈 문자열로 읽혀,
+// 닫을 때 지우기 쉽다. 거기서 낱개 하나를 덮으면(`margin-left: 0`) 묶음까지 빈 문자열이라 덮어쓰면 되돌릴 수 없다.
+// `%` 로 정한 폭은 넓어진 창에서 다시 계산되고, 그 차이가 스크롤바 폭과 다르다(`90%` 면 13.5).
+// `content-box` 는 `revert-layer` 로 만든다. 문서 사이트의 `* { box-sizing: border-box }` 만 걷고 킷의 `@layer` 규칙은
+// 남긴다. 값을 직접 적으면 킷을 이겨, 잠금 클래스가 `border-box` 로 바꾸는 것을 못 잡는다.
+// `bodyClass` 는 소비자가 body 에 직접 건 킷 클래스다. 킷이 `border-box` 를 걸어 두므로, 잠글 때 그것이 걷히면 안쪽 여백만큼
+// 넓어진다. 스크롤바 폭을 빼는 길이 이 넓어짐을 가리므로, 그 길을 안 타는 꼴 둘로 잰다. `scrollbar` 를 안 적으면 15 다
 const CONSUMER_BODY_STYLES = [
   {
     label: "소비자 body 에 max-width 와 margin: 0 auto",
@@ -427,23 +443,198 @@ const CONSUMER_BODY_STYLES = [
     htmlDirection: "rtl",
     scrollY: 0,
   },
+  {
+    label: "소비자 body 에 position: absolute · 맨 위에서 열기",
+    css: "body { position: absolute }",
+    bodyTop: 0,
+    bodyPosition: "absolute",
+    scrollY: 0,
+  },
+  {
+    label: "소비자 body 에 position: absolute 와 inset: 0",
+    css: "body { position: absolute; inset: 0 }",
+    bodyTop: 0,
+    bodyPosition: "absolute",
+  },
+  {
+    label: "소비자 body 에 position: absolute 와 left: 0; right: 0",
+    css: "body { position: absolute; left: 0; right: 0 }",
+    bodyTop: 0,
+    bodyPosition: "absolute",
+  },
+  {
+    label: "소비자 body 에 position: absolute 와 width: 100%",
+    css: "body { position: absolute; width: 100% }",
+    bodyTop: 0,
+    bodyPosition: "absolute",
+  },
+  {
+    label: "소비자 html 에 direction: rtl · body 에 position: absolute",
+    css: "html { direction: rtl } body { position: absolute }",
+    bodyTop: 0,
+    bodyPosition: "absolute",
+    htmlDirection: "rtl",
+  },
+  {
+    label:
+      "소비자 html 에 direction: rtl · body 에 position: absolute 와 inset: 0",
+    css: "html { direction: rtl } body { position: absolute; inset: 0 }",
+    bodyTop: 0,
+    bodyPosition: "absolute",
+    htmlDirection: "rtl",
+  },
+  {
+    label:
+      "소비자 html 에 direction: rtl · body 에 position: absolute 와 width: 100%",
+    css: "html { direction: rtl } body { position: absolute; width: 100% }",
+    bodyTop: 0,
+    bodyPosition: "absolute",
+    htmlDirection: "rtl",
+  },
+  {
+    label:
+      "소비자 html 에 content-box 와 width: 100% · body 에 position: relative · 맨 위에서 열기",
+    css: "html { box-sizing: content-box; width: 100% } body { position: relative }",
+    bodyTop: 0,
+    bodyPosition: "relative",
+    scrollY: 0,
+  },
+  {
+    label:
+      "소비자 html 에 content-box 와 width: 100%, padding-right: 40px · body 에 position: relative",
+    css: "html { box-sizing: content-box; width: 100%; padding-right: 40px } body { position: relative }",
+    bodyTop: 0,
+    bodyPosition: "relative",
+    htmlPaddingRight: "40px",
+  },
+  {
+    label:
+      "소비자 html 인라인에 padding: var(--p) · body 에 position: relative",
+    css: "body { position: relative }",
+    htmlStyle: "--p: 20px; padding: var(--p)",
+    bodyTop: 20,
+    bodyPosition: "relative",
+    htmlPaddingRight: "20px",
+  },
+  {
+    label: "소비자 html 인라인에 margin: var(--m) · body 에 position: relative",
+    css: "body { position: relative }",
+    htmlStyle: "--m: 20px; margin: var(--m)",
+    bodyTop: 20,
+    bodyPosition: "relative",
+  },
+  {
+    label:
+      "소비자 html 에 border-box 와 width: 90% · body 에 position: relative · 맨 위에서 열기",
+    css: "html { box-sizing: border-box; width: 90% } body { position: relative }",
+    bodyTop: 0,
+    bodyPosition: "relative",
+    scrollY: 0,
+  },
+  {
+    label:
+      "소비자 html 에 border-box 와 max-width: 80% · body 에 position: relative",
+    css: "html { box-sizing: border-box; max-width: 80% } body { position: relative }",
+    bodyTop: 0,
+    bodyPosition: "relative",
+  },
+  {
+    label: "소비자 body 에 width: 100% · 맨 위에서 열기",
+    css: "body { width: 100% }",
+    bodyTop: 0,
+    scrollY: 0,
+  },
+  {
+    label: "소비자 html 에 direction: rtl · body 에 width: 100%",
+    css: "html { direction: rtl } body { width: 100% }",
+    bodyTop: 0,
+    htmlDirection: "rtl",
+  },
+  {
+    label: "소비자 body 에 width: 80% 와 margin: 0 auto",
+    css: "body { margin: 0 auto; width: 80% }",
+    bodyTop: 0,
+  },
+  {
+    label: "소비자 body 가 content-box 이고 max-width 와 좌우 안쪽 여백",
+    css: "body { box-sizing: revert-layer; margin: 0 auto; max-width: 1000px; padding: 0 20px }",
+    bodyTop: 0,
+    bodyBoxSizing: "content-box",
+  },
+  {
+    label:
+      "소비자 body 에 킷 클래스와 max-width, 좌우 안쪽 여백 · 자리를 차지하지 않는 스크롤바",
+    css: "html { scrollbar-width: none } body { box-sizing: revert-layer; margin: 0 auto; max-width: 1000px; padding: 0 20px }",
+    bodyClass: "nui-typography-16-400",
+    bodyTop: 0,
+    bodyBoxSizing: "border-box",
+    scrollbar: 0,
+  },
+  {
+    label:
+      "소비자 body 에 킷 클래스와 max-width, 좌우 안쪽 여백 · position: relative",
+    css: "body { box-sizing: revert-layer; margin: 0 auto; max-width: 1000px; padding: 0 20px; position: relative }",
+    bodyClass: "nui-typography-16-400",
+    bodyTop: 0,
+    bodyPosition: "relative",
+    bodyBoxSizing: "border-box",
+  },
+  {
+    label:
+      "소비자 html 인라인에 margin: var(--m) 와 margin-left: 0 · body 에 position: relative",
+    css: "body { position: relative }",
+    htmlStyle: "--m: 20px; margin: var(--m); margin-left: 0",
+    bodyTop: 20,
+    bodyPosition: "relative",
+  },
+  {
+    label: "소비자 body 에 position: absolute · 인라인에 inset: var(--i)",
+    css: "body { position: absolute }",
+    bodyStyle: "--i: 20px; inset: var(--i)",
+    bodyTop: 20,
+    bodyPosition: "absolute",
+  },
 ];
+/** 소비자가 둔 인라인 스타일을 있던 것 뒤에 더한다 */
+const appendInlineStyle = (p, selector, addedStyle) =>
+  p.evaluate(
+    ([targetSelector, style]) => {
+      const element = document.querySelector(targetSelector);
+      const previousStyle = element.getAttribute("style") ?? "";
+      element.setAttribute("style", `${previousStyle}; ${style}`);
+    },
+    [selector, addedStyle],
+  );
 const measureConsumerBody = async ({
   label,
   css,
+  htmlStyle,
+  bodyStyle,
+  bodyClass,
   bodyTop,
   bodyPosition,
+  bodyBoxSizing,
   htmlPaddingRight,
   htmlDirection,
+  scrollbar = SCROLLBAR_WIDTH,
   scrollY = WIDTH_SCROLL_Y,
 }) => {
   const p = await openWidthPage(widthBrowser, 1440, `${SCROLLBAR_CSS} ${css}`);
+  if (htmlStyle) await appendInlineStyle(p, "html", htmlStyle);
+  if (bodyStyle) await appendInlineStyle(p, "body", bodyStyle);
+  if (bodyClass) {
+    await p.evaluate(
+      (className) => document.body.classList.add(className),
+      bodyClass,
+    );
+  }
   if (scrollY > 0) await scrollDown(p);
   return measureOpenAndClose(p, label, {
-    scrollbar: SCROLLBAR_WIDTH,
+    scrollbar,
     scrollY,
     bodyTop,
     bodyPosition,
+    bodyBoxSizing,
     htmlPaddingRight,
     htmlDirection,
   });
@@ -461,11 +652,20 @@ if (!SELFTEST) {
 }
 const widthResults = (await Promise.all(widthMeasurements)).flat();
 if (!SELFTEST) {
-  // 위와 한꺼번에 열면 페이지가 열이라 닫힘이 고정 대기(700ms)를 넘길 수 있다 — 끝난 뒤에 연다
-  const consumerBodyResults = await Promise.all(
-    CONSUMER_BODY_STYLES.map(measureConsumerBody),
-  );
-  widthResults.push(...consumerBodyResults.flat());
+  // 한꺼번에 많이 열면 닫힘이 고정 대기(700ms)를 넘길 수 있다 — 위가 끝난 뒤에 몇 개씩 나눠 연다
+  const PAGES_AT_ONCE = 6;
+  for (
+    let start = 0;
+    start < CONSUMER_BODY_STYLES.length;
+    start += PAGES_AT_ONCE
+  ) {
+    const consumerBodyResults = await Promise.all(
+      CONSUMER_BODY_STYLES.slice(start, start + PAGES_AT_ONCE).map(
+        measureConsumerBody,
+      ),
+    );
+    widthResults.push(...consumerBodyResults.flat());
+  }
 }
 await widthBrowser.close();
 for (const { passed, message } of widthResults) {

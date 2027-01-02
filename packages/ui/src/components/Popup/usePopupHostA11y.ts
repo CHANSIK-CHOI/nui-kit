@@ -36,7 +36,19 @@ const findFirstFlowChild = (parent: Element): Element | undefined => {
   return undefined;
 };
 
-type HtmlPaddingRecord = {
+/** 묶음 속성에 `var()` 를 쓰면(`margin: var(--m)`) 낱개 속성의 인라인 값이 빈 문자열로 읽힌다. 그때 대신 적어 둘 묶음 */
+const SHORTHANDS = {
+  "margin-right": "margin",
+  right: "inset",
+  "max-width": null,
+  "box-sizing": null,
+} as const;
+
+type InlineStyleRecord = {
+  element: HTMLElement;
+  property: keyof typeof SHORTHANDS;
+  /** 되돌릴 속성. 보통 `property` 와 같고, 묶음에 `var()` 를 쓴 꼴이면 그 묶음이다 */
+  previousProperty: string;
   /** 우리가 두기 전 인라인 값과 우선순위. 없었으면 빈 문자열 */
   previousValue: string;
   previousPriority: string;
@@ -44,39 +56,160 @@ type HtmlPaddingRecord = {
   appliedValue: string;
 };
 
-/** `html` 의 오른쪽 여백을 지금 계산된 값에서 `extraWidth` 만큼 늘리고, 되돌릴 때 쓸 기록을 돌려준다 */
-const addHtmlPaddingRight = (extraWidth: number): HtmlPaddingRecord => {
-  const root = document.documentElement;
-  const { style } = root;
-  const previousValue = style.getPropertyValue("padding-right");
-  const previousPriority = style.getPropertyPriority("padding-right");
-  const currentPadding = Number.parseFloat(getComputedStyle(root).paddingRight);
-  // 프로젝트가 스타일시트에서 `!important` 로 둔 여백에도 지지 않게 한다
-  style.setProperty(
-    "padding-right",
-    `${currentPadding + extraWidth}px`,
-    "important",
-  );
+/** 인라인 스타일을 두고, 되돌릴 때 쓸 기록을 돌려준다. 프로젝트가 `!important` 로 둔 값에도 지지 않게 한다 */
+const overrideInlineStyle = (
+  element: HTMLElement,
+  property: keyof typeof SHORTHANDS,
+  value: string,
+): InlineStyleRecord => {
+  const { style } = element;
+  const shorthand = SHORTHANDS[property];
+  const isSetByShorthand =
+    shorthand !== null &&
+    style.getPropertyValue(property) === "" &&
+    style.getPropertyValue(shorthand) !== "";
+  const previousProperty = isSetByShorthand ? shorthand : property;
+  const previousValue = style.getPropertyValue(previousProperty);
+  const previousPriority = style.getPropertyPriority(previousProperty);
+  style.setProperty(property, value, "important");
   return {
+    element,
+    property,
+    previousProperty,
     previousValue,
     previousPriority,
-    appliedValue: style.getPropertyValue("padding-right"),
+    appliedValue: style.getPropertyValue(property),
   };
 };
 
 /** 팝업이 열린 동안 남이 값을 바꿨으면 건드리지 않는다 */
-const restoreHtmlPaddingRight = ({
+const restoreInlineStyle = ({
+  element: { style },
+  property,
+  previousProperty,
   previousValue,
   previousPriority,
   appliedValue,
-}: HtmlPaddingRecord) => {
-  const { style } = document.documentElement;
-  if (style.getPropertyValue("padding-right") !== appliedValue) return;
+}: InlineStyleRecord) => {
+  if (style.getPropertyValue(property) !== appliedValue) return;
   if (previousValue === "") {
-    style.removeProperty("padding-right");
+    style.removeProperty(property);
     return;
   }
-  style.setProperty("padding-right", previousValue, previousPriority);
+  style.setProperty(previousProperty, previousValue, previousPriority);
+};
+
+/**
+ * 인라인에 있는데 값을 읽을 길이 없나. `margin: var(--m); margin-left: 0` 처럼 묶음에 `var()` 를 쓰고 낱개 하나를
+ * 덮으면 나머지 낱개도 묶음도 빈 문자열로 읽힌다. 덮어쓰면 되돌릴 수 없다
+ */
+const isInlineValueUnreadable = (
+  { style }: HTMLElement,
+  property: "margin-right" | "right",
+) =>
+  Array.from(style).includes(property) &&
+  style.getPropertyValue(property) === "" &&
+  style.getPropertyValue(SHORTHANDS[property]) === "";
+
+/** `margin-right` 나 `right` 를 지금 계산된 값에서 `gap` 만큼 늘린다. 되돌릴 수 없는 값이면 두고 폭만 줄이게 한다 */
+const addRightGap = (
+  element: HTMLElement,
+  property: "margin-right" | "right",
+  gap: number,
+): InlineStyleRecord[] => {
+  if (isInlineValueUnreadable(element, property)) return [];
+  const current = getComputedStyle(element).getPropertyValue(property);
+  return [
+    overrideInlineStyle(
+      element,
+      property,
+      `${(Number.parseFloat(current) || 0) + gap}px`,
+    ),
+  ];
+};
+
+/**
+ * 잠금 클래스 때문에 body 의 `box-sizing` 이 달라졌으면 잠그기 전 값을 둔다.
+ *
+ * 킷은 `nui-` 로 시작하는 클래스를 가진 요소에 `border-box` 를 건다. 잠금 클래스도 거기 들어, `content-box` 이던 body 가
+ * 안쪽 여백만큼 좁아진다. 스크롤바와 상관없다. CSS 에서 잠금 클래스를 빼면 킷 클래스를 직접 건 body 가 `border-box` 를
+ * 잃어 거꾸로 넓어진다.
+ */
+const keepBoxSizing = (
+  element: HTMLElement,
+  boxSizingBeforeLock: string,
+): InlineStyleRecord[] =>
+  getComputedStyle(element).boxSizing === boxSizingBeforeLock
+    ? []
+    : [overrideInlineStyle(element, "box-sizing", boxSizingBeforeLock)];
+
+/** 반올림 오차로 보는 폭(px) */
+const WIDTH_TOLERANCE = 0.5;
+
+/**
+ * 상자가 잠그기 전보다 넓으면 넘친 만큼을 뺀 최대 폭을 둔다. 프로젝트가 더 좁게 둔 최대 폭은 그대로 듣는다.
+ *
+ * `%` 로 정한 폭은 넓어진 창에서 다시 계산되고 그 차이가 `gap` 과 다르다. 그래서 `gap` 을 빼지 않고 상자를 잰다.
+ * 계산된 `width` 에서 빼므로 `box-sizing` 이 무엇이든 맞다.
+ */
+const limitToWidthBeforeLock = (
+  element: HTMLElement,
+  widthBeforeLock: number,
+): InlineStyleRecord[] => {
+  const excessWidth = element.getBoundingClientRect().width - widthBeforeLock;
+  if (excessWidth <= WIDTH_TOLERANCE) return [];
+  const { maxWidth, width } = getComputedStyle(element);
+  const limit = `${Number.parseFloat(width) - excessWidth}px`;
+  return [
+    overrideInlineStyle(
+      element,
+      "max-width",
+      maxWidth === "none" ? limit : `min(${maxWidth}, ${limit})`,
+    ),
+  ];
+};
+
+/**
+ * 스크롤바가 사라져 넓어진 만큼(`gap`) 뒤 페이지를 좁히고, 되돌릴 때 쓸 기록을 돌려준다.
+ *
+ * 프로젝트가 `@layer` 밖에서 body 에 `position` 을 두면 킷의 `fixed` 가 진다. 무엇이 이겼는지에 따라 길이 다르다.
+ */
+const reserveScrollbarGap = (
+  gap: number,
+  rootWidthBeforeLock: number,
+  bodyBeforeLock: DOMRect,
+): InlineStyleRecord[] => {
+  const { body, documentElement: root } = document;
+  const { position } = getComputedStyle(body);
+
+  if (position !== "fixed" && position !== "absolute") {
+    // `right` 가 폭을 줄이지 못하므로 body 를 담은 `html` 을 좁힌다. `right` 는 함께 적지 않는다. rtl 의
+    // `relative` 에서는 `right` 가 `left` 를 이겨 내용이 그만큼 옆으로 밀린다. `html` 에 폭을 두었으면
+    // 여백만으로는 상자가 줄지 않아 최대 폭도 둔다
+    return [
+      ...addRightGap(root, "margin-right", gap),
+      ...limitToWidthBeforeLock(root, rootWidthBeforeLock),
+    ];
+  }
+
+  body.style.setProperty(SCROLL_LOCK_GAP_VAR, `${gap}px`);
+  // 좌우를 띄워도 프로젝트가 `%` 로 정한 폭은 창 폭에서 계산된다
+  if (position === "fixed") {
+    return limitToWidthBeforeLock(body, bodyBeforeLock.width);
+  }
+
+  // `absolute` 를 둔 프로젝트는 `right` 나 `width` 도 함께 두어 킷의 `right` 를 이기거나 쓸모없게 할 수 있다.
+  // `html` 을 좁혀도 `absolute` 는 창 폭을 따르므로 body 에 직접 둔다
+  const records: InlineStyleRecord[] = [];
+  if (
+    body.getBoundingClientRect().right >
+    bodyBeforeLock.right + WIDTH_TOLERANCE
+  ) {
+    records.push(...addRightGap(body, "right", gap));
+  }
+  // 좌우를 정하지 않은 `absolute` 는 폭이 내용을 따르는데, 킷의 `inset` 이 좌우를 붙여 창 폭까지 늘린다
+  records.push(...limitToWidthBeforeLock(body, bodyBeforeLock.width));
+  return records;
 };
 
 /**
@@ -96,8 +229,8 @@ export default function usePopupHostA11y({
   const lockedPathnameRef = useRef<string | null>(null);
   const isScrollLockedRef = useRef(false);
   const hasPopupRef = useRef(hasPopup);
-  /** `html` 의 오른쪽 여백을 늘렸을 때의 기록. 늘리지 않았으면 `null` */
-  const htmlPaddingRef = useRef<HtmlPaddingRecord | null>(null);
+  /** 뒤 페이지를 좁히느라 `html` 이나 `body` 에 둔 인라인 스타일의 기록 */
+  const inlineStylesRef = useRef<InlineStyleRecord[]>([]);
   /** inert 를 우리가 건 요소들과, 걸기 전 aria-hidden 원래값 */
   const inertedRef = useRef<Map<HTMLElement, string | null>>(new Map());
 
@@ -108,10 +241,8 @@ export default function usePopupHostA11y({
     document.body.classList.remove(PREVENT_SCROLL_CLASS);
     document.body.style.removeProperty(SCROLL_LOCK_TOP_VAR);
     document.body.style.removeProperty(SCROLL_LOCK_GAP_VAR);
-    if (htmlPaddingRef.current) {
-      restoreHtmlPaddingRight(htmlPaddingRef.current);
-      htmlPaddingRef.current = null;
-    }
+    inlineStylesRef.current.forEach(restoreInlineStyle);
+    inlineStylesRef.current = [];
     // ⚠️ **경로가 바뀌었으면 되돌리지 않는다** (LayerPopup.md §6 「스크롤 잠금과 주소」).
     //    팝업 안 링크로 이동하면 body 가 고정돼 라우터의 「맨 위로」가 효과가 없고, 경로가 바뀌어
     //    팝업이 닫힐 때 이 줄이 **새 페이지에서** 이전 위치로 되돌렸다 — 문서 사이트 모바일 목차에서
@@ -179,6 +310,10 @@ export default function usePopupHostA11y({
       // 사라지면 `scrollbar-gutter` 로 남긴 자리를 빼지 않은 창 폭을 준다
       const root = document.documentElement;
       const widthBeforeLock = root.getBoundingClientRect().width;
+      const bodyBeforeLock = document.body.getBoundingClientRect();
+      const { boxSizing: boxSizingBeforeLock } = getComputedStyle(
+        document.body,
+      );
       const firstFlowChild = findFirstFlowChild(document.body);
       const childTopBeforeLock = firstFlowChild?.getBoundingClientRect().top;
       // 클래스보다 먼저 적는다. 나중에 적으면 소비자가 body 에 `transition: all` 을 둔 페이지에서 `top` 이
@@ -188,19 +323,16 @@ export default function usePopupHostA11y({
         `${scrollTopRef.current}px`,
       );
       document.body.classList.add(PREVENT_SCROLL_CLASS);
+      // 아래에서 폭을 재기 전에 맞춘다
+      inlineStylesRef.current = keepBoxSizing(
+        document.body,
+        boxSizingBeforeLock,
+      );
       const widenedBy = root.getBoundingClientRect().width - widthBeforeLock;
       if (widenedBy > 0) {
-        // 프로젝트가 `@layer` 밖에서 body 에 `position` 을 두면 킷의 `fixed` 가 져서 `right` 가 폭을
-        // 줄이지 못한다. 그때는 body 를 담은 `html` 의 여백으로 줄인다. `right` 는 함께 적지 않는다.
-        // rtl 의 `relative` 에서는 `right` 가 `left` 를 이겨 내용이 그만큼 옆으로 밀린다
-        if (getComputedStyle(document.body).position === "fixed") {
-          document.body.style.setProperty(
-            SCROLL_LOCK_GAP_VAR,
-            `${widenedBy}px`,
-          );
-        } else {
-          htmlPaddingRef.current = addHtmlPaddingRight(widenedBy);
-        }
+        inlineStylesRef.current.push(
+          ...reserveScrollbarGap(widenedBy, widthBeforeLock, bodyBeforeLock),
+        );
       }
       // body 를 고정하면 body 의 위 여백과 첫 자식의 위 여백이 더는 겹치지 않아(margin collapsing) 내용이
       // 내려간다. 옮겨 간 만큼 더 올린다. 풀 때 되돌릴 위치(`scrollTopRef`)는 그대로다
