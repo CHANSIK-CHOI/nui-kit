@@ -42,6 +42,7 @@ const SHORTHANDS = {
   right: "inset",
   "max-width": null,
   "box-sizing": null,
+  "transition-property": "transition",
 } as const;
 
 type InlineStyleRecord = {
@@ -213,6 +214,58 @@ const reserveScrollbarGap = (
 };
 
 /**
+ * body 를 고정하고 뒤 페이지의 폭을 고정하기 전과 같게 둔다. `unfixBody` 에 넘길 기록을 돌려준다.
+ *
+ * 스크롤바가 사라지면 뒤 페이지가 넓어진다. 고정하기 전과 뒤의 `html` 상자 폭을 재서 넓어진 만큼만 뺀다.
+ * 스크롤바 폭을 통째로 빼지 않는다 — 소비자가 `scrollbar-gutter: stable` 이나 `overflow-y: scroll` 을
+ * 두면 잠근 뒤에도 자리가 남아 두 번 빠진다. `clientWidth` 도 쓰지 않는다 — 크롬은 스크롤바가
+ * 사라지면 `scrollbar-gutter` 로 남긴 자리를 빼지 않은 창 폭을 준다
+ */
+const fixBody = (): InlineStyleRecord[] => {
+  const { body, documentElement: root } = document;
+  const rootWidthBeforeLock = root.getBoundingClientRect().width;
+  const bodyBeforeLock = body.getBoundingClientRect();
+  const { boxSizing: boxSizingBeforeLock } = getComputedStyle(body);
+  body.classList.add(PREVENT_SCROLL_CLASS);
+  // 아래에서 폭을 재기 전에 맞춘다
+  const records = keepBoxSizing(body, boxSizingBeforeLock);
+  const widenedBy = root.getBoundingClientRect().width - rootWidthBeforeLock;
+  if (widenedBy > 0) {
+    records.push(
+      ...reserveScrollbarGap(widenedBy, rootWidthBeforeLock, bodyBeforeLock),
+    );
+  }
+  return records;
+};
+
+const unfixBody = (records: InlineStyleRecord[]) => {
+  document.body.classList.remove(PREVENT_SCROLL_CLASS);
+  document.body.style.removeProperty(SCROLL_LOCK_GAP_VAR);
+  records.forEach(restoreInlineStyle);
+};
+
+/**
+ * 창 크기가 바뀌면 고정을 잠깐 풀어 폭을 다시 재고 고정한다. 새 기록을 돌려준다.
+ *
+ * 연 순간에 잰 px 를 그대로 두면 `%` 로 정한 폭이 옛 창에 머문다. 식으로 적지 않는 까닭은 소비자가 어떤 식으로 폭을
+ * 정했는지 읽을 길이 없어서다. `resize` 는 화면을 그리기 전에 불리므로 풀린 모습은 보이지 않는다.
+ * 세로 자리(`--nui-scroll-lock-top`)는 건드리지 않는다
+ */
+const refitBody = (records: InlineStyleRecord[]): InlineStyleRecord[] => {
+  const { body, documentElement: root } = document;
+  // 소비자가 `transition: all` 을 두면 전환되는 도중의 폭을 재게 된다
+  const transitionRecords = [root, body].map((element) =>
+    overrideInlineStyle(element, "transition-property", "none"),
+  );
+  unfixBody(records);
+  const nextRecords = fixBody();
+  // 바뀐 값을 여기서 반영시킨다. 안 하면 전환을 되살릴 때 그 값들이 전환된다
+  body.getBoundingClientRect();
+  transitionRecords.forEach(restoreInlineStyle);
+  return nextRecords;
+};
+
+/**
  * 팝업이 떠 있는 동안의 문서 전체 처리: 배경 스크롤 잠금 + 배경 inert.
  *
  * ⚠️ 특정 루트 요소(`#__next` 같은 것)를 찾아 inert 처리하지 않는다.
@@ -238,10 +291,8 @@ export default function usePopupHostA11y({
     if (!isScrollLockedRef.current) return;
     if (!force && hasPopupRef.current) return;
 
-    document.body.classList.remove(PREVENT_SCROLL_CLASS);
+    unfixBody(inlineStylesRef.current);
     document.body.style.removeProperty(SCROLL_LOCK_TOP_VAR);
-    document.body.style.removeProperty(SCROLL_LOCK_GAP_VAR);
-    inlineStylesRef.current.forEach(restoreInlineStyle);
     inlineStylesRef.current = [];
     // ⚠️ **경로가 바뀌었으면 되돌리지 않는다** (LayerPopup.md §6 「스크롤 잠금과 주소」).
     //    팝업 안 링크로 이동하면 body 가 고정돼 라우터의 「맨 위로」가 효과가 없고, 경로가 바뀌어
@@ -304,16 +355,6 @@ export default function usePopupHostA11y({
       scrollTopRef.current =
         window.scrollY || document.documentElement.scrollTop || 0;
       lockedPathnameRef.current = window.location.pathname;
-      // 잠그면 스크롤바가 사라져 뒤 페이지가 넓어진다. 잠그기 전과 뒤의 `html` 상자 폭을 재서 넓어진 만큼만 뺀다.
-      // 스크롤바 폭을 통째로 빼지 않는다 — 소비자가 `scrollbar-gutter: stable` 이나 `overflow-y: scroll` 을
-      // 두면 잠근 뒤에도 자리가 남아 두 번 빠진다. `clientWidth` 도 쓰지 않는다 — 크롬은 스크롤바가
-      // 사라지면 `scrollbar-gutter` 로 남긴 자리를 빼지 않은 창 폭을 준다
-      const root = document.documentElement;
-      const widthBeforeLock = root.getBoundingClientRect().width;
-      const bodyBeforeLock = document.body.getBoundingClientRect();
-      const { boxSizing: boxSizingBeforeLock } = getComputedStyle(
-        document.body,
-      );
       const firstFlowChild = findFirstFlowChild(document.body);
       const childTopBeforeLock = firstFlowChild?.getBoundingClientRect().top;
       // 클래스보다 먼저 적는다. 나중에 적으면 소비자가 body 에 `transition: all` 을 둔 페이지에서 `top` 이
@@ -322,18 +363,7 @@ export default function usePopupHostA11y({
         SCROLL_LOCK_TOP_VAR,
         `${scrollTopRef.current}px`,
       );
-      document.body.classList.add(PREVENT_SCROLL_CLASS);
-      // 아래에서 폭을 재기 전에 맞춘다
-      inlineStylesRef.current = keepBoxSizing(
-        document.body,
-        boxSizingBeforeLock,
-      );
-      const widenedBy = root.getBoundingClientRect().width - widthBeforeLock;
-      if (widenedBy > 0) {
-        inlineStylesRef.current.push(
-          ...reserveScrollbarGap(widenedBy, widthBeforeLock, bodyBeforeLock),
-        );
-      }
+      inlineStylesRef.current = fixBody();
       // body 를 고정하면 body 의 위 여백과 첫 자식의 위 여백이 더는 겹치지 않아(margin collapsing) 내용이
       // 내려간다. 옮겨 간 만큼 더 올린다. 풀 때 되돌릴 위치(`scrollTopRef`)는 그대로다
       if (firstFlowChild && childTopBeforeLock !== undefined) {
@@ -353,6 +383,16 @@ export default function usePopupHostA11y({
       unlockScroll();
     }
   }, [hasPopup, portalRoot, setBackgroundInert, unlockScroll]);
+
+  useEffect(() => {
+    if (!hasPopup) return;
+    const handleResize = () => {
+      if (!isScrollLockedRef.current) return;
+      inlineStylesRef.current = refitBody(inlineStylesRef.current);
+    };
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, [hasPopup]);
 
   // 언마운트 시 반드시 원복한다 (라우팅 중 팝업이 열린 채 사라져도 문서가 잠기지 않도록)
   useEffect(
