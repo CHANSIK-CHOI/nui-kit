@@ -134,6 +134,7 @@ const LINE_COMMENT = /\/\/[^\n\r\f]*/y;
 const BEFORE_ELSE =
   /(?:\s|\/\*(?:[^*]|\*(?!\/))*\*\/|\/\/[^\n\r\f]*(?![^\n\r\f]))*@else/y;
 const CLOSER = { "{": "}", "(": ")", "[": "]" };
+const blank = (text) => text.replace(/[^\n]/g, " ");
 
 /**
  * 주석에 적힌 이름만 지운 코드 — 1) · 2) · 4) 절이 함께 쓴다. 주석의 색 이름은 화면에 나오지 않는다.
@@ -145,8 +146,11 @@ const CLOSER = { "{": "}", "(": ")", "[": "]" };
  *   text     주석이 없는 곳 (문자열 · 주소 · 문장 자리의 블록 주석)
  *   slashes  `//` 가 글자인 곳 (커스텀 속성 값). 문장 첫머리의 `--` 로 열고, 콜론을 지나면 켠다
  *   mute     이름을 지우는 곳 (문장 자리의 블록 주석. Sass 가 그 안의 보간을 읽어 `*\/` 하나로 끝을 못 정한다)
+ *
+ * `bare` 를 켜면 주석을 빈칸으로, 글자로 든 중괄호와 세미콜론을 `_` 로 바꾼다. 남는 중괄호가 블록과 보간뿐이다.
+ * 어느 쪽이든 길이가 그대로라 같은 자리를 가리킨다.
  */
-function withoutCommentNames(css) {
+function withoutCommentNames(css, bare = false) {
   const open = [{ close: "" }];
   let out = "";
   let at = 0;
@@ -209,13 +213,17 @@ function withoutCommentNames(css) {
       const comment =
         read(BLOCK_COMMENT) ?? (top.slashes ? undefined : read(LINE_COMMENT));
       if (comment) {
-        out += comment.replaceAll("v(", "v[");
+        out += bare ? blank(comment) : comment.replaceAll("v(", "v[");
         at += comment.length;
         continue;
       }
       if (top.mute && css.startsWith("v(", at)) piece = "v(";
     }
-    out += top.mute && piece === "v(" ? "v[" : piece;
+    const muted = top.mute || open.at(-1).mute;
+    const literal = top.text ? piece !== "#{" : char === "\\";
+    if (bare && muted) out += blank(piece);
+    else if (bare && literal) out += piece.replace(/[{};]/g, "_");
+    else out += top.mute && piece === "v(" ? "v[" : piece;
     at += piece.length;
     head = nextHead;
   }
@@ -333,30 +341,62 @@ function innerVarRoleProblems(css) {
   return [...out];
 }
 
-/** hover 블록의 안쪽 코드 목록. 중괄호 깊이를 세어 블록 끝까지 읽는다 — `flattenScss` 를 거친 코드를 받는다 */
-function hoverBlocks(code) {
-  return [...code.matchAll(/(?<!:not\():hover[^{};]*\{/g)].map((m) => {
+/** 머리가 `head` 에 맞는 블록의 [시작, 끝] 목록. 중괄호 깊이를 세어 블록 끝까지 읽는다 — 보간의 중괄호가 없는 코드를 받는다 */
+function blockRanges(code, head) {
+  return [...code.matchAll(head)].map((m) => {
     const start = m.index + m[0].length;
     let end = start;
     for (let depth = 1; depth > 0 && end < code.length; end++)
       depth += { "{": 1, "}": -1 }[code[end]] ?? 0;
-    return code.slice(start, end);
+    return [start, end];
   });
 }
+
+/** hover 블록의 안쪽 코드 목록 — `flattenScss` 를 거친 코드를 받는다 */
+const hoverBlocks = (code) =>
+  blockRanges(code, /(?<!:not\():hover[^{};]*\{/g).map((r) => code.slice(...r));
+
+/**
+ * hover 일 수 있는 블록의 [시작, 끝] 목록. 셀렉터에 `:hover` 가 있거나, 믹스인이나 보간이라 무엇이 될지 모르는 블록이다.
+ * 글자 하나만 넘긴 `cls("button")` 와 `state("disabled")` 는 클래스 이름이라 뺀다. 믹스인은 인자까지 본다.
+ * `&` 에 글자를 바로 이어 붙인 것(`a:ho { &ver {`)과 이스케이프도 모르는 것이다.
+ * `bare` 로 읽은 코드를 받는다.
+ */
+function maybeHoverRanges(bare) {
+  let code = bare;
+  for (let before = ""; before !== code;) {
+    before = code;
+    code = code.replace(/#\{([^{}]*)\}/g, " «$1»");
+  }
+  const head =
+    /(?::hover|:[\w-]*\\|&[a-z\\]|@include|@mixin|«(?!(?:cls|state)\("[\w-]*"\)»))[^{};]*\{/gi;
+  const mixins = [...code.matchAll(/@(?:include|mixin)[^{};]*/g)];
+  return [
+    ...blockRanges(code, head),
+    ...mixins.map((m) => [m.index, m.index + m[0].length]),
+  ];
+}
+
+const TOKEN_NAME = /v\("([a-z0-9_-]+)"\)/g;
 
 /** 4) 절의 판정 — hover 블록에 든, 가만히 있는 면의 이름 목록. 바로 적은 이름은 한 파일에서 하나에 한 줄 */
 function hoverFaceProblems(css) {
   const code = withoutCommentNames(css);
+  const bare = withoutCommentNames(css, true);
+  const maybeHover = maybeHoverRanges(bare);
+  const names = new Set();
   // 여기서는 줄 첫머리의 첫 `}` 까지만 읽는다. 안쪽 블록이 있으면 거기서 끊기지만, `hoverBlocks` 가 보지 않는
-  // `:not(:hover)` 블록과 주석에 적힌 `:hover` 바로 뒤의 블록을 이 줄이 본다.
-  const untilFirstClose = [
-    ...code.matchAll(/:hover[^{]*\{([\s\S]*?)\n\s*\}/g),
-  ].map((m) => m[1]);
-  const names = new Set(
-    [...untilFirstClose, ...hoverBlocks(flattenScss(code))].flatMap((block) =>
-      [...block.matchAll(/v\("([a-z0-9_-]+)"\)/g)].map((m) => m[1]),
-    ),
-  );
+  // `:not(:hover)` 블록을 이 줄이 본다. 주석에 적힌 `:hover` 에서 읽기 시작했으면 hover 일 수 있는 블록의 이름만 센다.
+  for (const m of code.matchAll(/:hover[^{]*\{([\s\S]*?)\n\s*\}/dg)) {
+    const inComment = !bare.startsWith(":hover", m.index);
+    for (const name of m[1].matchAll(TOKEN_NAME)) {
+      const at = m.indices[1][0] + name.index;
+      if (!inComment || maybeHover.some(([from, to]) => from <= at && at < to))
+        names.add(name[1]);
+    }
+  }
+  for (const block of hoverBlocks(flattenScss(code)))
+    for (const name of block.matchAll(TOKEN_NAME)) names.add(name[1]);
   const out = [...names]
     .filter((name) => HOVER_BG_FORBIDDEN.has(name))
     .map(
@@ -849,7 +889,7 @@ function literalProblems(css, file = "components/_x.scss", used) {
   return out;
 }
 
-// 검출력 시험 — `--selftest` (scripts.md §4). 위반 76 · 함정 35 · 통과 39 (150 사례). 하나라도 어긋나면 exit 1.
+// 검출력 시험 — `--selftest` (scripts.md §4). 위반 82 · 함정 38 · 통과 39 (159 사례). 하나라도 어긋나면 exit 1.
 // 사례 꼴 [label, fn, input, want] — want 는 검출 수(배열이면 길이, 문자열이면 1, null 이면 0).
 if (process.argv.includes("--selftest")) {
   const cases = [
@@ -1101,10 +1141,64 @@ if (process.argv.includes("--selftest")) {
       1,
     ],
     [
-      "위반 주석에 적힌 :hover 바로 뒤 블록의 가만히 있는 면",
+      "함정 주석에 적힌 :hover 바로 뒤 블록의 가만히 있는 면",
       hoverFaceProblems,
       '// a:hover 는 따로 둔다\na {\n  background-color: var(#{v("color-bg-brand-soft")});\n}',
+      0,
+    ],
+    [
+      "함정 블록 주석(보간 든 것 · 셀렉터 안)에 적힌 :hover 바로 뒤 블록의 가만히 있는 면",
+      hoverFaceProblems,
+      '/* a:hover #{"b:hover"} #{f($state:hover)} */\na:not(#{state("disabled")}) /* &:hover */ {\n  background-color: var(#{v("color-bg-brand-soft")});\n}',
+      0,
+    ],
+    [
+      "위반 주석에도 :hover 가 적힌 진짜 :hover 블록의 가만히 있는 면",
+      hoverFaceProblems,
+      '// a:hover 는 따로 둔다\na:hover /* b:hover */ {\n  // c:hover\n  background-color: var(#{v("color-bg-brand-soft")});\n}',
       1,
+    ],
+    [
+      "위반 문자열 속 // 뒤의 진짜 :hover 블록에 적은 가만히 있는 면",
+      hoverFaceProblems,
+      '[href^="//"]:hover {\n  background-color: var(#{v("color-bg-brand-soft")});\n}',
+      1,
+    ],
+    [
+      "위반 문자열에 } 가 든 진짜 :hover 블록에서 주석에 적힌 :hover 뒤의 가만히 있는 면",
+      hoverFaceProblems,
+      'a:hover {\n  .b {\n    content: "}";\n  }\n  // c:hover\n  .c {\n    background-color: var(#{v("color-bg-brand-soft")});\n  }\n}',
+      1,
+    ],
+    [
+      "위반 /* 가 글자로 든 진짜 :hover 블록에서 주석에 적힌 :hover 뒤의 가만히 있는 면",
+      hoverFaceProblems,
+      '[accept="image/*"]:hover {\n  .b {\n    opacity: 1;\n  }\n  /* c:hover */\n  background-color: var(#{v("color-bg-brand-soft")});\n}\n/* 끝 */',
+      1,
+    ],
+    [
+      "함정 컴포넌트 뿌리 cls() 안에서 주석에 적힌 :hover 바로 뒤 블록의 가만히 있는 면",
+      hoverFaceProblems,
+      '#{cls("button")} {\n  // a:hover 는 따로 둔다\n  &__wrap#{state("open")} {\n    background: var(#{v("color-bg-brand-soft")});\n  }\n}',
+      0,
+    ],
+    [
+      "위반 hover 일 수 있는 셀렉터에서 주석에 적힌 :hover 뒤의 가만히 있는 면 (대문자 · 이스케이프 · 이어 붙인 & · 겹친 :not · 보간 · state 변수)",
+      hoverFaceProblems,
+      '// x:hover\na:ho {\n  &\\76 er {\n    background: var(#{v("color-status-danger-solid")});\n  }\n}\n// x:hover\na:ho {\n  &ver {\n    background: var(#{v("color-status-danger-soft")});\n  }\n}\n// x:hover\na:Hover {\n  background: var(#{v("color-bg-brand-soft")});\n}\n// x:hover\na:h\\6fver {\n  background: var(#{v("color-bg-neutral-soft")});\n}\n// x:hover\na:not(:not(:hover)) {\n  background: var(#{v("color-bg-secondary-soft")});\n}\n// x:hover\n&:#{$state} {\n  background: var(#{v("color-bg-brand")});\n}\n// x:hover\na#{state($state)} {\n  background: var(#{v("color-bg-neutral")});\n}\n',
+      7,
+    ],
+    [
+      "위반 믹스인의 블록 · 인자에서 주석에 적힌 :hover 뒤의 가만히 있는 면",
+      hoverFaceProblems,
+      '// x:hover\n@include on-hover {\n  background: var(#{v("color-bg-brand-soft")});\n}\n// x:hover\n@mixin rest($bg: var(#{v("color-bg-secondary-soft")})) {\n  color: inherit;\n}\n// x:hover\n@mixin face {\n  background: var(#{v("color-bg-neutral-soft")});\n}\na {\n  // x:hover\n  @include face(var(#{v("color-bg-brand")})) {\n    color: inherit;\n  }\n  // x:hover\n  @include face(var(#{v("color-bg-neutral")}));\n  .b {\n    color: inherit;\n  }\n}',
+      5,
+    ],
+    [
+      "위반 :not(:hover) 와 이스케이프한 중괄호가 든 :hover 블록에서 안쪽 블록 뒤 주석에 적힌 :hover 뒤의 가만히 있는 면",
+      hoverFaceProblems,
+      'a:not(:hover) {\n  .b {\n    opacity: 1;\n  }\n  // c:hover\n  background: var(#{v("color-bg-brand-soft")});\n}\na:hover {\n  .b\\} {\n    opacity: 1;\n  }\n  // c:hover\n  background: var(#{v("color-bg-neutral-soft")});\n}',
+      2,
     ],
     [
       "함정 값 안 주석에 적힌 색 이름 (블록 · 줄)",
