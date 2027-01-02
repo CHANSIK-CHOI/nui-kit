@@ -7,7 +7,7 @@
  *   때마다 컴포넌트 함수 identity 가 바뀌어 react-select 이 input 을 remount 한다.
  *   포커스와 입력 중이던 검색어가 날아가는데, **에러가 토글되는 순간에만** 일어나
  *   일반적인 "입력 중 포커스 유지" 테스트로는 재현되지 않는다.
- *   (RHF `mode: "onChange"` / `Field.Message` 등록·해제가 실제 트리거다.)
+ *   (제출한 뒤의 RHF 재검증 / `Field.Message` 등록·해제가 실제 트리거다.)
  *
  * 검사 방식: input DOM 노드에 표식(dataset)을 남기고, 에러를 껐다 켠 뒤에도
  *   같은 노드인지 본다. remount 되면 표식이 사라진다.
@@ -18,6 +18,10 @@
  * 사용: dev server 기동 후  node scripts/check-select-rhf.mjs [baseUrl]
  */
 import { chromium } from "playwright";
+import {
+  onExitReceipt,
+  requireDevServer,
+} from "../../../.github/scripts/lib/script-kit.mjs";
 
 const BASE = process.argv[2] ?? `http://localhost:${process.env.PORT ?? 3000}`;
 const PAGES = {
@@ -25,22 +29,11 @@ const PAGES = {
   multi: `${BASE}/components/multi-select`,
 };
 
-try {
-  await fetch(BASE, { signal: AbortSignal.timeout(3000) });
-} catch {
-  console.error(
-    `❌ ${BASE} 에 접속할 수 없다. 먼저 \`npm run dev\` 로 서버를 띄울 것.`,
-  );
-  process.exit(1);
-}
+await requireDevServer(BASE);
 
 const failures = [];
 // 영수증 — 어느 길로 끝나든 마지막 줄. dev server 가 없어 위에서 죽으면 이 줄이 없다 = 미실시 (2026-09-11)
-process.on("exit", (code) =>
-  console.log(
-    `RECEIPT check-select-rhf failures=${failures.length} exit=${code}`,
-  ),
-);
+onExitReceipt("check-select-rhf", () => ({ failures: failures.length }));
 const ok = (m) => console.log("  ✅", m);
 const bad = (m) => {
   console.log("  ❌", m);
@@ -55,11 +48,32 @@ page.on("console", (m) => {
     consoleMessages.push(`${m.type()}: ${m.text()}`);
   }
 });
-page.on("dialog", (d) => d.accept());
+// 예제는 제출에 성공하면 알림 창을 띄운다. 그 수로 폼이 실제로 제출됐는지 본다
+let dialogs = 0;
+page.on("dialog", (d) => {
+  dialogs += 1;
+  return d.accept();
+});
 
 const combobox = (root) => root.locator('input[role="combobox"]');
 const readFormState = async (form) =>
   JSON.parse(await form.locator("pre code").textContent());
+// React 가 폼에 붙기를 기다린다. 붙기 전에 제출하면 브라우저가 폼을 그냥 보내 페이지가
+// 새로 열리고, 검증이 돌지 않아 결함이 없어도 실패한다
+const waitForReact = async (form) =>
+  page.waitForFunction(
+    (el) => Object.keys(el).some((key) => key.startsWith("__reactProps")),
+    await form.elementHandle(),
+  );
+// 값을 채운 폼의 제출 버튼을 눌러, 폼이 한 번 제출되는지 본다
+const expectSubmit = async (form) => {
+  dialogs = 0;
+  await form.locator("button[type=submit]").click();
+  await page.waitForTimeout(500);
+  dialogs === 1
+    ? ok("제출 버튼을 누르면 폼이 한 번 제출된다")
+    : bad(`제출 버튼을 눌렀는데 폼이 ${dialogs}번 제출됐다 (기대 1)`);
+};
 
 // ── Select ──────────────────────────────────────────────────────────────
 console.log("\n■ Select");
@@ -68,7 +82,9 @@ const selectForm = page.locator("form");
 const select = selectForm.locator(".nui-select").first();
 
 // 에러를 발생시키고 input 에 표식을 남긴다
-await selectForm.locator("button[type=submit]").click();
+// 빈 칸이면 제출 버튼이 잠겨 있어, 버튼 대신 폼을 바로 제출해 검증 실패를 만든다
+await waitForReact(selectForm);
+await selectForm.evaluate((form) => form.requestSubmit());
 await page.waitForTimeout(300);
 await combobox(select).evaluate((el) => {
   el.dataset.nuiProbe = "keep-me";
@@ -120,6 +136,7 @@ const picked = await readFormState(selectForm);
 picked.city === "daegu"
   ? ok("검색해 고른 값이 폼에 들어간다")
   : bad(`city=${JSON.stringify(picked.city)} (기대 "daegu")`);
+await expectSubmit(selectForm);
 
 // reset 반영
 await selectForm.locator("button", { hasText: "초기화" }).click();
@@ -135,7 +152,8 @@ await page.goto(PAGES.multi, { waitUntil: "networkidle" });
 const multiForm = page.locator("form");
 const multi = multiForm.locator(".nui-select").first();
 
-await multiForm.locator("button[type=submit]").click();
+await waitForReact(multiForm);
+await multiForm.evaluate((form) => form.requestSubmit());
 await page.waitForTimeout(300);
 const multiErrored = await readFormState(multiForm);
 multiErrored.errors.interests
@@ -163,6 +181,8 @@ JSON.stringify(chips) === JSON.stringify(["서울", "광주"])
 multiPicked.errors.interests
   ? bad("값을 골랐는데 에러가 남아 있다")
   : ok("값을 고르면 에러가 해제된다");
+await page.keyboard.press("Escape"); // 열린 목록이 버튼을 가리지 않게 닫는다
+await expectSubmit(multiForm);
 
 // 칩 × 로 지운다
 await multi.locator(".nui-select__multi-value__remove").first().click();

@@ -10,7 +10,6 @@ type FormValues = { extraDates: Date[] | undefined };
 export function RHFDateMultiplePickerDemo() {
   const { control, handleSubmit, formState, reset, watch } =
     useForm<FormValues>({
-      mode: "onChange",
       defaultValues: { extraDates: undefined },
     });
 
@@ -61,7 +60,9 @@ export function RHFDateMultiplePickerDemo() {
                 </Button>
               </ButtonGroup.Item>
               <ButtonGroup.Item>
-                <Button type="submit">저장</Button>
+                <Button type="submit" disabled={!extraDates?.length}>
+                  저장
+                </Button>
               </ButtonGroup.Item>
             </ButtonGroup>
           </div>

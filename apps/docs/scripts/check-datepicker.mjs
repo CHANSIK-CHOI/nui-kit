@@ -19,6 +19,10 @@
  * 사용: dev server 기동 후  node scripts/check-datepicker.mjs [baseUrl]
  */
 import { chromium } from "playwright";
+import {
+  onExitReceipt,
+  requireDevServer,
+} from "../../../.github/scripts/lib/script-kit.mjs";
 
 const BASE = process.argv[2] ?? `http://localhost:${process.env.PORT ?? 3000}`;
 const PAGES = {
@@ -27,22 +31,11 @@ const PAGES = {
   multiple: `${BASE}/components/date-multiple-picker`,
 };
 
-try {
-  await fetch(BASE, { signal: AbortSignal.timeout(3000) });
-} catch {
-  console.error(
-    `❌ ${BASE} 에 접속할 수 없다. 먼저 \`npm run dev\` 로 서버를 띄울 것.`,
-  );
-  process.exit(1);
-}
+await requireDevServer(BASE);
 
 const failures = [];
 // 영수증 — 어느 길로 끝나든 마지막 줄. dev server 가 없어 위에서 죽으면 이 줄이 없다 = 미실시 (2026-09-11)
-process.on("exit", (code) =>
-  console.log(
-    `RECEIPT check-datepicker failures=${failures.length} exit=${code}`,
-  ),
-);
+onExitReceipt("check-datepicker", () => ({ failures: failures.length }));
 const ok = (m) => console.log("  ✅", m);
 const bad = (m) => {
   console.log("  ❌", m);
@@ -57,7 +50,12 @@ page.on("console", (m) => {
     consoleMessages.push(`${m.type()}: ${m.text()}`);
   }
 });
-page.on("dialog", (d) => d.accept());
+// 예제는 제출에 성공하면 알림 창을 띄운다. 그 수로 폼이 실제로 제출됐는지 본다
+let dialogs = 0;
+page.on("dialog", (d) => {
+  dialogs += 1;
+  return d.accept();
+});
 
 const openCalendars = () => page.locator(".nui-daypicker").count();
 const confirmButton = () =>
@@ -124,8 +122,19 @@ await page.waitForTimeout(400);
 
 // 3) RHF: 검증 실패가 캘린더를 열지 않는다
 const singleForm = page.locator("form");
-await singleForm.locator("button[type=submit]").click();
+// 빈 칸이면 이 예제의 제출 버튼은 잠겨 있다. 버튼을 늘 켜 두는 폼처럼, 켜진 제출 버튼을
+// 폼 끝에 잠깐 붙여 마우스로 누른다. 달력은 마지막으로 누른 자리로 열지 말지를 정하므로,
+// 누르지 않고 `requestSubmit()` 만 부르면 그 판단을 검사하지 못한다
+await singleForm.evaluate((form) => {
+  const button = document.createElement("button");
+  button.type = "submit";
+  button.id = "nui-probe-submit";
+  button.textContent = "제출";
+  form.append(button);
+});
+await page.locator("#nui-probe-submit").click();
 await page.waitForTimeout(800);
+await page.locator("#nui-probe-submit").evaluate((el) => el.remove());
 (await openCalendars()) === 0
   ? ok("검증 실패로 포커스가 옮겨져도 캘린더가 열리지 않는다")
   : bad("검증 실패 시 캘린더가 열려 에러 메시지를 가린다");
@@ -156,6 +165,10 @@ await singleForm
   .click({ timeout: 5000 })
   .then(() => ok("제출 버튼을 클릭할 수 있다 (달력이 가리지 않는다)"))
   .catch(() => bad("제출 버튼이 가려져 클릭할 수 없다"));
+await page.waitForTimeout(500);
+dialogs === 1
+  ? ok("제출 버튼을 누르면 폼이 한 번 제출된다")
+  : bad(`제출 버튼을 눌렀는데 폼이 ${dialogs}번 제출됐다 (기대 1)`);
 await singleForm.locator("button", { hasText: "초기화" }).click();
 await page.waitForTimeout(400);
 (await singleForm.locator(".nui-datepicker input").inputValue()) === ""

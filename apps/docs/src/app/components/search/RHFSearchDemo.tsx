@@ -10,7 +10,6 @@ type FormValues = { keyword: string };
 
 export function RHFSearchDemo() {
   const { control, handleSubmit, formState, reset } = useForm<FormValues>({
-    mode: "onChange",
     defaultValues: { keyword: "" },
   });
   const [submitted, setSubmitted] = useState<string | null>(null);

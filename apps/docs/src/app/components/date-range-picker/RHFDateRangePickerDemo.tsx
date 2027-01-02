@@ -10,7 +10,6 @@ type FormValues = { stay: DateRange | undefined };
 export function RHFDateRangePickerDemo() {
   const { control, handleSubmit, formState, reset, watch } =
     useForm<FormValues>({
-      mode: "onChange",
       defaultValues: { stay: undefined },
     });
 
@@ -62,7 +61,9 @@ export function RHFDateRangePickerDemo() {
                 </Button>
               </ButtonGroup.Item>
               <ButtonGroup.Item>
-                <Button type="submit">저장</Button>
+                <Button type="submit" disabled={!(stay?.from && stay.to)}>
+                  저장
+                </Button>
               </ButtonGroup.Item>
             </ButtonGroup>
           </div>

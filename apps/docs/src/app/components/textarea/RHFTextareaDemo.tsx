@@ -10,7 +10,6 @@ type FormValues = { bio: string };
 export function RHFTextareaDemo() {
   const { control, handleSubmit, formState, reset, watch } =
     useForm<FormValues>({
-      mode: "onChange",
       defaultValues: { bio: "" },
     });
   const values = watch();
@@ -25,7 +24,7 @@ export function RHFTextareaDemo() {
       </p>
       <Example
         row={false}
-        caption='mode: "onChange" — 값이 바뀔 때마다 검증한다'
+        caption="80자를 넘긴 채 제출하면 에러가 보이고, 줄이면 바로 사라진다"
         code={`<RHFTextarea control={control} name="bio" rules={{ required: "…", maxLength: { value: 80, message: "…" } }} />`}
       >
         <form
@@ -45,7 +44,7 @@ export function RHFTextareaDemo() {
             />
           </Field>
           <div style={{ display: "flex", gap: 8, marginTop: 16 }}>
-            <Button type="submit" size="medium">
+            <Button type="submit" size="medium" disabled={values.bio === ""}>
               제출
             </Button>
             <Button

@@ -10,7 +10,6 @@ type FormValues = { agree: boolean; marketing: boolean };
 export function RHFCheckboxDemo() {
   const { control, handleSubmit, formState, reset, watch } =
     useForm<FormValues>({
-      mode: "onChange",
       defaultValues: { agree: false, marketing: false },
     });
   const values = watch();
@@ -26,7 +25,7 @@ export function RHFCheckboxDemo() {
       </p>
       <Example
         row={false}
-        caption="validate 로 필수 동의를 검사한다"
+        caption="필수 동의를 체크해야 제출 버튼이 켜진다"
         code={`<RHFCheckbox control={control} name="agree" rules={{ validate: (v) => v || "…" }} />`}
       >
         <form
@@ -55,7 +54,7 @@ export function RHFCheckboxDemo() {
             </Field.Item>
           </div>
           <div style={{ display: "flex", gap: 8, marginTop: 16 }}>
-            <Button type="submit" size="medium">
+            <Button type="submit" size="medium" disabled={!values.agree}>
               제출
             </Button>
             <Button

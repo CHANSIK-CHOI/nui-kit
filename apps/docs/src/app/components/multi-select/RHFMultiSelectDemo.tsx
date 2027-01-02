@@ -18,7 +18,6 @@ type FormValues = { interests: string[] };
 export function RHFMultiSelectDemo() {
   const { control, handleSubmit, formState, reset, watch } =
     useForm<FormValues>({
-      mode: "onChange",
       defaultValues: { interests: [] },
     });
 
@@ -70,7 +69,9 @@ export function RHFMultiSelectDemo() {
                 </Button>
               </ButtonGroup.Item>
               <ButtonGroup.Item>
-                <Button type="submit">저장</Button>
+                <Button type="submit" disabled={interests.length === 0}>
+                  저장
+                </Button>
               </ButtonGroup.Item>
             </ButtonGroup>
           </div>
