@@ -1548,6 +1548,34 @@ const readReleaseFrames = (p) => p.evaluate(() => window.__releaseFrames);
 const formatFrames = (frames) =>
   frames.map((y) => (y === null ? "null" : Math.round(y))).join(" ");
 
+/**
+ * 끌어서 닫는 동안 패널이 되올라가지 않는지 본다. 닫히는 것만 보면 원점으로 끌려가며 사라져도 통과한다.
+ * 가장 내려간 자리보다 1px 넘게 위로 간 프레임이 있으면 실패다. 처음부터 안 끌렸거나 그려진 프레임이
+ * 둘이 안 되면 잰 것이 없으니 그것도 실패다.
+ */
+const checkNoPullback = (label, frames) => {
+  const drawnFrames = frames.filter((y) => y !== null);
+  let lowestY = Number.NEGATIVE_INFINITY;
+  let pullback = 0;
+  for (const y of drawnFrames) {
+    lowestY = Math.max(lowestY, y);
+    pullback = Math.max(pullback, lowestY - y);
+  }
+  if (drawnFrames.length < 2 || drawnFrames[0] <= 10) {
+    sheetBad(
+      `${label}: 끌어 내린 패널을 못 쟀다 (프레임 ${formatFrames(frames)})`,
+    );
+    return;
+  }
+  pullback <= 1
+    ? sheetOk(
+        `${label}: 닫히는 동안 되올라가지 않는다 (프레임 ${formatFrames(frames)})`,
+      )
+    : sheetBad(
+        `${label}: 닫히는 동안 원점 쪽으로 ${Math.round(pullback)}px 끌려갔다 (프레임 ${formatFrames(frames)})`,
+      );
+};
+
 const SHEET_OPENER = SELFTEST ? "정렬 바꾸기" : "끌어서 닫는 시트 열기";
 const openDragSheet = async (p) => {
   // 앞 검사가 못 닫고 남긴 시트(자기 시험의 반례)가 있으면 Esc 로 치운다 — 열린 채면 오프너가 dim 뒤다
@@ -1721,11 +1749,15 @@ await wait(800);
 
 // 4) 45% 를 천천히 — 닫힌다
 await openDragSheet(page);
-await dragDown(page, grip, height * 0.45, 2, 30);
+await dragDown(page, grip, height * 0.45, 2, 30, () =>
+  armReleaseRecorder(page),
+);
+const dragCloseFrames = await readReleaseFrames(page);
 await wait(800);
 (await panels()) === 0
   ? sheetOk("40% 를 넘겨 놓으면 닫힌다")
   : sheetBad(`45% 를 끌어 놓았는데 패널 ${await panels()}`);
+checkNoPullback("끌어서 닫기", dragCloseFrames);
 
 // 5) 짧게 빠르게 — 닫힌다 (20px/10ms ≈ 2000 px/s > 110)
 await openDragSheet(page);
@@ -1839,6 +1871,9 @@ closedWithoutSnap
   : sheetBad(
       `모션 감소: 닫힐 때 제자리로 튀거나 안 닫혔다 (프레임 ${formatFrames(closingFrames)} · 패널 ${await reduced.locator(PANEL).count()})`,
     );
+// framer 는 놓는 순간 원점으로 되돌리는 관성을 스스로 건다. 킷이 그것을 덮지 않으면 페이드되는 동안
+// 318 → 120px 로 끌려간다. 여섯 프레임 안에는 0 까지 가지 않아 위 줄은 통과한다.
+checkNoPullback("모션 감소로 끌어서 닫기", closingFrames);
 
 // 9) 모션 감소 · 끌어 닫은 뒤 **다시 열면 0 에서** ★ (2026-09-15 · 실기기에서 잡혔다)
 //    `onExitComplete` 가 값만 놓고(`set`) 애니메이션을 안 멈추면, framer 가 드래그 종료에
