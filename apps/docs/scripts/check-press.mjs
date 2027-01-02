@@ -26,7 +26,7 @@
  * Select 셋을 더한 2026-09-14 부터 6/6 (대상 13). **기대 수는 사례 수에서 센다** — 적어 두면
  * 사례를 더할 때마다 낡는다. 2026-12-30 부터 사례마다 따로 세고, 눌러서 잰 것만 잡았다고 센다.
  * 화면을 틀리게 만든 사례(눌림 배율을 뺌, 늦게 줄어듦, 한 번에 줄어듦, 면이 늦게 깔림)와 통과해야 하는
- * 사례(늦게 시작해도 배율은 맞음)도 본다. 화면을 틀리게 만든 사례는 `reason` 의 까닭으로 실패해야 잡은 것이다.
+ * 사례(늦게 시작해도 배율은 맞음)도 본다. 사례마다 `reason` 의 까닭으로 실패해야 잡은 것이다.
  *
  * 사용:
  *   node scripts/check-press.mjs                 전체
@@ -69,7 +69,7 @@ const FACE_MS = 150;
  *            앞 대상이 열어 둔 것을 다시 클릭하면 닫히기 때문이다
  * read       transform 을 읽는 요소. 없으면 root 자신
  * scale      기대 배율
- * face       "none" 누르는 동안 면이 없어야 한다 · "yes" 있어야 한다 · "any" 안 본다
+ * face       "none" 누르는 동안 면이 없어야 한다 · "yes" 있어야 한다 · "any" 있는지는 안 본다
  * faceFrom   면을 읽는 요소 — "read"(기본) · "root". 「내용만 줄어든다」 자리는 배율은 `read` 에,
  *            면은 `root` 에 있다 (Accordion 모드 A · design-system.md §2-3-1)
  * pressMs    배율 전환의 시간과 지연을 더한 기대값(ms). 없으면 PRESS_MS. 배율이 1 인 자리는 줄어들지
@@ -262,17 +262,20 @@ const SELFTEST_TARGETS = [
   {
     ...from("Checkbox ghost 미선택"),
     label: "[selftest] ghost 배율 0.5 기대",
+    reason: "— 기대 0.5",
     scale: 0.5,
   },
   {
     ...from("Checkbox square"),
     label: "[selftest] square 면 없음 기대",
+    reason: "면이 남아 있다",
     face: "none",
   },
   // 모드 B 화살표는 버튼 전체가 줄어든다 — `still` 을 걸면 잡혀야 한다
   {
     ...from("Accordion 화살표"),
     label: "[selftest] 화살표에 still 기대",
+    reason: "면까지 줄었다",
     still: true,
   },
   // 모드 A 의 면은 root(`__button`)에 있다 — `faceFrom: root` 로 읽으면 「면 없음」 기대가 잡혀야 한다.
@@ -280,18 +283,21 @@ const SELFTEST_TARGETS = [
   {
     ...from("Accordion 헤더"),
     label: "[selftest] 헤더 면 none 기대 (faceFrom root)",
+    reason: "면이 남아 있다",
     face: "none",
   },
   // opener 로 연 대상도 기대값을 틀리게 두면 잡혀야 한다 — 축이 새로 생긴 자리다
   {
     ...from("Select 옵션"),
     label: "[selftest] Select 옵션 배율 0.5 기대",
+    reason: "— 기대 0.5",
     scale: 0.5,
   },
   // 비활성 옵션에 면이 깔리던 결함이 되돌아오는 것을 잡는 자리 — 「면 있음」 기대로 뒤집는다
   {
     ...from("Select 비활성 옵션"),
     label: "[selftest] 비활성 옵션에 면 있음 기대",
+    reason: "면이 없다",
     face: "yes",
   },
   // 달력을 열어 누른 날짜의 배율을 정말로 읽는지 본다. 「배율 없음」 기대로 뒤집는다. `transform` 이
@@ -299,6 +305,7 @@ const SELFTEST_TARGETS = [
   {
     ...from("달력 날짜"),
     label: "[selftest] 달력 날짜 배율 1 기대",
+    reason: "— 기대 1",
     scale: 1,
   },
   // 선택된 날짜의 배율은 **면 규칙과 따로** 걸린다 — `:not(__selected)` 안으로 되돌아가면
@@ -306,6 +313,7 @@ const SELFTEST_TARGETS = [
   {
     ...from("달력 선택된 날짜"),
     label: "[selftest] 선택된 날짜에 still 기대",
+    reason: "면까지 줄었다",
     still: true,
   },
   // 여기까지는 기대값을 틀리게 두었다. 아래는 기대값을 그대로 두고 **화면을** 틀리게 만든다.
@@ -340,6 +348,13 @@ const SELFTEST_TARGETS = [
     ...from("달력 날짜"),
     label: "[selftest] 한 번에 줄어드는 달력 날짜",
     css: ".nui-daypicker__day-button { transition-property: background-color, color, opacity !important; }",
+    reason: "배율이 전환 없이",
+  },
+  // 기다렸다가 한 번에 튄다. 시간과 지연의 합은 150ms 로 맞는 화면과 같다
+  {
+    ...from("Button"),
+    label: "[selftest] 150ms 뒤 한 번에 줄어드는 Button",
+    css: ".nui-button { transition: background-color 150ms, transform 0s 150ms !important; }",
     reason: "배율이 전환 없이",
   },
   // 면만 늦다. 배율의 시간은 그대로 둔다. 헤더는 면이 root 에, 배율이 안쪽 요소에 있어 읽는 자리가 다르다
@@ -411,10 +426,10 @@ async function readPressed(root, t) {
         const i = style.transitionProperty
           .split(", ")
           .findLastIndex((property) => names.includes(property));
-        if (i < 0) return 0;
-        return Math.round(
-          msAt(style.transitionDuration, i) + msAt(style.transitionDelay, i),
-        );
+        const duration = i < 0 ? 0 : msAt(style.transitionDuration, i);
+        // 시간이 0 이면 지연이 있어도 한 번에 튄다. 합만 보면 `0s 150ms` 가 통과한다
+        if (duration === 0) return 0;
+        return Math.round(duration + msAt(style.transitionDelay, i));
       };
       const face = faceFrom === "root" ? el : target;
       const activeEl = el.querySelector("input") ?? el;
