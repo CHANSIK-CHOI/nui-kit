@@ -188,6 +188,9 @@ const SETTLE_LIMIT_MS = 5000;
  *    `@keyframes` 는 뺀다. 지금은 끝없이 도는 로딩 아이콘뿐이라 기다리면 끝나지 않는다
  *  · 조상의 transform 이 모두 제자리(없음 또는 단위행렬)다. 토스트와 FullPopup 은 보이고 나서 몇십 ms 뒤에야
  *    애니메이션이 생기고, BottomSheet 는 스크립트가 프레임마다 직접 옮겨 위 목록에 아예 안 나온다 (2027-01-02 실측)
+ *
+ * 못 보는 것: 제 크기로 나타났다가 몇 프레임 뒤에야 작아져 커지는 팝업. 시작하기 전에는 끝난 화면과 같아 보인다.
+ * 그런 팝업은 아직 없고, 생기면 크기가 작게 읽힌다. 작은 버튼을 맞다고 하는 쪽은 아니다
  */
 const waitForMotionEnd = (locator, limit = SETTLE_LIMIT_MS) =>
   locator.evaluate(async (node, limitMs) => {
@@ -221,6 +224,42 @@ const waitForMotionEnd = (locator, limit = SETTLE_LIMIT_MS) =>
     return true;
   }, limit);
 
+/**
+ * 2-e 의 기다림 — 마우스를 올리거나 누른 상태가 걸리고, 요소와 그 안쪽에 `CSSTransition` 이 남지 않을 때까지 기다린다.
+ * 끝나면 true, 상한을 넘기면 false (scripts.md §10).
+ *
+ *  · `state`(`:hover`, `:active`)가 걸렸는지 먼저 본다. 안 걸린 채 읽으면 기본 상태의 색을 재고 통과한다
+ *  · 안쪽까지 묻는다(`subtree`). 글자 요소가 제 전환을 따로 가지면 버튼의 전환이 끝난 뒤에도 색이 움직인다
+ */
+const waitForStateEnd = (locator, state, limit = SETTLE_LIMIT_MS) =>
+  locator.evaluate(
+    async (node, { state, limitMs }) => {
+      const deadline = performance.now() + limitMs;
+      // 프레임이 아예 안 오면 rAF 만으로는 영원히 기다린다. 상한에서 함께 깬다
+      const frame = () =>
+        new Promise((resolve) => {
+          const timer = setTimeout(
+            () => resolve(false),
+            Math.max(0, deadline - performance.now()),
+          );
+          requestAnimationFrame(() => {
+            clearTimeout(timer);
+            resolve(true);
+          });
+        });
+      const isChanging = () =>
+        !node.matches(state) ||
+        node
+          .getAnimations({ subtree: true })
+          .some((a) => a instanceof CSSTransition);
+      // 프레임 둘 — 상태가 걸리고 전환이 만들어질 틈이다
+      if (!(await frame()) || !(await frame())) return false;
+      while (isChanging()) if (!(await frame())) return false;
+      return true;
+    },
+    { state, limitMs: limit },
+  );
+
 // 검출력 시험 — `--selftest` (scripts.md §4). dev 서버 없이 돈다 — BASE 접속 확인 앞에 둔다.
 if (process.argv.includes("--selftest")) {
   const selftestBrowser = await chromium.launch();
@@ -241,14 +280,39 @@ if (process.argv.includes("--selftest")) {
     "@keyframes nui-spin-fade { 0% { opacity: 1; } 100% { opacity: 1; } }";
   const isSpinnerHit = (animations) => spinnerReduceProblem(animations) != null;
   // 팝업이 0.5 → 1 로 커진다. 기다린 뒤의 버튼 폭이 44 가 아니면 도중에 잰 것이다
-  const isReadEarly = async (motion) => {
+  const openPanel = async (motion) => {
     await selftestPage.setContent(
       '<div id="panel" style="transform: scale(0.5)"><button style="width: 44px; height: 44px; padding: 0; border: 0"></button></div>',
     );
     await selftestPage.evaluate(motion);
-    const button = selftestPage.locator("button");
+    return selftestPage.locator("button");
+  };
+  const isReadEarly = async (motion) => {
+    const button = await openPanel(motion);
     const settled = await waitForMotionEnd(button, 2000);
     return !settled || (await button.boundingBox()).width !== 44;
+  };
+  // 버튼에 마우스를 올리고(누르고) 기다린다. css 는 검정 글자가 그 상태에서 빨강이 되게 하는 규칙이다.
+  // doctype 이 없으면 쿼크 모드라 `matches(":hover")` 가 링크에서만 참이다
+  const waitOnButton = async (css, state, limit) => {
+    await selftestPage.mouse.move(600, 400);
+    await selftestPage.setContent(
+      `<!doctype html><style>button { color: rgb(0, 0, 0); } span { color: inherit; } ${css}</style><button style="width: 100px; height: 44px"><span>확인</span></button>`,
+    );
+    const button = selftestPage.locator("button");
+    const { x, y } = await button.boundingBox();
+    await selftestPage.mouse.move(x + 50, y + 22);
+    if (state === ":active") await selftestPage.mouse.down();
+    const settled = await waitForStateEnd(button, state, limit);
+    const color = await selftestPage
+      .locator("span")
+      .evaluate((node) => getComputedStyle(node).color);
+    if (state === ":active") await selftestPage.mouse.up();
+    return { settled, color };
+  };
+  const isColorReadEarly = async (css, state = ":hover") => {
+    const { settled, color } = await waitOnButton(css, state, 2000);
+    return !settled || color !== "rgb(255, 0, 0)";
   };
   const cases = [
     ["위반 글자 11px", () => fontTooSmall(11), true],
@@ -603,7 +667,51 @@ if (process.argv.includes("--selftest")) {
     ],
     [
       "위반 팝업이 끝내 제 크기가 되지 않는다 (상한에서 재지 못했다고 한다)",
-      () => isReadEarly(() => {}),
+      async () => !(await waitForMotionEnd(await openPanel(() => {}), 500)),
+      true,
+    ],
+    [
+      "통과 hover 글자색 전환 (끝까지 기다린다)",
+      () =>
+        isColorReadEarly(
+          "button { transition: color 300ms; } button:hover { color: rgb(255, 0, 0); }",
+        ),
+      false,
+    ],
+    [
+      "통과 active 글자색 전환이 늦게 시작한다 (시작 전에 읽지 않는다)",
+      () =>
+        isColorReadEarly(
+          "button { transition: color 100ms 300ms; } button:active { color: rgb(255, 0, 0); }",
+          ":active",
+        ),
+      false,
+    ],
+    [
+      "통과 버튼 안의 글자 요소만 전환한다 (안쪽까지 기다린다)",
+      () =>
+        isColorReadEarly(
+          "span { transition: color 300ms; } button:hover span { color: rgb(255, 0, 0); }",
+        ),
+      false,
+    ],
+    [
+      "위반 글자색 전환이 상한 안에 끝나지 않는다 (재지 못했다고 한다)",
+      async () =>
+        !(
+          await waitOnButton(
+            "button { transition: color 60s; } button:hover { color: rgb(255, 0, 0); }",
+            ":hover",
+            500,
+          )
+        ).settled,
+      true,
+    ],
+    [
+      "위반 마우스가 버튼에 닿지 않는다 (기본 상태의 색을 읽지 않는다)",
+      async () =>
+        !(await waitOnButton("button { pointer-events: none; }", ":hover", 500))
+          .settled,
       true,
     ],
   ];
@@ -652,6 +760,8 @@ try {
 
 const failures = [];
 const warnings = [];
+/** 움직임이나 전환이 끝나지 않아 재지 못한 대상. 실패로 세고 영수증에 수로 남긴다 */
+let unstable = 0;
 const ok = (m) => console.log("  ✅", m);
 const bad = (m) => {
   console.log("  ❌", m);
@@ -1557,6 +1667,7 @@ for (const theme of inScope("/components/button") ? ["light", "dark"] : []) {
     continue;
   }
   await page.evaluate(INSTALL_PROBE);
+  const probe = page.locator("#nui-a11y-probe > button");
 
   for (const [color, colorClass] of BUTTON_COLORS) {
     for (const [variant, variantClass] of HOVER_VARIANTS) {
@@ -1564,19 +1675,20 @@ for (const theme of inScope("/components/button") ? ["light", "dark"] : []) {
         .filter(Boolean)
         .join(" ");
       const { x, y } = await page.evaluate(MOUNT_PROBE, className);
-      await page.mouse.move(x, y);
-      // 색 전환이 duration-3(150ms)이다. 끝난 뒤에 잰다.
-      await page.waitForTimeout(250);
-      const hover = await page.evaluate(READ_PROBE);
-      await page.mouse.down();
-      await page.waitForTimeout(250);
-      const active = await page.evaluate(READ_PROBE);
-      await page.mouse.up();
-
-      for (const [state, m] of [
-        ["hover", hover],
-        ["active", active],
+      for (const [state, enter] of [
+        ["hover", () => page.mouse.move(x, y)],
+        ["active", () => page.mouse.down()],
       ]) {
+        await enter();
+        // 전환 도중의 색을 읽으면 기본 상태에 가까운 값으로 통과한다 (scripts.md §10)
+        if (!(await waitForStateEnd(probe, `:${state}`))) {
+          unstable += 1;
+          bad(
+            `${theme} ${variant}/${color} ${state}: 재지 못했다 — ${SETTLE_LIMIT_MS}ms 안에 ${state} 가 걸리고 전환이 끝나지 않았다`,
+          );
+          continue;
+        }
+        const m = await page.evaluate(READ_PROBE);
         const r = ratio(m.fg, m.bg);
         const line = `${theme} ${variant}/${color} ${state} 글자 ${r.toFixed(2)}:1`;
         r >= 4.5 ? ok(line) : bad(`${line} — 기준 4.5:1 미달`);
@@ -1589,6 +1701,7 @@ for (const theme of inScope("/components/button") ? ["light", "dark"] : []) {
           b >= 3.0 ? ok(bLine) : bad(`${bLine} — 기준 3:1 미달`);
         }
       }
+      await page.mouse.up();
     }
   }
   await page.evaluate(() =>
@@ -2220,9 +2333,6 @@ const TOUCH_TARGETS = [
       page.getByRole("button", { name: "상품 상세 보기" }).first().click(),
   ],
 ];
-
-/** 움직임이 끝나지 않아 재지 못한 대상. 실패로 세고 영수증에 수로 남긴다 */
-let unstable = 0;
 
 {
   const ctx = await browser.newContext({ viewport: VIEWPORT });
