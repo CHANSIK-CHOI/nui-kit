@@ -485,6 +485,8 @@ const widthDetected = widthResults.filter((r) => r.isShiftDetected).length;
 console.log("\n■ 닫히는 동안 또 누르기 (다섯 종)");
 const pressFailuresBefore = failures.length;
 const PRESS_GAP_MS = 90;
+/** 겹친 둘을 아래부터 닫을 때의 사이 — 퇴장 200ms 보다 짧아, 위가 닫히는 도중에 아래가 사라진다 */
+const LOWER_FIRST_GAP_MS = 120;
 const PRESS_METHODS = ["마우스", "Enter", "터치"];
 const pressResult = (passed, message) => {
   pressChecks += 1;
@@ -723,6 +725,45 @@ if (!SELFTEST) {
   pressResult(
     afterChainClose.panelCount === 1 && afterChainClose.isFocusOnOpener,
     `겹침 · 이어 연 팝업을 닫으면: 포커스가 위를 연 버튼에 ${afterChainClose.isFocusOnOpener ? "있다" : `없다(「${afterChainClose.focusedText}」)`} · 패널 ${afterChainClose.panelCount} (기대 1)`,
+  );
+
+  // 아래가 먼저 사라지는 차례 — 아래를 연 버튼은 그때 위 팝업 때문에 `inert` 라 포커스를 못 받는다. 위가 사라질 때
+  // 그 버튼에 다시 시도해야 한다. 위가 열린 동안 아래는 마우스로 못 누르므로 스크립트로 이 차례를 만든다
+  await openStacked();
+  await page.evaluate(async (gapMs) => {
+    const lowerPanel = window.__lowerPanel;
+    const upperPanel = [...document.querySelectorAll(".nui-popup__panel")].at(
+      -1,
+    );
+    window.__removedOrder = [];
+    new MutationObserver((records) => {
+      for (const node of records.flatMap((r) => [...r.removedNodes])) {
+        if (node.contains(lowerPanel)) window.__removedOrder.push("아래");
+        if (node.contains(upperPanel)) window.__removedOrder.push("위");
+      }
+    }).observe(document.body, { childList: true, subtree: true });
+    lowerPanel.querySelector(".nui-popup__close").click();
+    await new Promise((resolve) => setTimeout(resolve, gapMs));
+    upperPanel.querySelector(".nui-popup__close").click();
+  }, LOWER_FIRST_GAP_MS);
+  await wait(700);
+  const afterLowerFirst = await page.evaluate(() => {
+    const focused = document.activeElement;
+    return {
+      removedOrder: window.__removedOrder.join(" → "),
+      panelCount: document.querySelectorAll(".nui-popup__panel").length,
+      focusedText:
+        focused === document.body
+          ? "body"
+          : focused?.textContent?.trim().slice(0, 20),
+    };
+  });
+  const isFocusOnFirstOpener = afterLowerFirst.focusedText === "겹쳐 열기";
+  pressResult(
+    afterLowerFirst.removedOrder === "아래 → 위" &&
+      afterLowerFirst.panelCount === 0 &&
+      isFocusOnFirstOpener,
+    `겹침 · 아래를 먼저 닫으면: 사라진 차례 ${afterLowerFirst.removedOrder || "없음"} (기대 아래 → 위) · 남은 패널 ${afterLowerFirst.panelCount} (기대 0) · 포커스가 「겹쳐 열기」에 ${isFocusOnFirstOpener ? "있다" : `없다(「${afterLowerFirst.focusedText}」)`}`,
   );
 }
 // 앞서 포커스를 못 돌려준 버튼을 기억해 두면, 나중 팝업이 닫힐 때 누르지 않은 그 버튼으로 포커스가 간다
@@ -1123,6 +1164,41 @@ const panelY = (p) =>
   }, PANEL);
 const near = (v, target, tol = 1) => v != null && Math.abs(v - target) <= tol;
 
+const RELEASE_FRAME_COUNT = 6;
+/**
+ * 놓는 순간부터 프레임마다 패널의 세로 이동량을 적는 기록기를 건다. 놓기 바로 전(`dragDown` 의 `during`)에 부른다.
+ * 프레임 안에서 `setTimeout` 으로 한 번 미뤄, 그 프레임에 도는 framer 콜백이 다 끝난 뒤의 값을 읽는다.
+ */
+const armReleaseRecorder = (p) =>
+  p.evaluate(
+    ({ sel, frameCount }) => {
+      window.__releaseFrames = new Promise((resolve) => {
+        const frames = [];
+        const readFrame = () => {
+          const el = document.querySelector(sel);
+          frames.push(
+            el
+              ? new DOMMatrixReadOnly(getComputedStyle(el).transform).m42
+              : null,
+          );
+          if (frames.length < frameCount) scheduleFrame();
+          else resolve(frames);
+        };
+        const scheduleFrame = () =>
+          requestAnimationFrame(() => setTimeout(readFrame, 0));
+        window.addEventListener("pointerup", scheduleFrame, {
+          once: true,
+          capture: true,
+        });
+      });
+    },
+    { sel: PANEL, frameCount: RELEASE_FRAME_COUNT },
+  );
+/** 기록기가 모은 값(px). 패널이 없던 프레임은 null */
+const readReleaseFrames = (p) => p.evaluate(() => window.__releaseFrames);
+const formatFrames = (frames) =>
+  frames.map((y) => (y === null ? "null" : Math.round(y))).join(" ");
+
 const SHEET_OPENER = SELFTEST ? "정렬 바꾸기" : "끌어서 닫는 시트 열기";
 const openDragSheet = async (p) => {
   // 앞 검사가 못 닫고 남긴 시트(자기 시험의 반례)가 있으면 Esc 로 치운다 — 열린 채면 오프너가 dim 뒤다
@@ -1378,49 +1454,41 @@ const rGrip = await gripOf(reduced);
 let reducedDragY = null;
 await dragDown(reduced, rGrip, height * 0.2, 2, 30, async () => {
   reducedDragY = await panelY(reduced);
+  await armReleaseRecorder(reduced);
 });
 reducedDragY != null && reducedDragY > 10
   ? sheetOk(`모션 감소에서도 끌린다 (y=${Math.round(reducedDragY)})`)
   : sheetBad(`모션 감소에서 안 끌린다 (y=${reducedDragY})`);
-await reduced.waitForTimeout(50);
-near(await panelY(reduced), 0)
-  ? sheetOk("모션 감소: 놓으면 즉시 제자리")
-  : sheetBad(`모션 감소: 놓고 50ms 뒤 y=${await panelY(reduced)}`);
+// 시각이 아니라 프레임으로 읽는다 — 화면 없는 브라우저는 한 프레임이 40~130ms 라, 50ms 뒤에는 놓은 뒤의
+// 첫 프레임도 아직 안 그려진 때가 많다. 첫 프레임은 뺀다: framer 가 `onDragEnd` 를 그 프레임 끝에 불러
+// 놓은 자리가 한 번 보인다. 스프링으로 되돌아가면 둘째 프레임부터 도중의 값이 남는다.
+const returnFrames = await readReleaseFrames(reduced);
+returnFrames.length === RELEASE_FRAME_COUNT &&
+returnFrames.slice(1).every((y) => near(y, 0))
+  ? sheetOk(
+      `모션 감소: 놓으면 둘째 프레임부터 제자리 (프레임 ${formatFrames(returnFrames)})`,
+    )
+  : sheetBad(
+      `모션 감소: 놓은 뒤 둘째 프레임부터 제자리가 아니다 (프레임 ${formatFrames(returnFrames)})`,
+    );
 
 // 8) 모션 감소 · 끌어서 닫힘 — 끌어 내린 자리에서 사라진다. 되돌아감을 걸면 다음 프레임에
 //    0 으로 튀었다가 사라진다(리뷰 2회차). 놓은 뒤 여섯 프레임의 이동량을 찍어 0 이 없어야 한다.
 await openDragSheet(reduced);
-await dragDown(reduced, rGrip, height * 0.45, 2, 30);
-const closingFrames = await reduced.evaluate(
-  (sel) =>
-    new Promise((resolve) => {
-      const out = [];
-      const tick = () => {
-        const el = document.querySelector(sel);
-        out.push(
-          el
-            ? Math.round(
-                new DOMMatrixReadOnly(getComputedStyle(el).transform).m42,
-              )
-            : null,
-        );
-        if (out.length < 6) requestAnimationFrame(tick);
-        else resolve(out);
-      };
-      requestAnimationFrame(tick);
-    }),
-  PANEL,
+await dragDown(reduced, rGrip, height * 0.45, 2, 30, () =>
+  armReleaseRecorder(reduced),
 );
+const closingFrames = await readReleaseFrames(reduced);
 await reduced.waitForTimeout(400);
 const closedWithoutSnap =
   (await reduced.locator(PANEL).count()) === 0 &&
   closingFrames.every((v) => v === null || v > 10);
 closedWithoutSnap
   ? sheetOk(
-      `모션 감소: 끌어 내린 자리에서 사라진다 (프레임 ${closingFrames.join(" ")})`,
+      `모션 감소: 끌어 내린 자리에서 사라진다 (프레임 ${formatFrames(closingFrames)})`,
     )
   : sheetBad(
-      `모션 감소: 닫힐 때 제자리로 튀거나 안 닫혔다 (프레임 ${closingFrames.join(" ")} · 패널 ${await reduced.locator(PANEL).count()})`,
+      `모션 감소: 닫힐 때 제자리로 튀거나 안 닫혔다 (프레임 ${formatFrames(closingFrames)} · 패널 ${await reduced.locator(PANEL).count()})`,
     );
 
 // 9) 모션 감소 · 끌어 닫은 뒤 **다시 열면 0 에서** ★ (2026-09-15 · 실기기에서 잡혔다)
