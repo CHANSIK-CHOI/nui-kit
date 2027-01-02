@@ -22,6 +22,7 @@
  * 3. 터치 영역 — 누를 수 있는 것의 히트 영역 실측 (a11y.md §8)
  *    박스가 아니라 `elementFromPoint` 로 실제 눌리는 범위를 잰다.
  *    24px 미만은 실패, 44px 미만은 경고. 이유가 적힌 예외는 통과.
+ *    아직 44 로 올리지 않은 자리는 경고 대신 끝에 수를 찍는다.
  * 4. 글자 최소 12px — `.nui-*` 의 직접 텍스트 (design.md TY5)
  * 5. id 와 그룹 이름 — `nav.ts` 에 있는 **모든 페이지**. 겹친 id, 없는 id 를 가리키는 `label for` 와
  *    `aria-labelledby`, 이름 없는 그룹을 실패로 본다. 처음 그려진 화면만 본다 —
@@ -38,6 +39,26 @@ import { readFileSync } from "node:fs";
 const FONT_MIN_PX = 12;
 function fontTooSmall(px, min = FONT_MIN_PX) {
   return px < min;
+}
+
+/**
+ * 아직 44 로 올리지 않은 자리의 표시. `DESIGN.md` Accessibility 2번이 허락한 예외가 아니라
+ * 그 기준에 못 미친 자리다. 그 컴포넌트를 고칠 때 44 로 올리고 이 표시를 지운다.
+ */
+const notYet44 = (now) => ({
+  notYet: `지금 ${now}, \`DESIGN.md\` 44. 그 컴포넌트를 고칠 때 바꾼다`,
+});
+
+/**
+ * 3 의 판정. min 은 눌리는 범위의 짧은 변(px)이다.
+ * reason 은 예외의 까닭(글자), 아직 올리지 않은 자리(`notYet44()`), 없음 셋 가운데 하나다.
+ * 24 미만은 무엇을 적었든 실패다.
+ */
+function touchVerdict(min, reason) {
+  if (min < 24) return "fail";
+  if (min >= 44) return "pass";
+  if (!reason) return "warn";
+  return reason.notYet ? "notYet" : "exception";
 }
 
 /**
@@ -259,6 +280,36 @@ if (process.argv.includes("--selftest")) {
     ],
     ["통과 글자 12px (칩, 배지)", () => fontTooSmall(12), false],
     ["통과 글자 13px", () => fontTooSmall(13), false],
+    [
+      "위반 누르는 크기 23 (아직 올리지 않은 자리여도 실패)",
+      () => touchVerdict(23, notYet44("24")) === "fail",
+      true,
+    ],
+    [
+      "위반 누르는 크기 23 (예외의 까닭이 있어도 실패)",
+      () => touchVerdict(23, "까닭") === "fail",
+      true,
+    ],
+    [
+      "위반 누르는 크기 43, 까닭 없음 (경고)",
+      () => touchVerdict(43) === "warn",
+      true,
+    ],
+    [
+      "위반 누르는 크기 24, 아직 올리지 않은 자리 (예외로 넘기지 않고 센다)",
+      () => touchVerdict(24, notYet44("24")) === "notYet",
+      true,
+    ],
+    [
+      "통과 누르는 크기 29, 예외의 까닭 있음",
+      () => touchVerdict(29, "까닭") !== "exception",
+      false,
+    ],
+    [
+      "통과 누르는 크기 44 (표시가 남아 있어도 세지 않는다)",
+      () => touchVerdict(44, notYet44("24")) !== "pass",
+      false,
+    ],
     [
       "위반 스피너 reduce 에서 rotate 남음",
       () =>
@@ -2044,26 +2095,29 @@ for (const theme of ["light", "dark"]) {
 
 // ── 3) 터치 영역
 console.log(
-  "\n■ 터치 영역 (24px 미만 실패 · 44px 미만 경고 · 예외는 이유와 함께 통과)",
+  "\n■ 터치 영역 (24px 미만 실패 · 44px 미만 경고 · 예외는 이유와 함께 통과 · 아직 44 가 아닌 자리는 끝에 수)",
 );
 
 /**
- * [라벨, 페이지, 셀렉터, 열기, 예외 이유?]
+ * [라벨, 페이지, 셀렉터, 열기, 예외 이유나 `notYet44()`?]
  *
  * 박스가 아니라 **실제로 눌리는 범위**를 잰다. `::before` 로 넓힌 히트 영역은
  * `getBoundingClientRect` 에 안 잡히므로, 중심에서 사방으로 1px 씩 나가며
  * `elementFromPoint` 가 그 요소(또는 자손)를 돌려주는 범위를 센다.
  * 이웃 버튼이나 옆 날짜 셀에서 끊기므로 정직한 값이 나온다.
  *
- * 예외 이유가 있는 자리는 44 미만이어도 경고하지 않는다 (a11y.md §8 — 하한 24).
- * **이유 없는 44 미만만 경고다.** 그래야 "경고 0" 이 "이유 없이 작은 자리가 없다" 는 뜻이 된다.
- * 예외를 더할 때는 a11y.md §8 의 표에도 같은 이유를 적는다.
+ * 44 미만이어도 경고하지 않는 자리는 둘이다.
+ * - 예외: `DESIGN.md` Accessibility 2번이 44 아래를 허락한 자리와, 누르는 칸은 44 인데 이웃과
+ *   겹쳐 좁게 재이는 자리(Radio). 까닭을 글자로 적는다
+ * - 아직 올리지 않은 자리: `notYet44(지금 값)`. 통과로 치지 않고 수를 끝에 찍는다
+ *
+ * **둘 다 없는 44 미만만 경고다.** 그래야 "경고 0" 이 "모르고 지나친 작은 자리가 없다" 는 뜻이 된다.
+ * 이 목록에 없는 자리는 재지도 세지도 않는다. 더할 때는 a11y.md §8-1 의 표에도 같은 말을 적는다.
  */
-const INPUT_AUX_REASON =
-  "입력 안에 버튼 둘이 8px 로 붙는다. 44 를 채우면 히트가 겹쳐 인접 시 38 이 상한이라 하한 24 를 쓴다";
+const INPUT_AUX_REASON = notYet44("24");
 
 const TEXT_BUTTON_REASON =
-  "문장 안·목록 행 안에 놓이는 variant 라 세로 44 를 채우면 줄 간격이 벌어져 문단이 어긋나고, 가로는 글자 폭이 이 variant 의 정의다. 하한 24 를 쓴다";
+  "문장 안·목록 행 안에 놓이는 variant 라 세로 44 를 채우면 줄 간격이 벌어져 문단이 어긋나고, 가로는 글자 폭이 이 variant 의 정의다. 높이 24 이상은 `DESIGN.md` Accessibility 2번이 정한 예외다";
 
 const TOUCH_TARGETS = [
   // IconButton 은 2026-09-08 에 자기 페이지로 나갔다 — Button 페이지에는 없다
@@ -2119,7 +2173,7 @@ const TOUCH_TARGETS = [
     "/components/multi-select",
     ".nui-select__multi-value__remove",
     null,
-    "칩이 서로 붙어 있어 44 를 채우면 이웃 칩의 히트를 삼킨다. 입력 안 보조 버튼과 같은 이유로 하한 24 를 쓴다",
+    notYet44("28×32"),
   ],
   [
     "Datepicker 이전/다음",
@@ -2168,7 +2222,7 @@ const TOUCH_TARGETS = [
         .getByRole("button", { name: "닫기 버튼 있는 토스트" })
         .first()
         .click(),
-    "토스트 안에서 액션 라벨과 8px 로 붙는다. 44 를 채우면 두 히트가 겹쳐 인접 시 상한이 낮아지므로 하한 24 를 쓴다 — 입력 안 보조 버튼과 같은 이유",
+    notYet44("24"),
   ],
   // 선택 컨트롤은 투명 input 을 44 로 키워 누르는 범위를 확보한다 (KRDS D2)
   ["Checkbox", "/components/checkbox", ".nui-checkbox__input"],
@@ -2223,12 +2277,14 @@ const TOUCH_TARGETS = [
 
 /** 움직임이 끝나지 않아 재지 못한 대상. 실패로 세고 영수증에 수로 남긴다 */
 let unstable = 0;
+/** 아직 44 로 올리지 않은 자리의 라벨. 잰 것만 담고, 끝과 영수증에 수를 찍는다 */
+const below44 = [];
 
 {
   const ctx = await browser.newContext({ viewport: VIEWPORT });
   const page = await ctx.newPage();
-  for (const [label, url, selector, open, exception] of TOUCH_TARGETS.filter(
-    (t) => inScope(t[1]),
+  for (const [label, url, selector, open, reason] of TOUCH_TARGETS.filter((t) =>
+    inScope(t[1]),
   )) {
     await page.goto(BASE + url, { waitUntil: "networkidle" });
     if (open) {
@@ -2288,11 +2344,14 @@ let unstable = 0;
       };
     });
     const line = `${label} 히트 ${hit.w}×${hit.h} (박스 ${box.w}×${box.h})`;
-    const min = Math.min(hit.w, hit.h);
-    if (min < 24) bad(`${line} — 하한 24px 미만`);
-    else if (min >= 44) ok(line);
-    else if (exception) ok(`${line} — 예외: ${exception}`);
-    else warn(`${line} — 44px 미만`);
+    const verdict = touchVerdict(Math.min(hit.w, hit.h), reason);
+    if (verdict === "fail") bad(`${line} — 하한 24px 미만`);
+    else if (verdict === "pass") ok(line);
+    else if (verdict === "exception") ok(`${line} — 예외: ${reason}`);
+    else if (verdict === "notYet") {
+      console.log("  ⏳", `${line} — ${reason.notYet}`);
+      below44.push(label);
+    } else warn(`${line} — 44px 미만`);
   }
   await ctx.close();
 }
@@ -2387,9 +2446,15 @@ const namePages = [...navSource.matchAll(/href:\s*"([^"]+)"/g)]
 await browser.close();
 
 // 영수증 — 마지막 줄. 없으면 끝까지 안 돈 것이다 (tail 로 잘라 읽다가 대비 절을 놓친 적이 있다 · 2026-09-10).
+const touchCount = TOUCH_TARGETS.filter((t) => inScope(t[1])).length;
 const receipt = (exit) =>
-  `RECEIPT check-a11y scope=${SCOPE ? [...SCOPE].join(",") : "all"} contrast=${CONTRAST_TARGETS.filter((t) => inScope(t[1])).length}×2 ghost=${ghostChecks} touch=${TOUCH_TARGETS.filter((t) => inScope(t[1])).length} names=${namePages.length} unstable=${unstable} failures=${failures.length} warnings=${warnings.length} exit=${exit}`;
+  `RECEIPT check-a11y scope=${SCOPE ? [...SCOPE].join(",") : "all"} contrast=${CONTRAST_TARGETS.filter((t) => inScope(t[1])).length}×2 ghost=${ghostChecks} touch=${touchCount} below44=${below44.length} names=${namePages.length} unstable=${unstable} failures=${failures.length} warnings=${warnings.length} exit=${exit}`;
 
+if (below44.length > 0) {
+  console.log(
+    `\n⏳ 아직 44 로 올리지 않은 자리 ${below44.length}곳 (잰 ${touchCount}곳 가운데) — ${below44.join(", ")}`,
+  );
+}
 if (warnings.length > 0) {
   console.warn(`\n⚠️  경고 ${warnings.length}건 — 실패는 아니다`);
 }

@@ -3,7 +3,8 @@
  *
  * framer-motion 은 CSS 변수를 읽지 못한다. 그래서 `--nui-motion-duration-*` /
  * `--nui-motion-easing-*` 과 **같은 값을 여기에도 적는다.** `DESIGN.md` 에 없는 곡선
- * (standard · enter · exitEmphasized · expand · pressed)의 짝은 `--nui-easing-*` 다.
+ * (standard · enter · exitEmphasized · pressed)의 짝은 `--nui-easing-*` 다.
+ * `expand` 는 `DESIGN.md` 에 있지만 CSS 짝은 아직 옛 이름 `--nui-easing-expand` 다.
  *
  * ⚠️ **이름을 SCSS 토큰과 똑같이 맞춰 뒀다.** 예전에는 `quick`·`fast`·`slow`
  *    같은 이름을 써서 어느 스케일 단계인지 알 수 없었고, 실제로 일곱 값 중
@@ -180,9 +181,9 @@ export const motionTransition = {
   //    (motion.md §5-1). `enterEmphasized` 는 43% 다.
   //
   // ⚠️ 08 SE1 이 이 값을 150/100 으로 내리자고 했는데 **따르지 않는다.**
-  //    근거가 SEED 인데 **시간의 정본은 Emil** 이다(2026-09-06 결정). Emil 의
-  //    드롭다운 범위는 150~250 이라 200 이 그 안이고, 우리 표는 드롭다운·셀렉트·
-  //    달력을 한 행으로 묶는다 — Select 만 내리면 같은 역할이 갈린다.
+  //    그때는 Emil 의 드롭다운 범위 150~250 을 따랐다(2026-09-06). 지금 정본은
+  //    `DESIGN.md` Motion 절이고, 그 표가 목록 · 달력 · 메뉴를 한 행(200/150)으로
+  //    묶는다 — Select 만 내리면 같은 역할이 갈린다.
   popover: {
     duration: motionDuration.d4,
     ease: motionEase.enterEmphasized,
