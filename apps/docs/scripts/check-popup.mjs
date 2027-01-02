@@ -21,7 +21,7 @@ const BASE =
   process.argv.find((a) => a.startsWith("http")) ??
   `http://localhost:${process.env.PORT ?? 3000}`;
 // 검출력 시험 (scripts.md §4) — 시트 절을 **드래그가 꺼진 시트**에 돌려 실패를 내는지 본다.
-// 합성 반례가 곧 문서의 「정렬 바꾸기」 시트다. 실패가 셋 미만이면 절이 아무것도 못 보는 것이다.
+// 합성 반례가 곧 문서의 「정렬 바꾸기」 시트다. 실패가 다섯 미만이면 절이 못 보는 것이다.
 const SELFTEST = process.argv.includes("--selftest");
 
 try {
@@ -1889,7 +1889,7 @@ await reducedCtx.close();
 sheetChecks > 0 || bad("시트 절이 아무것도 보지 않았다");
 
 if (SELFTEST) {
-  // 드래그가 꺼진 시트에서는 손잡이 · 40% · 튕김 · 헤더 · 모션 감소 다섯이 실패해야 한다.
+  // 드래그가 꺼진 시트에서는 손잡이 · 40% · 튕김 · 헤더 · 모션 감소 다섯과 「되올라가지 않는다」 둘이 실패해야 한다.
   const detected = failures.length - sheetFailuresBefore;
   console.log("\n■ 자기 시험 — 드래그 없는 시트에서 절이 실패를 내는가");
   await browser.close();
@@ -1898,7 +1898,7 @@ if (SELFTEST) {
   const pressMeasured = pressResults.flat();
   const pressCaught = pressMeasured.filter((r) => r.clicks === 2).length;
   const passed =
-    detected >= 3 &&
+    detected >= 5 &&
     routeDetected >= 1 &&
     widthDetected === WIDTH_VIEWPORTS.length &&
     pressMeasured.length > 0 &&
@@ -1906,7 +1906,7 @@ if (SELFTEST) {
     isFocusLeftInside;
   console.log(
     passed
-      ? `  ✅ 검출 시트 ${detected}건 (기대 3 이상) · 주소 ${routeDetected}건 (기대 1 이상) · 폭 ${widthDetected}/${WIDTH_VIEWPORTS.length} · 두 번 눌림 ${pressCaught}/${pressMeasured.length} — 절이 실제로 본다`
+      ? `  ✅ 검출 시트 ${detected}건 (기대 5 이상) · 주소 ${routeDetected}건 (기대 1 이상) · 폭 ${widthDetected}/${WIDTH_VIEWPORTS.length} · 두 번 눌림 ${pressCaught}/${pressMeasured.length} — 절이 실제로 본다`
       : `  ❌ 검출 시트 ${detected}건 · 주소 ${routeDetected}건 · 폭 ${widthDetected}/${WIDTH_VIEWPORTS.length} · 두 번 눌림 ${pressCaught}/${pressMeasured.length} · 남은 포커스 ${isFocusLeftInside ? "잡음" : "못 잡음"} — 못 보는 절이 있다`,
   );
   console.log(
