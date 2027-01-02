@@ -126,8 +126,11 @@ export function useDropdownPlacement<T extends HTMLElement = HTMLDivElement>(
   preference: DropdownPlacementPreference,
 ): { placement: DropdownPlacement; panelRef: RefObject<T | null> } {
   const panelRef = useRef<T | null>(null);
-  const [measured, setMeasured] = useState<DropdownPlacement>("bottom");
   const isAuto = preference === "auto";
+  // 고정한 방향으로 열었으면 그 방향에서 시작한다 — 연 채로 `"auto"` 로 바뀌면 재지 않고 이 값을 쓴다
+  const [measured, setMeasured] = useState<DropdownPlacement>(
+    isAuto ? "bottom" : preference,
+  );
 
   useLayoutEffect(() => {
     if (!isAuto) return;
