@@ -48,11 +48,32 @@ page.on("console", (m) => {
     consoleMessages.push(`${m.type()}: ${m.text()}`);
   }
 });
-page.on("dialog", (d) => d.accept());
+// 예제는 제출에 성공하면 알림 창을 띄운다. 그 수로 폼이 실제로 제출됐는지 본다
+let dialogs = 0;
+page.on("dialog", (d) => {
+  dialogs += 1;
+  return d.accept();
+});
 
 const combobox = (root) => root.locator('input[role="combobox"]');
 const readFormState = async (form) =>
   JSON.parse(await form.locator("pre code").textContent());
+// React 가 폼에 붙기를 기다린다. 붙기 전에 제출하면 브라우저가 폼을 그냥 보내 페이지가
+// 새로 열리고, 검증이 돌지 않아 결함이 없어도 실패한다
+const waitForReact = async (form) =>
+  page.waitForFunction(
+    (el) => Object.keys(el).some((key) => key.startsWith("__reactProps")),
+    await form.elementHandle(),
+  );
+// 값을 채운 폼의 제출 버튼을 눌러, 폼이 한 번 제출되는지 본다
+const expectSubmit = async (form) => {
+  dialogs = 0;
+  await form.locator("button[type=submit]").click();
+  await page.waitForTimeout(500);
+  dialogs === 1
+    ? ok("제출 버튼을 누르면 폼이 한 번 제출된다")
+    : bad(`제출 버튼을 눌렀는데 폼이 ${dialogs}번 제출됐다 (기대 1)`);
+};
 
 // ── Select ──────────────────────────────────────────────────────────────
 console.log("\n■ Select");
@@ -62,6 +83,7 @@ const select = selectForm.locator(".nui-select").first();
 
 // 에러를 발생시키고 input 에 표식을 남긴다
 // 빈 칸이면 제출 버튼이 잠겨 있어, 버튼 대신 폼을 바로 제출해 검증 실패를 만든다
+await waitForReact(selectForm);
 await selectForm.evaluate((form) => form.requestSubmit());
 await page.waitForTimeout(300);
 await combobox(select).evaluate((el) => {
@@ -114,6 +136,7 @@ const picked = await readFormState(selectForm);
 picked.city === "daegu"
   ? ok("검색해 고른 값이 폼에 들어간다")
   : bad(`city=${JSON.stringify(picked.city)} (기대 "daegu")`);
+await expectSubmit(selectForm);
 
 // reset 반영
 await selectForm.locator("button", { hasText: "초기화" }).click();
@@ -129,6 +152,7 @@ await page.goto(PAGES.multi, { waitUntil: "networkidle" });
 const multiForm = page.locator("form");
 const multi = multiForm.locator(".nui-select").first();
 
+await waitForReact(multiForm);
 await multiForm.evaluate((form) => form.requestSubmit());
 await page.waitForTimeout(300);
 const multiErrored = await readFormState(multiForm);
@@ -157,6 +181,8 @@ JSON.stringify(chips) === JSON.stringify(["서울", "광주"])
 multiPicked.errors.interests
   ? bad("값을 골랐는데 에러가 남아 있다")
   : ok("값을 고르면 에러가 해제된다");
+await page.keyboard.press("Escape"); // 열린 목록이 버튼을 가리지 않게 닫는다
+await expectSubmit(multiForm);
 
 // 칩 × 로 지운다
 await multi.locator(".nui-select__multi-value__remove").first().click();
