@@ -10,6 +10,7 @@
  *   4. 닫히는 동안 같은 버튼을 마우스나 Enter 로 또 눌러도 한 번만 눌린다 (다섯 종 · 모션 감소 포함).
  *   5. 스크롤바가 자리를 차지하는 화면에서 열고 닫아도 뒤 페이지의 폭과 자리가 그대로다.
  *   6. 겹친 팝업에서 아래 팝업은 위가 사라진 뒤에야 포커스를 받는다. Esc 와 Tab 은 바로 되찾는다.
+ *      아래가 먼저 사라졌으면 마지막 팝업이 닫힐 때 처음 연 버튼으로 돌아간다.
  *
  * 사용: dev server 기동 후  node scripts/check-popup.mjs [baseUrl]
  */
@@ -685,8 +686,20 @@ const widthDetected = widthResults.filter((r) => r.isShiftDetected).length;
 console.log("\n■ 닫히는 동안 또 누르기 (다섯 종)");
 const pressFailuresBefore = failures.length;
 const PRESS_GAP_MS = 90;
-/** 겹친 둘을 아래부터 닫을 때의 사이 — 퇴장 200ms 보다 짧아, 위가 닫히는 도중에 아래가 사라진다 */
-const LOWER_FIRST_GAP_MS = 120;
+/** 겹친 둘을 아래부터 닫을 때의 사이 — 퇴장 200ms 보다 짧으면 위가 닫히는 도중에, 길면 위가 열린 채로 아래가 사라진다 */
+// 짧은 쪽은 「위를 닫을 때 아래가 있었나」를 묻지 않는다 — 컴퓨터가 바빠 타이머가 퇴장보다 늦으면 킷이 맞아도 없다
+const LOWER_FIRST_CASES = [
+  {
+    label: "위가 닫히는 중에 아래가 사라짐",
+    gapMs: 120,
+    isLowerGoneRequired: false,
+  },
+  {
+    label: "위가 열린 채로 아래가 사라짐",
+    gapMs: 500,
+    isLowerGoneRequired: true,
+  },
+];
 const PRESS_METHODS = ["마우스", "Enter", "터치"];
 const pressResult = (passed, message) => {
   pressChecks += 1;
@@ -928,42 +941,178 @@ if (!SELFTEST) {
   );
 
   // 아래가 먼저 사라지는 차례 — 아래를 연 버튼은 그때 위 팝업 때문에 `inert` 라 포커스를 못 받는다. 위가 사라질 때
-  // 그 버튼에 다시 시도해야 한다. 위가 열린 동안 아래는 마우스로 못 누르므로 스크립트로 이 차례를 만든다
-  await openStacked();
-  await page.evaluate(async (gapMs) => {
-    const lowerPanel = window.__lowerPanel;
-    const upperPanel = [...document.querySelectorAll(".nui-popup__panel")].at(
-      -1,
+  // 그 버튼에 다시 시도해야 한다. 위가 열린 동안 아래는 마우스로 못 누르므로 스크립트로 이 차례를 만든다.
+  // 위가 열린 채로 아래가 다 사라지면 그때 포커스가 위 팝업 안에 있다 — 거기서 되돌리기를 끝내 버리면 잊는다
+  for (const { label, gapMs, isLowerGoneRequired } of LOWER_FIRST_CASES) {
+    await openStacked();
+    const wasLowerGone = await page.evaluate(async (waitMs) => {
+      const lowerPanel = window.__lowerPanel;
+      const upperPanel = [...document.querySelectorAll(".nui-popup__panel")].at(
+        -1,
+      );
+      window.__removedOrder = [];
+      new MutationObserver((records) => {
+        for (const node of records.flatMap((r) => [...r.removedNodes])) {
+          if (node.contains(lowerPanel)) window.__removedOrder.push("아래");
+          if (node.contains(upperPanel)) window.__removedOrder.push("위");
+        }
+      }).observe(document.body, { childList: true, subtree: true });
+      lowerPanel.querySelector(".nui-popup__close").click();
+      await new Promise((resolve) => setTimeout(resolve, waitMs));
+      const isGone = !lowerPanel.isConnected;
+      upperPanel.querySelector(".nui-popup__close").click();
+      return isGone;
+    }, gapMs);
+    await wait(700);
+    const afterLowerFirst = await page.evaluate(() => {
+      const focused = document.activeElement;
+      return {
+        removedOrder: window.__removedOrder.join(" → "),
+        panelCount: document.querySelectorAll(".nui-popup__panel").length,
+        focusedText:
+          focused === document.body
+            ? "body"
+            : focused?.textContent?.trim().slice(0, 20),
+      };
+    });
+    const isFocusOnFirstOpener = afterLowerFirst.focusedText === "겹쳐 열기";
+    pressResult(
+      (wasLowerGone || !isLowerGoneRequired) &&
+        afterLowerFirst.removedOrder === "아래 → 위" &&
+        afterLowerFirst.panelCount === 0 &&
+        isFocusOnFirstOpener,
+      `겹침 · 아래를 먼저 닫으면 · ${label}(${gapMs}ms): 위를 닫을 때 아래가 ${wasLowerGone ? "없었다" : "있었다"} (${isLowerGoneRequired ? "기대 없었다" : "참고"}) · 사라진 차례 ${afterLowerFirst.removedOrder || "없음"} (기대 아래 → 위) · 남은 패널 ${afterLowerFirst.panelCount} (기대 0) · 포커스가 「겹쳐 열기」에 ${isFocusOnFirstOpener ? "있다" : `없다(「${afterLowerFirst.focusedText}」)`}`,
     );
-    window.__removedOrder = [];
-    new MutationObserver((records) => {
-      for (const node of records.flatMap((r) => [...r.removedNodes])) {
-        if (node.contains(lowerPanel)) window.__removedOrder.push("아래");
-        if (node.contains(upperPanel)) window.__removedOrder.push("위");
-      }
-    }).observe(document.body, { childList: true, subtree: true });
-    lowerPanel.querySelector(".nui-popup__close").click();
-    await new Promise((resolve) => setTimeout(resolve, gapMs));
-    upperPanel.querySelector(".nui-popup__close").click();
-  }, LOWER_FIRST_GAP_MS);
-  await wait(700);
-  const afterLowerFirst = await page.evaluate(() => {
-    const focused = document.activeElement;
-    return {
-      removedOrder: window.__removedOrder.join(" → "),
-      panelCount: document.querySelectorAll(".nui-popup__panel").length,
-      focusedText:
-        focused === document.body
-          ? "body"
-          : focused?.textContent?.trim().slice(0, 20),
-    };
+  }
+}
+// 페이지에서 연 확인 창이 이어 열기 — `onConfirm` 에서 알림을 열면, 알림을 연 버튼(확인 창의 「삭제」)이 확인 창과
+// 함께 지워진다. 그래도 알림을 닫으면 확인 창을 연 페이지의 버튼으로 돌아가야 한다.
+// 데모에 이어 여는 확인 창이 없어, 확인 창의 버튼이 눌릴 때 페이지의 버튼을 스크립트로 누른다
+if (!SELFTEST) {
+  for (const { label, delayMs } of [
+    { label: "바로", delayMs: 0 },
+    { label: "50ms 뒤", delayMs: 50 },
+  ]) {
+    await page.goto(`${BASE}/components/confirm`, { waitUntil: "networkidle" });
+    // 열고 나면 뒤 페이지가 inert 라 역할로 못 찾을 수 있다 — 먼저 잡아 둔다
+    const pageOpener = await page
+      .getByRole("button", { name: "삭제", exact: true })
+      .elementHandle();
+    const nextOpener = await page
+      .getByRole("button", { name: "발송", exact: true })
+      .elementHandle();
+
+    await pageOpener.click();
+    await wait(500);
+    const confirmButton = page
+      .locator(".nui-popup__panel")
+      .getByRole("button", { name: "삭제", exact: true });
+    await confirmButton.evaluate(
+      (el, { nextButton, openDelayMs }) => {
+        window.__firstPanel = el.closest(".nui-popup__panel");
+        const openNext = () => nextButton.click();
+        el.addEventListener(
+          "click",
+          () => {
+            if (openDelayMs === 0) openNext();
+            else setTimeout(openNext, openDelayMs);
+          },
+          { once: true },
+        );
+      },
+      { nextButton: nextOpener, openDelayMs: delayMs },
+    );
+    await confirmButton.focus();
+    await page.keyboard.press("Enter");
+    await wait(700);
+    const afterChain = await page.evaluate(() => {
+      const openPanels = [...document.querySelectorAll(".nui-popup__panel")];
+      const newPanel = openPanels.find(
+        (panel) => panel !== window.__firstPanel,
+      );
+      return {
+        panelCount: openPanels.length,
+        isFocusInNew: newPanel?.contains(document.activeElement) ?? false,
+      };
+    });
+
+    await page.keyboard.press("Enter");
+    await wait(700);
+    const panelsAfterClose = await panels();
+    const isFocusOnPageOpener = await pageOpener.evaluate(
+      (el) => document.activeElement === el,
+    );
+    const focusedTag = await page.evaluate(
+      () => document.activeElement?.tagName.toLowerCase() ?? "null",
+    );
+    pressResult(
+      afterChain.panelCount === 1 &&
+        afterChain.isFocusInNew &&
+        panelsAfterClose === 0 &&
+        isFocusOnPageOpener,
+      `페이지에서 연 확인 창이 이어 열기 · ${label}: 포커스가 새 팝업 안에 ${afterChain.isFocusInNew ? "있었다" : "없었다"} (기대 있었다) · 패널 ${afterChain.panelCount} → ${panelsAfterClose} (기대 1 → 0) · 닫은 뒤 포커스가 처음 누른 「삭제」에 ${isFocusOnPageOpener ? "있다" : `없다(${focusedTag})`}`,
+    );
+  }
+}
+// 이어 연 팝업 위에 하나를 더 열었다 닫기 — 처음 연 버튼을 변수 하나로만 기억하면, 맨 위를 닫는 첫 Esc 에서
+// 그 값을 써 버리거나 지워 둘째 Esc 뒤에 돌아갈 곳을 잊는다
+if (!SELFTEST) {
+  await page.goto(`${BASE}/components/layer-popup`, {
+    waitUntil: "networkidle",
   });
-  const isFocusOnFirstOpener = afterLowerFirst.focusedText === "겹쳐 열기";
+  // 열고 나면 뒤 페이지가 inert 라 역할로 못 찾을 수 있다 — 먼저 잡아 둔다
+  const pageOpener = await page
+    .getByRole("button", { name: "프로필 수정" })
+    .elementHandle();
+  const stackOpener = await page
+    .getByRole("button", { name: "겹쳐 열기" })
+    .elementHandle();
+
+  await pageOpener.click();
+  await wait(500);
+  const saveButton = page
+    .locator(".nui-popup__panel")
+    .getByRole("button", { name: "저장", exact: true });
+  await saveButton.evaluate((el, nextButton) => {
+    el.addEventListener("click", () => nextButton.click(), { once: true });
+  }, stackOpener);
+  await saveButton.focus();
+  await page.keyboard.press("Enter");
+  await wait(700);
+  const panelsAfterChain = await panels();
+
+  const upperOpener = await page
+    .locator(".nui-popup__panel")
+    .getByRole("button", { name: "주소 찾기" })
+    .elementHandle();
+  await upperOpener.click();
+  await wait(500);
+  const panelsWhileStacked = await panels();
+
+  await page.keyboard.press("Escape");
+  await wait(700);
+  const panelsAfterFirstEscape = await panels();
+  const isFocusOnUpperOpener = await upperOpener.evaluate(
+    (el) => document.activeElement === el,
+  );
+
+  await page.keyboard.press("Escape");
+  await wait(700);
+  const panelsAfterSecondEscape = await panels();
+  const isFocusOnPageOpener = await pageOpener.evaluate(
+    (el) => document.activeElement === el,
+  );
+  const focusedTag = await page.evaluate(
+    () => document.activeElement?.tagName.toLowerCase() ?? "null",
+  );
   pressResult(
-    afterLowerFirst.removedOrder === "아래 → 위" &&
-      afterLowerFirst.panelCount === 0 &&
-      isFocusOnFirstOpener,
-    `겹침 · 아래를 먼저 닫으면: 사라진 차례 ${afterLowerFirst.removedOrder || "없음"} (기대 아래 → 위) · 남은 패널 ${afterLowerFirst.panelCount} (기대 0) · 포커스가 「겹쳐 열기」에 ${isFocusOnFirstOpener ? "있다" : `없다(「${afterLowerFirst.focusedText}」)`}`,
+    panelsAfterChain === 1 &&
+      panelsWhileStacked === 2 &&
+      panelsAfterFirstEscape === 1 &&
+      isFocusOnUpperOpener &&
+      panelsAfterSecondEscape === 0 &&
+      isFocusOnPageOpener,
+    `이어 연 팝업 위에 하나 더 열고 Esc 두 번: 패널 ${panelsAfterChain} → ${panelsWhileStacked} → ${panelsAfterFirstEscape} → ${panelsAfterSecondEscape} (기대 1 → 2 → 1 → 0) · 첫 Esc 뒤 포커스가 「주소 찾기」에 ${isFocusOnUpperOpener ? "있었다" : "없었다"} (기대 있었다) · 둘째 뒤 처음 누른 「프로필 수정」에 ${isFocusOnPageOpener ? "있다" : `없다(${focusedTag})`}`,
   );
 }
 // 앞서 포커스를 못 돌려준 버튼을 기억해 두면, 나중 팝업이 닫힐 때 누르지 않은 그 버튼으로 포커스가 간다
