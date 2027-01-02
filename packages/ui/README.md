@@ -124,22 +124,22 @@ body {
 대비가 깨지는데, **그 사실이 화면에 드러나지 않습니다.** 저시력 사용자에게만 영향을
 줍니다.
 
-색을 바꾸는 방법은 둘입니다.
+색을 바꾸는 길은 **브랜드 색 하나**입니다. 프리셋에서 고르거나 `npx nui-theme --accent` 로
+만듭니다. 킷 컴포넌트 하나의 색만 따로 바꾸는 API 는 없습니다.
 
-| 범위 | 방법 |
-| --- | --- |
-| **한 컴포넌트만** | `className` 으로 직접 씁니다 |
-| **전체** | 브랜드 색 프리셋 185색 중 하나를 고릅니다 |
+차트나 태그처럼 킷이 주지 않는 색만 프로젝트가 정해 `className` 으로 칠합니다. 킷 컴포넌트
+안에는 쓰지 않습니다. 글자는 바탕과 4.5:1, 아이콘이나 테두리 같은 UI 요소는 3:1 이상이
+되는 색을 고릅니다.
 
 ```css
-/* 한 컴포넌트만 — 배경과 글자를 같은 자리에 쓰게 되므로 짝을 놓치지 않습니다 */
-.my-tooltip {
-  background: #222;
-  color: #fff;
+/* 킷에 없는 태그. 배경과 글자를 한자리에서 정합니다 */
+.my-tag {
+  background: #ede9fe;
+  color: #5b21b6;
 }
 ```
 
-**전체 브랜드 색은 프리셋으로 바꿉니다.** 185색 중 하나를 고르면 버튼·입력창·선택
+**브랜드 색은 프리셋에서 고릅니다.** 185색 중 하나를 고르면 버튼·입력창·선택
 컨트롤·회색까지 **대비를 유지한 채** 함께 바뀝니다. 185색이 전부 패키지에 들어 있어
 번호의 CSS 를 한 줄 더 불러오면 됩니다.
 
@@ -324,7 +324,7 @@ const bottomSheet = useBottomSheet();
 bottomSheet.open({ component: SortSheet });
 
 const alert = useAlert();
-alert.open({ title: "저장했습니다", confirmLabel: "닫기" });
+alert.open({ title: "저장했어요.", confirmLabel: "닫기" });
 ```
 
 `BottomSheet` 는 `shouldCloseOnDrag` 를 주면 위에 손잡이가 생기고, **위쪽 44px 띠**를 아래로
@@ -342,16 +342,16 @@ alert.open({ title: "저장했습니다", confirmLabel: "닫기" });
 ```tsx
 const toast = useToast();
 
-toast.open({ message: "저장을 완료했어요", tone: "success" });
+toast.open({ message: "저장을 완료했어요.", tone: "success" });
 
 // 되돌릴 수 있는 행동에는 액션 하나를 붙입니다. 누르면 실행하고 닫힙니다.
 toast.open({
-  message: "항목을 삭제했어요",
+  message: "항목을 삭제했어요.",
   action: { label: "되돌리기", onClick: restore },
 });
 
 // 직접 닫게 하려면 닫기 버튼을 켭니다. 기본값은 꺼짐입니다.
-toast.open({ message: "동기화 중입니다", duration: 0, closable: true });
+toast.open({ message: "동기화하고 있어요.", duration: 0, closable: true });
 ```
 
 `tone` 은 `"default"` · `"success"` · `"error"` 셋입니다. `success` 와 `error` 에는
@@ -373,7 +373,7 @@ import { RHFTextfield } from "@nui-kit/react/rhf";
 
 const { control } = useForm<{ name: string }>();
 
-<RHFTextfield control={control} name="name" rules={{ required: "필수입니다" }} />;
+<RHFTextfield control={control} name="name" rules={{ required: "이름을 입력해 주세요." }} />;
 ```
 
 값과 변경 콜백은 RHF 가 소유하므로 `value` · `onChange` · `name` · `onBlur` 는
@@ -575,7 +575,7 @@ emotion 쪽에서 걷어내** CSS 가 책임지게 합니다.
 
 - 치수·모양은 위 커스터마이징 절의 CSS 변수로 조정합니다
   (`--nui-select--medium-height` / `--large-height` / `--medium-radius` / `--large-radius` /
-  `--border-width`). 옵션 낱말은 `size` 값 그대로입니다. 색은 `className` 으로 씁니다
+  `--border-width`). 옵션 낱말은 `size` 값 그대로입니다. 색은 브랜드 색을 따릅니다
 - `styles` prop 을 직접 넘기면 그 정리된 값 위에 얹히므로 의도대로 덧칠됩니다
 - 다만 **메뉴 최대 높이는 CSS 가 아니라 `maxMenuHeight` prop** 으로 조정합니다.
   메뉴를 위로 뒤집을지 계산할 때 이 값으로 자른 높이를 쓰므로, CSS 로 덮으면
