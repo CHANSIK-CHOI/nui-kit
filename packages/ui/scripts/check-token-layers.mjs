@@ -124,9 +124,107 @@ const HOVER_BG_FORBIDDEN = new Map([
   ["color-status-danger-soft", "color-status-danger-soft-hover"],
 ]);
 
+/** 주소 함수의 머리. 따옴표 없는 주소면 닫는 괄호까지 모두 글자다 */
+const URL_HEAD = /(?<![\w-])(?:-[a-z]+-)?(?:url(?:-prefix)?|domain)\(\s*/iy;
+/** 따옴표 없는 주소에 들 수 없는 것. 나오면 주소가 아니라 보통 함수다(`url($base + "a")`) */
+const NOT_URL = /["'($]|\s+(?!\s|\))/y;
+const BLOCK_COMMENT = /\/\*[\s\S]*?\*\//y;
+const LINE_COMMENT = /\/\/[^\n\r\f]*/y;
+/** `@else` 앞의 주석. Sass 가 공백처럼 건너뛰어 안의 보간을 읽지 않는다 */
+const BEFORE_ELSE =
+  /(?:\s|\/\*(?:[^*]|\*(?!\/))*\*\/|\/\/[^\n\r\f]*(?![^\n\r\f]))*@else/y;
+const CLOSER = { "{": "}", "(": ")", "[": "]" };
+
+/**
+ * 주석에 적힌 이름만 지운 코드 — 1) · 2) · 4) 절이 함께 쓴다. 주석의 색 이름은 화면에 나오지 않는다.
+ * 주석을 통째로 걷지 않고 그 안의 `v(` 만 `v[` 로 바꾼다. 주석 밖은 한 글자도 달라지지 않아, 주석 밖에 쓴 이름은 그대로 걸린다.
+ *
+ * 문자열 · 주소 · 커스텀 속성 값에도 `//` 와 `/*` 가 글자로 든다. 정규식은 겹친 보간에서 짝을 놓쳐, 앞에서부터 한 글자씩
+ * 읽으며 지금 무엇이 열려 있는지 `open` 에 쌓는다. 주석으로 보는 자리는 Sass 와 같다
+ * (순수 CSS `@function` 의 `result:` 값에서 `//` 를 주석으로 읽는 것만 다르다).
+ *   text     주석이 없는 곳 (문자열 · 주소 · 문장 자리의 블록 주석)
+ *   slashes  `//` 가 글자인 곳 (커스텀 속성 값). 문장 첫머리의 `--` 로 열고, 콜론을 지나면 켠다
+ *   mute     이름을 지우는 곳 (문장 자리의 블록 주석. Sass 가 그 안의 보간을 읽어 `*\/` 하나로 끝을 못 정한다)
+ */
+function withoutCommentNames(css) {
+  const open = [{ close: "" }];
+  let out = "";
+  let at = 0;
+  let head = true; // 문장의 첫머리인가
+  let plainCall = -1; // 주소가 아니라 보통 함수로 다시 읽을 자리
+  const read = (pattern) => {
+    pattern.lastIndex = at;
+    return pattern.exec(css)?.[0];
+  };
+  while (at < css.length) {
+    const top = open.at(-1);
+    const char = css[at];
+    let piece = char;
+    let nextHead = head && /\s/.test(char);
+    if (css.startsWith("#{", at)) {
+      piece = "#{";
+      open.push({ close: "}", mute: top.mute, inline: true });
+    } else if (top.text && css.startsWith(top.close, at)) {
+      piece = top.close;
+      open.pop();
+      nextHead = piece === "*/";
+    } else if (char === "\\" && top.close !== "*/") {
+      piece = css.slice(at, at + 2);
+    } else if (top.url && read(NOT_URL)) {
+      plainCall = at = top.url.at;
+      out = top.url.out;
+      open.pop();
+      continue;
+    } else if (top.text) {
+      if (top.mute && css.startsWith("v(", at)) piece = "v(";
+    } else if (char === '"' || char === "'") {
+      open.push({ close: char, text: true, mute: top.mute });
+    } else if (at !== plainCall && read(URL_HEAD)) {
+      piece = read(URL_HEAD);
+      open.push({ close: ")", text: true, mute: top.mute, url: { at, out } });
+    } else if (head && css.startsWith("--", at)) {
+      piece = "--";
+      open.push({ close: ";", slashes: top.slashes });
+    } else if (char === ":" && top.close === ";") {
+      top.slashes = true;
+    } else if (CLOSER[char]) {
+      // 콜론 없이 블록이 열리면 커스텀 속성이 아니라 `--` 로 시작하는 셀렉터다
+      if (char === "{" && top.close === ";" && !top.slashes) open.pop();
+      open.push({ ...open.at(-1), close: CLOSER[char], inline: false });
+      nextHead = char === "{";
+    } else if (")]};".includes(char)) {
+      // 커스텀 속성 값은 `;` 없이 블록이 닫혀도 끝난다
+      if (char !== ";" && top.close === ";") open.pop();
+      nextHead = ";}".includes(char) && !open.at(-1).inline;
+      if (char === open.at(-1).close) open.pop();
+    } else if (
+      head &&
+      !top.slashes &&
+      css.startsWith("/*", at) &&
+      !read(BEFORE_ELSE)
+    ) {
+      piece = "/*";
+      open.push({ close: "*/", text: true, mute: true });
+    } else {
+      const comment =
+        read(BLOCK_COMMENT) ?? (top.slashes ? undefined : read(LINE_COMMENT));
+      if (comment) {
+        out += comment.replaceAll("v(", "v[");
+        at += comment.length;
+        continue;
+      }
+      if (top.mute && css.startsWith("v(", at)) piece = "v(";
+    }
+    out += top.mute && piece === "v(" ? "v[" : piece;
+    at += piece.length;
+    head = nextHead;
+  }
+  return out;
+}
+
 /** 1) 절의 판정 — 색표(scale token)를 직접 참조한 이름 목록 */
 function primitiveProblems(css) {
-  return [...css.matchAll(PRIMITIVE_COLOR)].map(
+  return [...withoutCommentNames(css).matchAll(PRIMITIVE_COLOR)].map(
     (m) =>
       `primitive 색 '${m[1]}' 을 직접 참조한다 — semantic 을 쓸 것 (design-system.md §1)`,
   );
@@ -152,7 +250,7 @@ function roleMismatches(token, property) {
 function roleProblems(css) {
   const out = [];
   const declaration = /^\s*([a-z-]+)\s*:\s*([^;]*v\("([a-z0-9-]+)"\)[^;]*);/gm;
-  for (const m of css.matchAll(declaration)) {
+  for (const m of withoutCommentNames(css).matchAll(declaration)) {
     const [, property, value, last] = m;
     // 옛 이름은 선언의 마지막 v() 하나만 본다. `DESIGN.md` 이름은 선언 안에 든 것을 모두 본다
     const semantic = [...value.matchAll(/v\("([a-z0-9-]+)"\)/g)]
@@ -248,13 +346,14 @@ function hoverBlocks(code) {
 
 /** 4) 절의 판정 — hover 블록에 든, 가만히 있는 면의 이름 목록. 바로 적은 이름은 한 파일에서 하나에 한 줄 */
 function hoverFaceProblems(css) {
-  // 원문에서는 줄 첫머리의 첫 `}` 까지만 읽는다. 안쪽 블록이 있으면 거기서 끊기지만, `hoverBlocks` 가 보지 않는
-  // 주석 속 이름과 `:not(:hover)` 블록을 이 줄이 본다.
+  const code = withoutCommentNames(css);
+  // 여기서는 줄 첫머리의 첫 `}` 까지만 읽는다. 안쪽 블록이 있으면 거기서 끊기지만, `hoverBlocks` 가 보지 않는
+  // `:not(:hover)` 블록과 주석에 적힌 `:hover` 바로 뒤의 블록을 이 줄이 본다.
   const untilFirstClose = [
-    ...css.matchAll(/:hover[^{]*\{([\s\S]*?)\n\s*\}/g),
+    ...code.matchAll(/:hover[^{]*\{([\s\S]*?)\n\s*\}/g),
   ].map((m) => m[1]);
   const names = new Set(
-    [...untilFirstClose, ...hoverBlocks(flattenScss(css))].flatMap((block) =>
+    [...untilFirstClose, ...hoverBlocks(flattenScss(code))].flatMap((block) =>
       [...block.matchAll(/v\("([a-z0-9_-]+)"\)/g)].map((m) => m[1]),
     ),
   );
@@ -750,7 +849,7 @@ function literalProblems(css, file = "components/_x.scss", used) {
   return out;
 }
 
-// 검출력 시험 — `--selftest` (scripts.md §4). 위반 62 · 함정 26 · 통과 39 (127 사례). 하나라도 어긋나면 exit 1.
+// 검출력 시험 — `--selftest` (scripts.md §4). 위반 76 · 함정 35 · 통과 39 (150 사례). 하나라도 어긋나면 exit 1.
 // 사례 꼴 [label, fn, input, want] — want 는 검출 수(배열이면 길이, 문자열이면 1, null 이면 0).
 if (process.argv.includes("--selftest")) {
   const cases = [
@@ -990,10 +1089,148 @@ if (process.argv.includes("--selftest")) {
       1,
     ],
     [
-      "위반 hover 블록의 주석에 적힌 가만히 있는 면",
+      "함정 hover 블록의 주석에 적힌 가만히 있는 면",
       hoverFaceProblems,
       'a:hover {\n  // background-color: var(#{v("color-bg-brand-soft")});\n  color: inherit;\n}',
+      0,
+    ],
+    [
+      "위반 hover 블록의 주석과 주석 밖에 같은 이름",
+      hoverFaceProblems,
+      'a:hover {\n  // v("color-bg-brand-soft") 를 쓴다\n  background-color: var(#{v("color-bg-brand-soft")});\n}',
       1,
+    ],
+    [
+      "위반 주석에 적힌 :hover 바로 뒤 블록의 가만히 있는 면",
+      hoverFaceProblems,
+      '// a:hover 는 따로 둔다\na {\n  background-color: var(#{v("color-bg-brand-soft")});\n}',
+      1,
+    ],
+    [
+      "함정 값 안 주석에 적힌 색 이름 (블록 · 줄)",
+      roleProblems,
+      'a {\n  color: var(#{v("color-text-default")}) /* 전에는 #{v("color-bg-brand")} */;\n  border: 1px solid\n    // 전에는 v("color-bg-brand")\n    var(#{v("color-line-default")});\n}',
+      0,
+    ],
+    [
+      "위반 값 안 주석과 주석 밖에 같은 이름",
+      roleProblems,
+      'a {\n  color: var(#{v("color-bg-brand")}) /* v("color-bg-brand") */;\n}',
+      1,
+    ],
+    [
+      "위반 값 안 주석의 맞는 이름이 주석 밖 옛 이름을 가리지 않음",
+      roleProblems,
+      'a {\n  color: var(#{v("control-bg-hover")}) /* v("text-primary") */;\n}',
+      1,
+    ],
+    [
+      "함정 주석에 적힌 색표 번호",
+      primitiveProblems,
+      '// v("color-brand-9") 와 값이 같다\na {\n  /* v("color-gray-a3") */\n  color: inherit;\n}',
+      0,
+    ],
+    [
+      "위반 주석과 주석 밖에 같은 색표 번호",
+      primitiveProblems,
+      'a {\n  color: var(#{v("color-brand-9")}); // v("color-brand-9")\n}',
+      1,
+    ],
+    [
+      "위반 // 로 시작하는 주소 뒤 같은 줄의 색 (따옴표 있음 · 없음)",
+      roleProblems,
+      'a {\n  background: url("//cdn.example.com/a.png") var(#{v("color-text-default")});\n  background: url(//cdn.example.com/a.png) var(#{v("color-text-default")});\n}',
+      2,
+    ],
+    [
+      "위반 커스텀 속성 값에서 글자로 쓰인 // 뒤의 색표 번호 (주소 · 괄호 · 낱말 사이)",
+      primitiveProblems,
+      'a {\n  --asset: //cdn.example.com/a.png var(#{v("color-brand-9")});\n  --pair: (a; b // var(#{v("color-gray-a3")})\n  );\n  --#{$name}: a // b var(#{v("color-white")});\n}',
+      3,
+    ],
+    [
+      "위반 줄 주석 속 /* 뒤의 색 (글자에 붙은 주석 · 지도 키 --x 뒤)",
+      roleProblems,
+      'a:not(.b)// components/*.scss\n{\n  color: var(#{v("color-bg-brand")});\n}\n/* 끝 */\n$m: (\n  --x: 1, // components/*.scss\n);\na {\n  color: var(#{v("color-bg-neutral")});\n}\n/* 끝 */',
+      2,
+    ],
+    [
+      "위반 세 겹 보간 · 보간 안 이스케이프 · 이스케이프한 괄호 뒤의 색",
+      roleProblems,
+      '[a="#{f(#{g(#{$x})})}/*"] {\n  color: var(#{v("color-bg-brand")});\n}\n/* 끝 */\n[a="#{f("\\"")}"][b="image/*"] {\n  color: var(#{v("color-bg-neutral")});\n}\n/* 끝 */\na {\n  background: url(a\\)/*.png) var(#{v("color-text-default")});\n}\n/* 끝 */',
+      3,
+    ],
+    [
+      "함정 글자에 붙은 주석 · 보간 안 주석에 적힌 색 이름",
+      roleProblems,
+      'a {\n  color: inherit// v("color-bg-brand")\n  ;\n  color: fn(a)/* v("color-bg-brand") */;\n  color: #{$x /* v("color-bg-brand") */};\n}',
+      0,
+    ],
+    [
+      "함정 커스텀 속성 값이 끝난 뒤 줄 주석에 적힌 색표 번호 (; · 블록 끝)",
+      primitiveProblems,
+      'a {\n  --x: 1; // v("color-brand-9")\n}\nb {\n  --x: 1\n} // v("color-brand-9")',
+      0,
+    ],
+    [
+      "위반 보간 뒤 -- 로 이어진 셀렉터와 속성 이름 아래 주석 속 /* 뒤의 색",
+      roleProblems,
+      '&#{cls("checkbox")}--ghost:not(#{state("disabled")}) {\n  // components/*.scss 와 같은 값\n  background-color: var(#{v("color-text-default")});\n}\n/* 끝 */\na {\n  --nui-#{$name}--height: 1rem; // components/*.scss\n  color: var(#{v("color-bg-brand")});\n}\n/* 끝 */',
+      2,
+    ],
+    [
+      "함정 보간 뒤 -- 로 이어진 셀렉터 아래 주석에 적힌 색표 번호",
+      primitiveProblems,
+      '&#{cls("checkbox")}--ghost:not(.b) {\n  color: inherit // v("color-brand-9")\n}',
+      0,
+    ],
+    [
+      "위반 한글 · 겹친 보간 · 주석이 든 커스텀 속성 이름의 // 뒤, 보간에 */ 가 든 주석 뒤의 색표 번호",
+      primitiveProblems,
+      'a {\n  --배경: //cdn/a var(#{v("color-brand-9")});\n  --#{f("#{$x}")}: //cdn/a var(#{v("color-gray-a3")});\n  --x/**/: //cdn/a var(#{v("color-white")});\n  /* #{f("*/ //")} */ color: var(#{v("color-danger-9")});\n}',
+      4,
+    ],
+    [
+      "위반 함수로 읽히는 url() · 접두어 붙은 주소 · 보간에 */ 가 든 주석 뒤의 색",
+      roleProblems,
+      'a {\n  background: url($base + "(1)/*.png") var(#{v("color-text-default")});\n  background: -moz-url(//cdn/a) var(#{v("color-text-muted")});\n  /* #{f("*/")} " */\n  background: var(#{v("color-text-brand")}); // "/*"\n}\n/* 끝 */',
+      3,
+    ],
+    [
+      "함정 함수로 읽히는 url() 안 주석에 적힌 색표 번호",
+      primitiveProblems,
+      'a {\n  background: url($a /* v("color-brand-9") */);\n}',
+      0,
+    ],
+    [
+      "함정 hover 블록에서 콜론에 붙은 줄 주석에 적힌 가만히 있는 면",
+      hoverFaceProblems,
+      'a:hover {\n  color:// v("color-bg-brand-soft")\n    inherit;\n}',
+      0,
+    ],
+    [
+      "위반 Sass 가 보간을 읽지 않는 주석(@else 앞 · 커스텀 속성 값의 블록)의 #{ 뒤 색표 번호",
+      primitiveProblems,
+      'a {\n  @if $x { color: inherit; } /* #{ 로 연다 */\n  @else { color: var(#{v("color-brand-9")}); }\n  --x: { /* #{ */ a: var(#{v("color-gray-a3")}) };\n}',
+      2,
+    ],
+    [
+      "함정 블록 주석 뒤 긴 구분선 // (되짚느라 멈추지 않음)",
+      primitiveProblems,
+      `a {\n  /* v("color-brand-9") */\n  ${"/".repeat(200)}\n  color: inherit;\n}`,
+      0,
+    ],
+    [
+      "위반 주소 가운데의 // 와 보간 든 주소의 /* 뒤의 색",
+      roleProblems,
+      'a {\n  --asset: https://cdn.example.com//a.png var(#{v("color-text-default")});\n  background: url(#{f("https")}://cdn.example.com/a.png) var(#{v("color-text-muted")});\n  background: url(#{f("a")}/*.png) var(#{v("color-text-brand")});\n}\n/* 끝 */',
+      3,
+    ],
+    [
+      "위반 주석이 아닌 주석 기호 뒤의 색 (문자열 둘 · 보간 든 문자열 · 이스케이프 · 줄 주석)",
+      roleProblems,
+      '// components/*.scss\n[accept="image/*"] {\n  color: var(#{v("color-bg-brand")});\n}\n[accept="#{f("image/*")}"] {\n  color: var(#{v("color-bg-neutral")});\n}\n/* 끝 */\n[accept=\'image/*\'] {\n  color: var(#{v("color-bg-secondary")});\n}\n/* 끝 */\n.b\\"[accept="image/*"] {\n  color: var(#{v("color-bg-subtle")});\n}\n/* 끝 */',
+      4,
     ],
     [
       "위반 :not(:hover) 블록에 적은 가만히 있는 면",
