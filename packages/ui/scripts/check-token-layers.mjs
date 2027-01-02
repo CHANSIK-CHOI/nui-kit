@@ -124,9 +124,29 @@ const HOVER_BG_FORBIDDEN = new Map([
   ["color-status-danger-soft", "color-status-danger-soft-hover"],
 ]);
 
+/** 따옴표 `q` 로 묶인 문자열. 안에 든 보간(`"#{f("…")}"`)은 두 겹까지 한 덩어리로 읽는다 */
+const quoted = (q) =>
+  String.raw`${q}(?:\\[\s\S]|#\{(?:"[^"\n]*"|'[^'\n]*'|#\{[^{}]*\}|[^{}"'])*\}|#(?!\{)|[^${q}\\\n#])*${q}`;
+
+/** 주석, 그리고 주석 기호가 글자로 들 수 있는 것(이스케이프 · 문자열 · 따옴표 없는 주소). 앞에서부터 하나씩 읽는다 */
+const COMMENT_OR_TEXT = new RegExp(
+  String.raw`\\[\s\S]|${quoted('"')}|${quoted("'")}|url\(\s*[^"'\s)][^)]*\)|\/\*[\s\S]*?\*\/|\/\/.*`,
+  "gi",
+);
+
+/**
+ * 주석에 적힌 이름만 지운 코드 — 1) · 2) · 4) 절이 함께 쓴다. 주석의 색 이름은 화면에 나오지 않는다.
+ * 주석을 통째로 걷지 않고 그 안의 `v(` 만 `v[` 로 바꾼다. 주석 밖은 한 글자도 달라지지 않아, 주석 밖에 쓴 이름은 그대로 걸린다.
+ */
+function withoutCommentNames(css) {
+  return css.replace(COMMENT_OR_TEXT, (text) =>
+    /^\/[/*]/.test(text) ? text.replaceAll("v(", "v[") : text,
+  );
+}
+
 /** 1) 절의 판정 — 색표(scale token)를 직접 참조한 이름 목록 */
 function primitiveProblems(css) {
-  return [...css.matchAll(PRIMITIVE_COLOR)].map(
+  return [...withoutCommentNames(css).matchAll(PRIMITIVE_COLOR)].map(
     (m) =>
       `primitive 색 '${m[1]}' 을 직접 참조한다 — semantic 을 쓸 것 (design-system.md §1)`,
   );
@@ -152,7 +172,7 @@ function roleMismatches(token, property) {
 function roleProblems(css) {
   const out = [];
   const declaration = /^\s*([a-z-]+)\s*:\s*([^;]*v\("([a-z0-9-]+)"\)[^;]*);/gm;
-  for (const m of css.matchAll(declaration)) {
+  for (const m of withoutCommentNames(css).matchAll(declaration)) {
     const [, property, value, last] = m;
     // 옛 이름은 선언의 마지막 v() 하나만 본다. `DESIGN.md` 이름은 선언 안에 든 것을 모두 본다
     const semantic = [...value.matchAll(/v\("([a-z0-9-]+)"\)/g)]
@@ -248,13 +268,14 @@ function hoverBlocks(code) {
 
 /** 4) 절의 판정 — hover 블록에 든, 가만히 있는 면의 이름 목록. 바로 적은 이름은 한 파일에서 하나에 한 줄 */
 function hoverFaceProblems(css) {
-  // 원문에서는 줄 첫머리의 첫 `}` 까지만 읽는다. 안쪽 블록이 있으면 거기서 끊기지만, `hoverBlocks` 가 보지 않는
-  // 주석 속 이름과 `:not(:hover)` 블록을 이 줄이 본다.
+  const code = withoutCommentNames(css);
+  // 여기서는 줄 첫머리의 첫 `}` 까지만 읽는다. 안쪽 블록이 있으면 거기서 끊기지만, `hoverBlocks` 가 보지 않는
+  // `:not(:hover)` 블록과 주석에 적힌 `:hover` 바로 뒤의 블록을 이 줄이 본다.
   const untilFirstClose = [
-    ...css.matchAll(/:hover[^{]*\{([\s\S]*?)\n\s*\}/g),
+    ...code.matchAll(/:hover[^{]*\{([\s\S]*?)\n\s*\}/g),
   ].map((m) => m[1]);
   const names = new Set(
-    [...untilFirstClose, ...hoverBlocks(flattenScss(css))].flatMap((block) =>
+    [...untilFirstClose, ...hoverBlocks(flattenScss(code))].flatMap((block) =>
       [...block.matchAll(/v\("([a-z0-9_-]+)"\)/g)].map((m) => m[1]),
     ),
   );
@@ -750,7 +771,7 @@ function literalProblems(css, file = "components/_x.scss", used) {
   return out;
 }
 
-// 검출력 시험 — `--selftest` (scripts.md §4). 위반 62 · 함정 26 · 통과 39 (127 사례). 하나라도 어긋나면 exit 1.
+// 검출력 시험 — `--selftest` (scripts.md §4). 위반 68 · 함정 29 · 통과 39 (136 사례). 하나라도 어긋나면 exit 1.
 // 사례 꼴 [label, fn, input, want] — want 는 검출 수(배열이면 길이, 문자열이면 1, null 이면 0).
 if (process.argv.includes("--selftest")) {
   const cases = [
@@ -990,10 +1011,64 @@ if (process.argv.includes("--selftest")) {
       1,
     ],
     [
-      "위반 hover 블록의 주석에 적힌 가만히 있는 면",
+      "함정 hover 블록의 주석에 적힌 가만히 있는 면",
       hoverFaceProblems,
       'a:hover {\n  // background-color: var(#{v("color-bg-brand-soft")});\n  color: inherit;\n}',
+      0,
+    ],
+    [
+      "위반 hover 블록의 주석과 주석 밖에 같은 이름",
+      hoverFaceProblems,
+      'a:hover {\n  // v("color-bg-brand-soft") 를 쓴다\n  background-color: var(#{v("color-bg-brand-soft")});\n}',
       1,
+    ],
+    [
+      "위반 주석에 적힌 :hover 바로 뒤 블록의 가만히 있는 면",
+      hoverFaceProblems,
+      '// a:hover 는 따로 둔다\na {\n  background-color: var(#{v("color-bg-brand-soft")});\n}',
+      1,
+    ],
+    [
+      "함정 값 안 주석에 적힌 색 이름 (블록 · 줄)",
+      roleProblems,
+      'a {\n  color: var(#{v("color-text-default")}) /* 전에는 #{v("color-bg-brand")} */;\n  border: 1px solid\n    // 전에는 v("color-bg-brand")\n    var(#{v("color-line-default")});\n}',
+      0,
+    ],
+    [
+      "위반 값 안 주석과 주석 밖에 같은 이름",
+      roleProblems,
+      'a {\n  color: var(#{v("color-bg-brand")}) /* v("color-bg-brand") */;\n}',
+      1,
+    ],
+    [
+      "위반 값 안 주석의 맞는 이름이 주석 밖 옛 이름을 가리지 않음",
+      roleProblems,
+      'a {\n  color: var(#{v("control-bg-hover")}) /* v("text-primary") */;\n}',
+      1,
+    ],
+    [
+      "함정 주석에 적힌 색표 번호",
+      primitiveProblems,
+      '// v("color-brand-9") 와 값이 같다\na {\n  /* v("color-gray-a3") */\n  color: inherit;\n}',
+      0,
+    ],
+    [
+      "위반 주석과 주석 밖에 같은 색표 번호",
+      primitiveProblems,
+      'a {\n  color: var(#{v("color-brand-9")}); // v("color-brand-9")\n}',
+      1,
+    ],
+    [
+      "위반 // 로 시작하는 주소 뒤 같은 줄의 색 (따옴표 있음 · 없음)",
+      roleProblems,
+      'a {\n  background: url("//cdn.example.com/a.png") var(#{v("color-text-default")});\n  background: url(//cdn.example.com/a.png) var(#{v("color-text-default")});\n}',
+      2,
+    ],
+    [
+      "위반 주석이 아닌 주석 기호 뒤의 색 (문자열 · 보간 든 문자열 · 줄 주석)",
+      roleProblems,
+      '// components/*.scss\n[accept="image/*"] {\n  color: var(#{v("color-bg-brand")});\n}\n[accept="#{f("image/*")}"] {\n  color: var(#{v("color-bg-neutral")});\n}\n/* 끝 */',
+      2,
     ],
     [
       "위반 :not(:hover) 블록에 적은 가만히 있는 면",
