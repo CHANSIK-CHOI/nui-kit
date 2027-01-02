@@ -359,6 +359,7 @@ const hoverBlocks = (code) =>
 /**
  * hover 일 수 있는 블록의 [시작, 끝] 목록. 셀렉터에 `:hover` 가 있거나, 믹스인이나 보간이라 무엇이 될지 모르는 블록이다.
  * 글자 하나만 넘긴 `cls("button")` 와 `state("disabled")` 는 클래스 이름이라 뺀다. 믹스인은 인자까지 본다.
+ * `&` 에 글자를 바로 이어 붙인 것(`a:ho { &ver {`)과 이스케이프도 모르는 것이다.
  * `bare` 로 읽은 코드를 받는다.
  */
 function maybeHoverRanges(bare) {
@@ -368,7 +369,7 @@ function maybeHoverRanges(bare) {
     code = code.replace(/#\{([^{}]*)\}/g, " «$1»");
   }
   const head =
-    /(?::hover|:[\w-]*\\|&[a-z]|@include|@mixin|«(?!(?:cls|state)\("[\w-]*"\)»))[^{};]*\{/gi;
+    /(?::hover|:[\w-]*\\|&[a-z\\]|@include|@mixin|«(?!(?:cls|state)\("[\w-]*"\)»))[^{};]*\{/gi;
   const mixins = [...code.matchAll(/@(?:include|mixin)[^{};]*/g)];
   return [
     ...blockRanges(code, head),
@@ -1184,8 +1185,8 @@ if (process.argv.includes("--selftest")) {
     [
       "위반 hover 일 수 있는 셀렉터에서 주석에 적힌 :hover 뒤의 가만히 있는 면 (대문자 · 이스케이프 · 이어 붙인 & · 겹친 :not · 보간 · state 변수)",
       hoverFaceProblems,
-      '// x:hover\na:ho {\n  &ver {\n    background: var(#{v("color-status-danger-soft")});\n  }\n}\n// x:hover\na:Hover {\n  background: var(#{v("color-bg-brand-soft")});\n}\n// x:hover\na:h\\6fver {\n  background: var(#{v("color-bg-neutral-soft")});\n}\n// x:hover\na:not(:not(:hover)) {\n  background: var(#{v("color-bg-secondary-soft")});\n}\n// x:hover\n&:#{$state} {\n  background: var(#{v("color-bg-brand")});\n}\n// x:hover\na#{state($state)} {\n  background: var(#{v("color-bg-neutral")});\n}\n',
-      6,
+      '// x:hover\na:ho {\n  &\\76 er {\n    background: var(#{v("color-status-danger-solid")});\n  }\n}\n// x:hover\na:ho {\n  &ver {\n    background: var(#{v("color-status-danger-soft")});\n  }\n}\n// x:hover\na:Hover {\n  background: var(#{v("color-bg-brand-soft")});\n}\n// x:hover\na:h\\6fver {\n  background: var(#{v("color-bg-neutral-soft")});\n}\n// x:hover\na:not(:not(:hover)) {\n  background: var(#{v("color-bg-secondary-soft")});\n}\n// x:hover\n&:#{$state} {\n  background: var(#{v("color-bg-brand")});\n}\n// x:hover\na#{state($state)} {\n  background: var(#{v("color-bg-neutral")});\n}\n',
+      7,
     ],
     [
       "위반 믹스인의 블록 · 인자에서 주석에 적힌 :hover 뒤의 가만히 있는 면",
