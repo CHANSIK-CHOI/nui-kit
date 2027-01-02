@@ -9,6 +9,7 @@
  *   3. 겹쳐 열면 Esc 는 맨 위만 닫는다.
  *   4. 닫히는 동안 같은 버튼을 마우스나 Enter 로 또 눌러도 한 번만 눌린다 (다섯 종 · 모션 감소 포함).
  *   5. 스크롤바가 자리를 차지하는 화면에서 열고 닫아도 뒤 페이지의 폭과 자리가 그대로다.
+ *      연 채로 창 크기를 바꾸면 닫은 뒤와 같은 폭이다.
  *   6. 겹친 팝업에서 아래 팝업은 위가 사라진 뒤에야 포커스를 받는다. Esc 와 Tab 은 바로 되찾는다.
  *      아래가 먼저 사라졌으면 마지막 팝업이 닫힐 때 처음 연 버튼으로 돌아간다.
  *
@@ -200,6 +201,7 @@ const measureBackground = (p) =>
     scrollbar: window.innerWidth - document.documentElement.clientWidth,
     scrollY: Math.round(window.scrollY),
     panels: document.querySelectorAll(".nui-popup__panel").length,
+    inlineStyle: `html 「${document.documentElement.style.cssText}」 body 「${document.body.style.cssText}」`,
   }));
 const hasShifted = (before, after) =>
   Math.abs(after.bodyWidth - before.bodyWidth) > SHIFT_TOLERANCE ||
@@ -641,6 +643,96 @@ const measureConsumerBody = async ({
   });
 };
 
+// 팝업을 연 채 창을 바꾼다 — 연 순간의 폭을 px 로 두면 `%` 로 정한 폭이 닫을 때까지 옛 창에 머문다.
+// 맞는 값은 닫은 뒤의 폭과 h1 왼끝이다. 세로 자리는 글이 다시 흘러 달라지므로 보지 않는다.
+// 둘이 함께 틀리면 같아 보이므로, 창을 바꾼 뒤에도 잠겨 있는지(스크롤바 0)와 닫은 뒤 인라인 스타일이
+// 열기 전과 같은지도 본다.
+// `bodyPosition` 은 잠그기 전 값이다. 마지막 줄은 스크롤바가 없을 때 열고, 창을 줄여 생기게 한다
+const RESIZED_BODY_STYLES = [
+  { label: "width: 100%", css: "body { width: 100% }", to: 1700 },
+  { label: "width: 100%", css: "body { width: 100% }", to: 1100 },
+  {
+    label: "max-width: 90% 와 margin: 0 auto",
+    css: "body { margin: 0 auto; max-width: 90% }",
+    to: 1700,
+  },
+  {
+    label: "max-width: min(1000px, 90%) 와 margin: 0 auto",
+    css: "body { margin: 0 auto; max-width: min(1000px, 90%) }",
+    to: 1050,
+  },
+  {
+    label: "position: relative · html 에 width: 90%",
+    css: "html { box-sizing: border-box; width: 90% } body { position: relative }",
+    bodyPosition: "relative",
+    to: 1700,
+  },
+  {
+    label: "position: absolute 와 width: 100%, transition: all",
+    css: "body { position: absolute; width: 100%; transition: all 0.3s }",
+    bodyPosition: "absolute",
+    to: 1700,
+  },
+  {
+    label: "width: 100% · 스크롤이 없던 페이지",
+    css: "body { width: 100% }",
+    hasScrollbar: false,
+    to: 1440,
+  },
+];
+const measureResized = async ({
+  label,
+  css,
+  to,
+  bodyPosition = "static",
+  hasScrollbar = true,
+}) => {
+  const p = await openWidthPage(widthBrowser, 1440, `${SCROLLBAR_CSS} ${css}`);
+  if (!hasScrollbar) {
+    const height = await p.evaluate(
+      () => document.documentElement.scrollHeight + 200,
+    );
+    await p.setViewportSize({ width: 1440, height });
+    await p.waitForTimeout(150);
+  }
+  const before = await measureBackground(p);
+  await pressByText(p, "약관 보기");
+  const opened = await measureBackground(p);
+  await p.setViewportSize({ width: to, height: 900 });
+  await p.waitForTimeout(500);
+  const resized = await measureBackground(p);
+  await pressEscape(p);
+  const closed = await measureBackground(p);
+  const wrongCondition =
+    findWrongCondition(before, opened, {
+      scrollbar: hasScrollbar ? SCROLLBAR_WIDTH : 0,
+      scrollY: 0,
+      bodyPosition,
+    }) ??
+    (resized.panels !== 1 || closed.panels !== 0
+      ? `창을 바꾼 뒤 팝업 ${resized.panels}, 닫은 뒤 ${closed.panels} (기대 1, 0)`
+      : null) ??
+    (closed.scrollbar !== SCROLLBAR_WIDTH
+      ? `닫은 뒤 스크롤바가 ${closed.scrollbar} (기대 ${SCROLLBAR_WIDTH})`
+      : null);
+  const isSame =
+    Math.abs(resized.bodyWidth - closed.bodyWidth) <= SHIFT_TOLERANCE &&
+    Math.abs(resized.headingLeft - closed.headingLeft) <= SHIFT_TOLERANCE;
+  const isStillLocked = resized.scrollbar === 0;
+  const isStyleRestored = closed.inlineStyle === before.inlineStyle;
+  const change = hasScrollbar
+    ? `창을 1440 에서 ${to} 로`
+    : "창을 낮춰 스크롤바가 생기게";
+  const title = `연 채로 ${change} · 소비자 body 에 ${label}`;
+  return {
+    passed: !wrongCondition && isSame && isStillLocked && isStyleRestored,
+    isShiftDetected: false,
+    message: wrongCondition
+      ? `${title}: ${wrongCondition} — 못 쟀다`
+      : `${title}: 닫은 뒤와 ${isSame ? "같다" : "다르다"} (body ${resized.bodyWidth}, 닫은 뒤 ${closed.bodyWidth} · h1 왼끝 ${resized.headingLeft}, 닫은 뒤 ${closed.headingLeft})${isStillLocked ? "" : " · 잠금이 풀렸다"}${isStyleRestored ? "" : ` · 인라인이 남았다: ${before.inlineStyle} → ${closed.inlineStyle}`}`,
+  };
+};
+
 const WIDTH_VIEWPORTS = [775, 1335, 1440];
 const widthMeasurements = WIDTH_VIEWPORTS.map(measureViewport);
 if (!SELFTEST) {
@@ -667,6 +759,9 @@ if (!SELFTEST) {
     );
     widthResults.push(...consumerBodyResults.flat());
   }
+  widthResults.push(
+    ...(await Promise.all(RESIZED_BODY_STYLES.map(measureResized))),
+  );
 }
 await widthBrowser.close();
 for (const { passed, message } of widthResults) {
