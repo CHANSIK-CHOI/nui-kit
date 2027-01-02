@@ -24,11 +24,15 @@ const PLANS = [
  * 필수 표시 · 검증 시점 · 에러 자리 · 제출 중 잠금이 전부 들어 있다.
  */
 export function FormDemo() {
-  const { control, handleSubmit, formState, reset } = useForm<FormValues>({
-    // 형식처럼 그 자리에서 알 수 있는 것은 치는 동안 검사한다
-    mode: "onChange",
-    defaultValues: { name: "", email: "", plan: null, agreed: false },
-  });
+  const { control, handleSubmit, formState, reset, watch } =
+    useForm<FormValues>({
+      // 에러는 제출할 때 처음 띄운다. 그 뒤로는 값이 바뀔 때마다 다시 검사해, 맞게 되면 바로 걷힌다
+      mode: "onSubmit",
+      defaultValues: { name: "", email: "", plan: null, agreed: false },
+    });
+  const { name, email, plan, agreed } = watch();
+  // 찼는지만 본다. 값이 맞는지는 제출할 때 검사하므로 isValid 로 잠그지 않는다
+  const isFilled = name !== "" && email !== "" && plan !== null && agreed;
   const [saving, setSaving] = useState(false);
   const [result, setResult] = useState<string | null>(null);
 
@@ -44,7 +48,7 @@ export function FormDemo() {
   return (
     <Example
       row={false}
-      caption="필수 표시 · 치는 동안 검증 · 제출 중 잠금이 한 폼에 들어 있다"
+      caption="필수 칸이 모두 차면 가입하기가 켜지고, 누를 때 검증한다"
       code={`<Field required>
   <Field.Label>이메일</Field.Label>
   <RHFTextfield
@@ -52,7 +56,9 @@ export function FormDemo() {
     name="email"
     rules={{ required: "이메일을 입력해 주세요", pattern: { … } }}
   />
-</Field>`}
+</Field>
+
+<Button type="submit" disabled={!isFilled}>가입하기</Button>`}
     >
       <form onSubmit={submit} style={{ maxWidth: 520 }}>
         <Field.Grid columns={2}>
@@ -122,7 +128,12 @@ export function FormDemo() {
             </Button>
           </ButtonGroup.Item>
           <ButtonGroup.Item>
-            <Button type="submit" color="primary" isLoading={saving}>
+            <Button
+              type="submit"
+              color="primary"
+              disabled={!isFilled}
+              isLoading={saving}
+            >
               가입하기
             </Button>
           </ButtonGroup.Item>

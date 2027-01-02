@@ -8,10 +8,9 @@ import { Example } from "@/components/guide";
 type FormValues = { password: string };
 
 export function RHFPasswordDemo() {
-  const { control, handleSubmit, formState, reset } = useForm<FormValues>({
-    mode: "onChange",
-    defaultValues: { password: "" },
-  });
+  const { control, handleSubmit, formState, reset, watch } =
+    useForm<FormValues>({ defaultValues: { password: "" } });
+  const password = watch("password");
 
   return (
     <>
@@ -22,7 +21,7 @@ export function RHFPasswordDemo() {
       </p>
       <Example
         row={false}
-        caption='mode: "onChange" — 규칙에 걸리면 바로 에러가 보인다'
+        caption="제출할 때 검증한다. 뜬 에러는 값이 맞게 되면 바로 사라진다"
         code={`<RHFPassword control={control} name="password" rules={{ minLength: { value: 8, message: "…" } }} isClearable />`}
       >
         <form
@@ -52,7 +51,7 @@ export function RHFPasswordDemo() {
               alignItems: "center",
             }}
           >
-            <Button type="submit" size="medium">
+            <Button type="submit" size="medium" disabled={password === ""}>
               제출
             </Button>
             <Button

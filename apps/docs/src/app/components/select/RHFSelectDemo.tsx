@@ -18,7 +18,6 @@ type FormValues = { city: string | null };
 export function RHFSelectDemo() {
   const { control, handleSubmit, formState, reset, watch } =
     useForm<FormValues>({
-      mode: "onChange",
       defaultValues: { city: null },
     });
 
@@ -35,7 +34,7 @@ export function RHFSelectDemo() {
       </p>
       <Example
         row={false}
-        caption="required 검증. 값은 옵션의 value 로 들어온다"
+        caption="지역을 골라야 저장 버튼이 켜진다. 값은 옵션의 value 로 들어온다"
         code={`<RHFSelect control={control} name="city" rules={{ required: "지역을 골라 주세요" }} options={OPTIONS} isSearchable isClearable />`}
         overflow
       >
@@ -69,7 +68,9 @@ export function RHFSelectDemo() {
                 </Button>
               </ButtonGroup.Item>
               <ButtonGroup.Item>
-                <Button type="submit">저장</Button>
+                <Button type="submit" disabled={city === null}>
+                  저장
+                </Button>
               </ButtonGroup.Item>
             </ButtonGroup>
           </div>

@@ -7,7 +7,7 @@
  *   때마다 컴포넌트 함수 identity 가 바뀌어 react-select 이 input 을 remount 한다.
  *   포커스와 입력 중이던 검색어가 날아가는데, **에러가 토글되는 순간에만** 일어나
  *   일반적인 "입력 중 포커스 유지" 테스트로는 재현되지 않는다.
- *   (RHF `mode: "onChange"` / `Field.Message` 등록·해제가 실제 트리거다.)
+ *   (제출한 뒤의 RHF 재검증 / `Field.Message` 등록·해제가 실제 트리거다.)
  *
  * 검사 방식: input DOM 노드에 표식(dataset)을 남기고, 에러를 껐다 켠 뒤에도
  *   같은 노드인지 본다. remount 되면 표식이 사라진다.
@@ -18,6 +18,10 @@
  * 사용: dev server 기동 후  node scripts/check-select-rhf.mjs [baseUrl]
  */
 import { chromium } from "playwright";
+import {
+  onExitReceipt,
+  requireDevServer,
+} from "../../../.github/scripts/lib/script-kit.mjs";
 
 const BASE = process.argv[2] ?? `http://localhost:${process.env.PORT ?? 3000}`;
 const PAGES = {
@@ -25,22 +29,11 @@ const PAGES = {
   multi: `${BASE}/components/multi-select`,
 };
 
-try {
-  await fetch(BASE, { signal: AbortSignal.timeout(3000) });
-} catch {
-  console.error(
-    `❌ ${BASE} 에 접속할 수 없다. 먼저 \`npm run dev\` 로 서버를 띄울 것.`,
-  );
-  process.exit(1);
-}
+await requireDevServer(BASE);
 
 const failures = [];
 // 영수증 — 어느 길로 끝나든 마지막 줄. dev server 가 없어 위에서 죽으면 이 줄이 없다 = 미실시 (2026-09-11)
-process.on("exit", (code) =>
-  console.log(
-    `RECEIPT check-select-rhf failures=${failures.length} exit=${code}`,
-  ),
-);
+onExitReceipt("check-select-rhf", () => ({ failures: failures.length }));
 const ok = (m) => console.log("  ✅", m);
 const bad = (m) => {
   console.log("  ❌", m);
@@ -68,7 +61,8 @@ const selectForm = page.locator("form");
 const select = selectForm.locator(".nui-select").first();
 
 // 에러를 발생시키고 input 에 표식을 남긴다
-await selectForm.locator("button[type=submit]").click();
+// 빈 칸이면 제출 버튼이 잠겨 있어, 버튼 대신 폼을 바로 제출해 검증 실패를 만든다
+await selectForm.evaluate((form) => form.requestSubmit());
 await page.waitForTimeout(300);
 await combobox(select).evaluate((el) => {
   el.dataset.nuiProbe = "keep-me";
@@ -135,7 +129,7 @@ await page.goto(PAGES.multi, { waitUntil: "networkidle" });
 const multiForm = page.locator("form");
 const multi = multiForm.locator(".nui-select").first();
 
-await multiForm.locator("button[type=submit]").click();
+await multiForm.evaluate((form) => form.requestSubmit());
 await page.waitForTimeout(300);
 const multiErrored = await readFormState(multiForm);
 multiErrored.errors.interests

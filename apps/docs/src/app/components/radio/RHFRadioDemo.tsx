@@ -15,7 +15,6 @@ type FormValues = { plan: string | null };
 export function RHFRadioDemo() {
   const { control, handleSubmit, formState, reset, watch } =
     useForm<FormValues>({
-      mode: "onChange",
       defaultValues: { plan: null },
     });
   const values = watch();
@@ -65,7 +64,7 @@ export function RHFRadioDemo() {
             />
           </Field>
           <div style={{ display: "flex", gap: 8, marginTop: 16 }}>
-            <Button type="submit" size="medium">
+            <Button type="submit" size="medium" disabled={values.plan === null}>
               제출
             </Button>
             <Button

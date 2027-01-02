@@ -10,7 +10,6 @@ type FormValues = { visitDate: Date | undefined };
 export function RHFDatepickerDemo() {
   const { control, handleSubmit, formState, reset, watch } =
     useForm<FormValues>({
-      mode: "onChange",
       defaultValues: { visitDate: undefined },
     });
 
@@ -27,7 +26,7 @@ export function RHFDatepickerDemo() {
       </p>
       <Example
         row={false}
-        caption="required 검증. 값은 Date 로 들어온다"
+        caption="날짜를 골라야 저장 버튼이 켜진다. 값은 Date 로 들어온다"
         code={`<RHFDatepicker control={control} name="visitDate" rules={{ required: "방문일을 골라 주세요" }} isClearable />`}
         overflow
       >
@@ -59,7 +58,9 @@ export function RHFDatepickerDemo() {
                 </Button>
               </ButtonGroup.Item>
               <ButtonGroup.Item>
-                <Button type="submit">저장</Button>
+                <Button type="submit" disabled={!visitDate}>
+                  저장
+                </Button>
               </ButtonGroup.Item>
             </ButtonGroup>
           </div>

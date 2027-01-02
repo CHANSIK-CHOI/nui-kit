@@ -19,6 +19,10 @@
  * 사용: dev server 기동 후  node scripts/check-datepicker.mjs [baseUrl]
  */
 import { chromium } from "playwright";
+import {
+  onExitReceipt,
+  requireDevServer,
+} from "../../../.github/scripts/lib/script-kit.mjs";
 
 const BASE = process.argv[2] ?? `http://localhost:${process.env.PORT ?? 3000}`;
 const PAGES = {
@@ -27,22 +31,11 @@ const PAGES = {
   multiple: `${BASE}/components/date-multiple-picker`,
 };
 
-try {
-  await fetch(BASE, { signal: AbortSignal.timeout(3000) });
-} catch {
-  console.error(
-    `❌ ${BASE} 에 접속할 수 없다. 먼저 \`npm run dev\` 로 서버를 띄울 것.`,
-  );
-  process.exit(1);
-}
+await requireDevServer(BASE);
 
 const failures = [];
 // 영수증 — 어느 길로 끝나든 마지막 줄. dev server 가 없어 위에서 죽으면 이 줄이 없다 = 미실시 (2026-09-11)
-process.on("exit", (code) =>
-  console.log(
-    `RECEIPT check-datepicker failures=${failures.length} exit=${code}`,
-  ),
-);
+onExitReceipt("check-datepicker", () => ({ failures: failures.length }));
 const ok = (m) => console.log("  ✅", m);
 const bad = (m) => {
   console.log("  ❌", m);
@@ -124,7 +117,8 @@ await page.waitForTimeout(400);
 
 // 3) RHF: 검증 실패가 캘린더를 열지 않는다
 const singleForm = page.locator("form");
-await singleForm.locator("button[type=submit]").click();
+// 빈 칸이면 제출 버튼이 잠겨 있어, 버튼 대신 폼을 바로 제출해 검증 실패를 만든다
+await singleForm.evaluate((form) => form.requestSubmit());
 await page.waitForTimeout(800);
 (await openCalendars()) === 0
   ? ok("검증 실패로 포커스가 옮겨져도 캘린더가 열리지 않는다")
