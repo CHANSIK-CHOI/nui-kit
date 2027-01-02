@@ -11,8 +11,9 @@
  * hover·active 색을 잰다. 같은 방법을 눌림 배율에 쓴다.
  *
  * 재는 것 — 누르는 자리마다 (1) 정말로 `:active` 가 걸렸나 (2) `transform` 의 배율이 토큰
- * 값과 같나 (3) 면이 있어야 하는 자리에 있고 없어야 하는 자리(ghost)에 없나 (4) 배율의 전환 시간과
- * 지연을 더한 값이 `duration-pressed` 를 넘지 않나. (4) 는 흐른 시간이 아니라 계산된 스타일을 읽는다.
+ * 값과 같나 (3) 면이 있어야 하는 자리에 있고 없어야 하는 자리(ghost)에 없나 (4) 배율과 면의 전환 시간에
+ * 지연을 더한 값이 토큰 값(150ms)과 **같나**. 넘으면 늦게 눌리고, 0 이면 한 번에 바뀐다.
+ * (4) 는 흐른 시간이 아니라 계산된 스타일을 읽는다.
  *
  * 헛짚기 — 첫 실행(2026-09-13) 대상 8 · 헛짚기 0. 마우스가 중앙을 못 누르는 요소가 있으면
  * (1) 이 먼저 실패하므로 「셀렉터가 늙었다」와 「배율이 틀렸다」가 갈린다.
@@ -24,7 +25,8 @@
  * 잡히는지 본다. 첫 실행 검출 2/2 (대상 8) · Accordion 을 더한 2026-09-13 부터 4/4 (대상 10) ·
  * Select 셋을 더한 2026-09-14 부터 6/6 (대상 13). **기대 수는 사례 수에서 센다** — 적어 두면
  * 사례를 더할 때마다 낡는다. 2026-12-30 부터 사례마다 따로 세고, 눌러서 잰 것만 잡았다고 센다.
- * 화면을 틀리게 만든 사례(눌림 배율을 뺌, 늦게 줄어듦)와 통과해야 하는 사례(늦게 시작해도 배율은 맞음)도 본다.
+ * 화면을 틀리게 만든 사례(눌림 배율을 뺌, 늦게 줄어듦, 한 번에 줄어듦, 면이 늦게 깔림)와 통과해야 하는
+ * 사례(늦게 시작해도 배율은 맞음)도 본다. 화면을 틀리게 만든 사례는 `reason` 의 까닭으로 실패해야 잡은 것이다.
  *
  * 사용:
  *   node scripts/check-press.mjs                 전체
@@ -47,8 +49,11 @@ const inScope = (path) =>
 
 await requireDevServer(BASE);
 
-/** 눌림 배율이 다 줄기까지의 상한. `duration-pressed` 토큰 값이다 */
+/** 눌림 배율이 다 줄기까지의 시간. `duration-pressed` 토큰 값이다 */
 const PRESS_MS = 150;
+
+/** 누른 면이 다 깔리기까지의 시간. DESIGN.md Motion 표의 「색 전이(hover, 눌림 색 …)」 = `feedback` 값이다 */
+const FACE_MS = 150;
 
 /**
  * 누르는 자리. 값은 `tokens.md §3-10` 의 배율 토큰이고, 면은 `design-system.md §2-2-0 · §2-3-1`.
@@ -67,8 +72,11 @@ const PRESS_MS = 150;
  * face       "none" 누르는 동안 면이 없어야 한다 · "yes" 있어야 한다 · "any" 안 본다
  * faceFrom   면을 읽는 요소 — "read"(기본) · "root". 「내용만 줄어든다」 자리는 배율은 `read` 에,
  *            면은 `root` 에 있다 (Accordion 모드 A · design-system.md §2-3-1)
- * within     배율 전환의 시간과 지연을 더한 값의 상한(ms). 없으면 PRESS_MS
+ * pressMs    배율 전환의 시간과 지연을 더한 기대값(ms). 없으면 PRESS_MS. 배율이 1 인 자리는 줄어들지
+ *            않으므로 넘는지만 본다
+ * faceMs     면 전환의 시간과 지연을 더한 기대값(ms). 없으면 FACE_MS. `face: "none"` 이면 안 본다
  * css        그 페이지에 얹는 CSS. 검출력 시험만 쓴다. 있으면 앞뒤로 페이지를 새로 연다
+ * reason     실패 글에 들어 있어야 하는 말. 검출력 시험만 쓴다. 다른 까닭으로 실패하면 잡은 것으로 안 센다
  * still      true 면 root 의 transform 이 **없어야** 한다 — 면이 제자리인지 (Accordion 모드 A)
  *
  * 아직 안 재는 것 — Popup 닫기(0.96) · Toast 닫기(0.94) · Select 지우기(0.94). `opener` 로 열 수
@@ -286,8 +294,8 @@ const SELFTEST_TARGETS = [
     label: "[selftest] 비활성 옵션에 면 있음 기대",
     face: "yes",
   },
-  // 달력 날짜의 배율이 죽는 것(=`motion()` 으로 되돌아가 `transform` 이 전환에서 빠지는 것)을
-  // 잡는 자리 — 「배율 없음」 기대로 뒤집는다
+  // 달력을 열어 누른 날짜의 배율을 정말로 읽는지 본다. 「배율 없음」 기대로 뒤집는다. `transform` 이
+  // 전환에서 빠지는 것은 배율이 그대로 0.96 이라 여기서 못 잡는다. 아래 「한 번에 줄어드는」 사례가 잡는다
   {
     ...from("달력 날짜"),
     label: "[selftest] 달력 날짜 배율 1 기대",
@@ -300,28 +308,58 @@ const SELFTEST_TARGETS = [
     label: "[selftest] 선택된 날짜에 still 기대",
     still: true,
   },
-  // 여기까지는 기대값을 틀리게 두었다. 아래 셋은 기대값을 그대로 두고 **화면을** 틀리게 만든다.
+  // 여기까지는 기대값을 틀리게 두었다. 아래는 기대값을 그대로 두고 **화면을** 틀리게 만든다.
   // 전환이 아예 없을 때 기다리다 통과시키거나 멈추지 않고, 배율 1 을 읽어 실패해야 한다
   {
     ...from("Button"),
     label: "[selftest] 눌림 배율을 뺀 Button",
     css: ".nui-button:active { transform: none !important; }",
+    reason: "배율 1 — 기대",
   },
   {
     ...from("달력 날짜"),
     label: "[selftest] 눌림 배율을 뺀 달력 날짜",
     css: ".nui-daypicker__day-button:active { transform: none !important; }",
+    reason: "배율 1 — 기대",
   },
   // 배율은 끝내 맞지만 늦다. 전환이 끝나기를 기다리므로 시간을 따로 보지 않으면 통과한다
   {
     ...from("Button"),
     label: "[selftest] 늦게 줄어드는 Button",
     css: ".nui-button { transition-delay: 600ms !important; }",
+    reason: "배율이 750ms 걸려",
+  },
+  // `motion()` 으로 되돌아가 `transform` 이 전환 목록에서 빠진 화면. 배율은 맞지만 한 번에 튄다
+  {
+    ...from("Button"),
+    label: "[selftest] 한 번에 줄어드는 Button",
+    css: ".nui-button { transition-property: background-color, border-color, color !important; }",
+    reason: "배율이 전환 없이",
+  },
+  {
+    ...from("달력 날짜"),
+    label: "[selftest] 한 번에 줄어드는 달력 날짜",
+    css: ".nui-daypicker__day-button { transition-property: background-color, color, opacity !important; }",
+    reason: "배율이 전환 없이",
+  },
+  // 면만 늦다. 배율의 시간은 그대로 둔다. 헤더는 면이 root 에, 배율이 안쪽 요소에 있어 읽는 자리가 다르다
+  {
+    ...from("Button"),
+    label: "[selftest] 면이 늦게 깔리는 Button",
+    css: ".nui-button { transition: background-color 150ms 600ms, transform 150ms !important; }",
+    reason: "면이 750ms 걸려",
+  },
+  {
+    ...from("Accordion 헤더"),
+    label: "[selftest] 면이 늦게 깔리는 헤더 (faceFrom root)",
+    css: ".nui-accordion__button { transition-delay: 600ms !important; }",
+    reason: "면이 750ms 걸려",
   },
 ];
 
 /**
- * 전환이 늦게 시작해도 배율은 끝난 값을 읽어야 한다. `within` 을 넓혀 시간은 빼고 본다. **통과해야 한다.**
+ * 전환이 늦게 시작해도 배율은 끝난 값을 읽어야 한다. 기대 시간을 얹은 CSS 에 맞춘다. **통과해야 한다.**
+ * 얹은 CSS 가 안 걸리면 150ms 가 읽혀 실패한다. 늦지 않은 화면을 재고 통과하는 일이 없다.
  * 시간을 재서 「멈췄다」를 정하던 판은 여기서 시작 전의 1 을 두 번 읽고 실패했다 (2026-12-30).
  */
 const LATE_TARGETS = [
@@ -329,13 +367,14 @@ const LATE_TARGETS = [
     ...from("Button"),
     label: "[selftest] 600ms 늦게 줄어드는 Button",
     css: ".nui-button { transition-delay: 600ms !important; }",
-    within: 1000,
+    pressMs: 750,
+    faceMs: 750,
   },
   {
     ...from("Accordion 화살표"),
     label: "[selftest] 600ms 늦게 줄어드는 화살표",
     css: ".nui-accordion__button { transition-delay: 600ms !important; }",
-    within: 1000,
+    pressMs: 750,
   },
 ];
 
@@ -361,30 +400,31 @@ async function readPressed(root, t) {
         const m = getComputedStyle(node).transform.match(/matrix\(([-\d.]+),/);
         return m ? Number(m[1]) : 1;
       };
-      // transform 에 걸린 전환의 시간 + 지연(ms). 목록 길이가 다르면 CSS 처럼 돌려 쓴다
-      const pressMsOf = (node) => {
+      // 그 속성에 걸린 전환의 시간 + 지연(ms). 전환이 없으면 0. 목록 길이가 다르면 CSS 처럼 돌려 쓰고,
+      // 같은 속성이 두 번 걸리면 CSS 처럼 뒤의 것이 이긴다
+      const transitionMs = (node, names) => {
         const style = getComputedStyle(node);
         const msAt = (list, i) => {
           const values = list.split(", ");
           return Number.parseFloat(values[i % values.length]) * 1000;
         };
-        const totals = style.transitionProperty
+        const i = style.transitionProperty
           .split(", ")
-          .map((property, i) =>
-            property === "transform" || property === "all"
-              ? msAt(style.transitionDuration, i) +
-                msAt(style.transitionDelay, i)
-              : 0,
-          );
-        return Math.round(Math.max(...totals));
+          .findLastIndex((property) => names.includes(property));
+        if (i < 0) return 0;
+        return Math.round(
+          msAt(style.transitionDuration, i) + msAt(style.transitionDelay, i),
+        );
       };
+      const face = faceFrom === "root" ? el : target;
       const activeEl = el.querySelector("input") ?? el;
       return {
         active: activeEl.matches(":active"),
         scale: scaleOf(target),
         rootScale: scaleOf(el),
-        pressMs: pressMsOf(target),
-        bg: getComputedStyle(faceFrom === "root" ? el : target).backgroundColor,
+        pressMs: transitionMs(target, ["transform", "all"]),
+        faceMs: transitionMs(face, ["background-color", "background", "all"]),
+        bg: getComputedStyle(face).backgroundColor,
       };
     },
     { readSel: t.read, faceFrom: t.faceFrom ?? "read" },
@@ -468,6 +508,32 @@ async function pressAndRead(t) {
   }
 }
 
+/** 배율과 면의 전환 시간이 토큰 값과 같은지 본다. 맞으면 말하지 않는다. */
+function checkTiming(t, r) {
+  const wantPress = t.pressMs ?? PRESS_MS;
+  const shrinks = t.scale !== 1;
+  if (shrinks && r.pressMs === 0) {
+    bad(
+      `${t.label} 배율이 전환 없이 한 번에 바뀐다 — ${wantPress}ms 여야 한다 (transform 이 전환 목록에서 빠졌거나 시간이 0)`,
+    );
+  } else if (shrinks ? r.pressMs !== wantPress : r.pressMs > wantPress) {
+    bad(
+      `${t.label} 배율이 ${r.pressMs}ms 걸려 줄어든다 — ${wantPress}ms 여야 한다 (전환 시간 + 지연)`,
+    );
+  }
+  if (t.face === "none") return;
+  const wantFace = t.faceMs ?? FACE_MS;
+  if (r.faceMs === 0) {
+    bad(
+      `${t.label} 면이 전환 없이 한 번에 깔린다 — ${wantFace}ms 여야 한다 (background-color 가 전환 목록에서 빠졌거나 시간이 0)`,
+    );
+  } else if (r.faceMs !== wantFace) {
+    bad(
+      `${t.label} 면이 ${r.faceMs}ms 걸려 깔린다 — ${wantFace}ms 여야 한다 (전환 시간 + 지연)`,
+    );
+  }
+}
+
 async function run(targets) {
   let pressed = 0;
   let current = null;
@@ -530,12 +596,7 @@ async function run(targets) {
     const scaleOk = Math.abs(r.scale - t.scale) < 0.005;
     const line = `${t.label} 배율 ${r.scale}`;
     scaleOk ? ok(line) : bad(`${line} — 기대 ${t.scale}`);
-    const within = t.within ?? PRESS_MS;
-    if (r.pressMs > within) {
-      bad(
-        `${t.label} 배율이 ${r.pressMs}ms 걸려 줄어든다 — ${within}ms 안이어야 한다 (전환 시간 + 지연)`,
-      );
-    }
+    checkTiming(t, r);
     if (t.still) {
       Math.abs(r.rootScale - 1) < 0.005
         ? ok(`${t.label} 면은 제자리`)
@@ -561,7 +622,7 @@ let exit = 0;
 if (SELFTEST) {
   console.log("\n■ 검출력 시험 — 기대값이나 화면을 일부러 틀리게 둔다");
   // 사례마다 따로 센다. 합으로 세면 한 사례가 둘을 내면서 못 잡은 사례를 가린다.
-  // 눌러서 재지 못한 사례도 실패를 내지만 틀린 것을 잡은 것은 아니라 `caught` 에 넣지 않는다
+  // 눌러서 재지 못한 사례와 `reason` 이 아닌 까닭으로 실패한 사례는 잡은 것이 아니라 `caught` 에 넣지 않는다
   const countFailing = async (targets) => {
     let failing = 0;
     let caught = 0;
@@ -570,7 +631,12 @@ if (SELFTEST) {
       const measured = await run([t]);
       if (failures.length === before) continue;
       failing += 1;
-      caught += measured;
+      const why = failures.slice(before);
+      if (!t.reason || why.some((m) => m.includes(t.reason))) {
+        caught += measured;
+      } else {
+        console.log(`  ⚠️  다른 까닭으로 실패했다 — 기대한 말 「${t.reason}」`);
+      }
     }
     return { failing, caught };
   };
@@ -582,7 +648,10 @@ if (SELFTEST) {
   );
   const late = scoped(LATE_TARGETS).length;
   const { failing: falseAlarms } = await countFailing(scoped(LATE_TARGETS));
-  console.log(`\n  검출 ${detected}/${want} · 헛짚기 ${falseAlarms}/${late}`);
+  const skipped = SELFTEST_TARGETS.length + LATE_TARGETS.length - want - late;
+  console.log(
+    `\n  검출 ${detected}/${want} · 헛짚기 ${falseAlarms}/${late} · 범위 밖이라 건너뜀 ${skipped}`,
+  );
   if (want === 0) console.log("  이 범위에는 시험 사례가 없다");
   const passed =
     want > 0 && detected === want && falseAlarms === 0 && unstable === 0;
@@ -595,7 +664,7 @@ if (SELFTEST) {
   );
   await browser.close();
   console.log(
-    `RECEIPT check-press selftest detected=${detected}/${want} false-alarms=${falseAlarms}/${late} unstable=${unstable} exit=${exit}`,
+    `RECEIPT check-press selftest detected=${detected}/${want} false-alarms=${falseAlarms}/${late} skipped=${skipped} unstable=${unstable} exit=${exit}`,
   );
   process.exit(exit);
 }
