@@ -55,7 +55,12 @@
         "noUnusedImports": "warn",
         "noUnusedVariables": "warn",
         "noUnusedFunctionParameters": "warn",
-        "noUndeclaredDependencies": "warn"
+        "noUndeclaredDependencies": "warn",
+        "useHookAtTopLevel": "error",
+        "useExhaustiveDependencies": {
+          "level": "error",
+          "options": { "reportUnnecessaryDependencies": false }
+        }
       },
       "suspicious": {
         "noExplicitAny": "error",

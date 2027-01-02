@@ -129,6 +129,7 @@ export function useDropdownPlacement<T extends HTMLElement = HTMLDivElement>(
   const [measured, setMeasured] = useState<DropdownPlacement>("bottom");
   const isAuto = preference === "auto";
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: 마운트 때 한 번만 잰다 (아래 deps 주석)
   useLayoutEffect(() => {
     if (!isAuto) return;
     const panel = panelRef.current;
