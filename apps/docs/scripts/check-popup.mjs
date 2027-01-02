@@ -201,6 +201,7 @@ const measureBackground = (p) =>
     scrollbar: window.innerWidth - document.documentElement.clientWidth,
     scrollY: Math.round(window.scrollY),
     panels: document.querySelectorAll(".nui-popup__panel").length,
+    inlineStyle: `html 「${document.documentElement.style.cssText}」 body 「${document.body.style.cssText}」`,
   }));
 const hasShifted = (before, after) =>
   Math.abs(after.bodyWidth - before.bodyWidth) > SHIFT_TOLERANCE ||
@@ -644,6 +645,8 @@ const measureConsumerBody = async ({
 
 // 팝업을 연 채 창을 바꾼다 — 연 순간의 폭을 px 로 두면 `%` 로 정한 폭이 닫을 때까지 옛 창에 머문다.
 // 맞는 값은 닫은 뒤의 폭과 h1 왼끝이다. 세로 자리는 글이 다시 흘러 달라지므로 보지 않는다.
+// 둘이 함께 틀리면 같아 보이므로, 창을 바꾼 뒤에도 잠겨 있는지(스크롤바 0)와 닫은 뒤 인라인 스타일이
+// 열기 전과 같은지도 본다.
 // `bodyPosition` 은 잠그기 전 값이다. 마지막 줄은 스크롤바가 없을 때 열고, 창을 줄여 생기게 한다
 const RESIZED_BODY_STYLES = [
   { label: "width: 100%", css: "body { width: 100% }", to: 1700 },
@@ -715,16 +718,18 @@ const measureResized = async ({
   const isSame =
     Math.abs(resized.bodyWidth - closed.bodyWidth) <= SHIFT_TOLERANCE &&
     Math.abs(resized.headingLeft - closed.headingLeft) <= SHIFT_TOLERANCE;
+  const isStillLocked = resized.scrollbar === 0;
+  const isStyleRestored = closed.inlineStyle === before.inlineStyle;
   const change = hasScrollbar
     ? `창을 1440 에서 ${to} 로`
     : "창을 낮춰 스크롤바가 생기게";
   const title = `연 채로 ${change} · 소비자 body 에 ${label}`;
   return {
-    passed: !wrongCondition && isSame,
+    passed: !wrongCondition && isSame && isStillLocked && isStyleRestored,
     isShiftDetected: false,
     message: wrongCondition
       ? `${title}: ${wrongCondition} — 못 쟀다`
-      : `${title}: 닫은 뒤와 ${isSame ? "같다" : "다르다"} (body ${resized.bodyWidth}, 닫은 뒤 ${closed.bodyWidth} · h1 왼끝 ${resized.headingLeft}, 닫은 뒤 ${closed.headingLeft})`,
+      : `${title}: 닫은 뒤와 ${isSame ? "같다" : "다르다"} (body ${resized.bodyWidth}, 닫은 뒤 ${closed.bodyWidth} · h1 왼끝 ${resized.headingLeft}, 닫은 뒤 ${closed.headingLeft})${isStillLocked ? "" : " · 잠금이 풀렸다"}${isStyleRestored ? "" : ` · 인라인이 남았다: ${before.inlineStyle} → ${closed.inlineStyle}`}`,
   };
 };
 
