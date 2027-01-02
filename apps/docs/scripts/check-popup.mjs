@@ -1547,6 +1547,9 @@ const armReleaseRecorder = (p) =>
 const readReleaseFrames = (p) => p.evaluate(() => window.__releaseFrames);
 const formatFrames = (frames) =>
   frames.map((y) => (y === null ? "null" : Math.round(y))).join(" ");
+/** 되올라갔는지 견주려면 그려진 프레임이 이만큼은 있어야 한다 */
+const MIN_DRAWN_FRAMES = 2;
+const getDrawnFrames = (frames) => frames.filter((y) => y !== null);
 
 /**
  * 끌어서 닫는 동안 패널이 되올라가지 않는지 본다. 닫히는 것만 보면 원점으로 끌려가며 사라져도 통과한다.
@@ -1554,14 +1557,14 @@ const formatFrames = (frames) =>
  * 둘이 안 되면 잰 것이 없으니 그것도 실패다.
  */
 const checkNoPullback = (label, frames) => {
-  const drawnFrames = frames.filter((y) => y !== null);
+  const drawnFrames = getDrawnFrames(frames);
   let lowestY = Number.NEGATIVE_INFINITY;
   let pullback = 0;
   for (const y of drawnFrames) {
     lowestY = Math.max(lowestY, y);
     pullback = Math.max(pullback, lowestY - y);
   }
-  if (drawnFrames.length < 2 || drawnFrames[0] <= 10) {
+  if (drawnFrames.length < MIN_DRAWN_FRAMES || drawnFrames[0] <= 10) {
     sheetBad(
       `${label}: 끌어 내린 패널을 못 쟀다 (프레임 ${formatFrames(frames)})`,
     );
@@ -1617,6 +1620,30 @@ const dragDown = async (p, from, distance, pxPerStep, stepMs, during) => {
   }
   if (during) await during();
   await p.mouse.up();
+};
+
+const DRAG_CLOSE_TRIES = 3;
+/**
+ * 시트를 열고 천천히 끌어 놓은 뒤, `measure` 가 잰 남은 패널 수와 프레임을 돌려준다.
+ * 놓은 직후 화면이 멈추면 그려진 프레임이 둘이 안 되어 못 잰다. 그때만 새로 열어 다시 끈다.
+ * 안 닫혔거나 원점 근처가 찍힌 끌기는 잰 것이라 다시 하지 않는다 — 다시 하면 실패가 지워진다.
+ * 세 번 모두 못 재면 마지막 값을 돌려주고 `checkNoPullback` 이 실패로 센다.
+ */
+const dragToClose = async (p, from, distance, measure) => {
+  for (let attempt = 1; ; attempt += 1) {
+    await openDragSheet(p);
+    await dragDown(p, from, distance, 2, 30, () => armReleaseRecorder(p));
+    const result = await measure();
+    const drawnFrames = getDrawnFrames(result.frames);
+    const isUnmeasured =
+      result.panelCount === 0 &&
+      drawnFrames.length < MIN_DRAWN_FRAMES &&
+      drawnFrames.every((y) => y > 10);
+    if (!isUnmeasured || attempt === DRAG_CLOSE_TRIES) return result;
+    console.log(
+      `  ↻ 그려진 프레임이 모자라 다시 끈다 (${attempt}/${DRAG_CLOSE_TRIES} · 프레임 ${formatFrames(result.frames)})`,
+    );
+  }
 };
 
 const sheetFailuresBefore = failures.length;
@@ -1747,17 +1774,17 @@ await wait(800);
   ? sheetOk("막대가 없어도 띠를 끌면 닫힌다")
   : sheetBad("막대 없는 시트가 끌리지 않는다");
 
-// 4) 45% 를 천천히 — 닫힌다
-await openDragSheet(page);
-await dragDown(page, grip, height * 0.45, 2, 30, () =>
-  armReleaseRecorder(page),
-);
-const dragCloseFrames = await readReleaseFrames(page);
-await wait(800);
-(await panels()) === 0
+// 4) 45% 를 천천히 — 닫힌다. 놓고 800ms 뒤에 먼저 센다. 프레임을 먼저 읽으면 그만큼 늦게 세어 늦게 닫히는
+//    시트가 통과한다. 프레임은 페이지 안에 남아 있어 나중에 읽어도 같다.
+const dragClose = await dragToClose(page, grip, height * 0.45, async () => {
+  await wait(800);
+  const panelCount = await panels();
+  return { panelCount, frames: await readReleaseFrames(page) };
+});
+dragClose.panelCount === 0
   ? sheetOk("40% 를 넘겨 놓으면 닫힌다")
-  : sheetBad(`45% 를 끌어 놓았는데 패널 ${await panels()}`);
-checkNoPullback("끌어서 닫기", dragCloseFrames);
+  : sheetBad(`45% 를 끌어 놓았는데 패널 ${dragClose.panelCount}`);
+checkNoPullback("끌어서 닫기", dragClose.frames);
 
 // 5) 짧게 빠르게 — 닫힌다 (20px/10ms ≈ 2000 px/s > 110)
 await openDragSheet(page);
@@ -1855,21 +1882,20 @@ returnFrames.slice(1).every((y) => near(y, 0))
 
 // 8) 모션 감소 · 끌어서 닫힘 — 끌어 내린 자리에서 사라진다. 되돌아감을 걸면 다음 프레임에
 //    0 으로 튀었다가 사라진다(리뷰 2회차). 놓은 뒤 여섯 프레임의 이동량을 찍어 0 이 없어야 한다.
-await openDragSheet(reduced);
-await dragDown(reduced, rGrip, height * 0.45, 2, 30, () =>
-  armReleaseRecorder(reduced),
-);
-const closingFrames = await readReleaseFrames(reduced);
-await reduced.waitForTimeout(400);
+const { panelCount: closingPanelCount, frames: closingFrames } =
+  await dragToClose(reduced, rGrip, height * 0.45, async () => {
+    const frames = await readReleaseFrames(reduced);
+    await reduced.waitForTimeout(400);
+    return { panelCount: await reduced.locator(PANEL).count(), frames };
+  });
 const closedWithoutSnap =
-  (await reduced.locator(PANEL).count()) === 0 &&
-  closingFrames.every((v) => v === null || v > 10);
+  closingPanelCount === 0 && closingFrames.every((v) => v === null || v > 10);
 closedWithoutSnap
   ? sheetOk(
       `모션 감소: 끌어 내린 자리에서 사라진다 (프레임 ${formatFrames(closingFrames)})`,
     )
   : sheetBad(
-      `모션 감소: 닫힐 때 제자리로 튀거나 안 닫혔다 (프레임 ${formatFrames(closingFrames)} · 패널 ${await reduced.locator(PANEL).count()})`,
+      `모션 감소: 닫힐 때 제자리로 튀거나 안 닫혔다 (프레임 ${formatFrames(closingFrames)} · 패널 ${closingPanelCount})`,
     );
 // framer 는 놓는 순간 원점으로 되돌리는 관성을 스스로 건다. 킷이 그것을 덮지 않으면 페이드되는 동안
 // 318 → 120px 로 끌려간다. 여섯 프레임 안에는 0 까지 가지 않아 위 줄은 통과한다.
