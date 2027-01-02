@@ -8,21 +8,20 @@
 // 따라서 "우리 프리픽스가 붙은 요소에 한해서만" 정규화를 적용한다.
 //
 // 셀렉터가 nui- 클래스를 가진 요소만 고르므로 소비자 마크업에는 닿지 않는다.
-// 예외가 팝업이 열린 동안 소비자의 `body` 에 붙는 스크롤 잠금 클래스라 뺀다. 빼지 않으면 `content-box` 이던 body 가
-// 잠글 때만 `border-box` 가 되어 안쪽 여백만큼 좁아진다. `:where()` 로 감싸 상세도는 그대로 둔다.
+// 예외가 팝업이 열린 동안 소비자의 `body` 에 붙는 스크롤 잠금 클래스다. 그때 달라지는 `box-sizing` 은
+// `usePopupHostA11y` 가 잠그기 전 값으로 맞춘다. 여기서 잠금 클래스를 빼지 않는다. 빼면 킷 클래스를 직접 건 body 가
+// 잠글 때만 `border-box` 를 잃어 안쪽 여백만큼 넓어진다.
 // ═══════════════════════════════════════════════════════════════════
-$not-scroll-lock: ":where(:not(#{state("prevent-scroll")}))";
-
 @layer nui.base {
-  [class^="#{$prefix}-"]#{$not-scroll-lock},
-  [class*=" #{$prefix}-"]#{$not-scroll-lock} {
+  [class^="#{$prefix}-"],
+  [class*=" #{$prefix}-"] {
     box-sizing: border-box;
   }
 
-  [class^="#{$prefix}-"]#{$not-scroll-lock}::before,
-  [class^="#{$prefix}-"]#{$not-scroll-lock}::after,
-  [class*=" #{$prefix}-"]#{$not-scroll-lock}::before,
-  [class*=" #{$prefix}-"]#{$not-scroll-lock}::after {
+  [class^="#{$prefix}-"]::before,
+  [class^="#{$prefix}-"]::after,
+  [class*=" #{$prefix}-"]::before,
+  [class*=" #{$prefix}-"]::after {
     box-sizing: border-box;
   }
 }

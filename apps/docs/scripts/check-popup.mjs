@@ -389,7 +389,9 @@ const measureAlwaysScrollable = async () => {
 // 닫을 때 지우기 쉽다. 거기서 낱개 하나를 덮으면(`margin-left: 0`) 묶음까지 빈 문자열이라 덮어쓰면 되돌릴 수 없다.
 // `%` 로 정한 폭은 넓어진 창에서 다시 계산되고, 그 차이가 스크롤바 폭과 다르다(`90%` 면 13.5).
 // `content-box` 는 `revert-layer` 로 만든다. 문서 사이트의 `* { box-sizing: border-box }` 만 걷고 킷의 `@layer` 규칙은
-// 남긴다. 값을 직접 적으면 킷을 이겨, 잠금 클래스가 `border-box` 로 바꾸는 것을 못 잡는다
+// 남긴다. 값을 직접 적으면 킷을 이겨, 잠금 클래스가 `border-box` 로 바꾸는 것을 못 잡는다.
+// `bodyClass` 는 소비자가 body 에 직접 건 킷 클래스다. 킷이 `border-box` 를 걸어 두므로, 잠글 때 그것이 걷히면 안쪽 여백만큼
+// 넓어진다. 스크롤바 폭을 빼는 길이 이 넓어짐을 가리므로, 그 길을 안 타는 꼴 둘로 잰다. `scrollbar` 를 안 적으면 15 다
 const CONSUMER_BODY_STYLES = [
   {
     label: "소비자 body 에 max-width 와 margin: 0 auto",
@@ -561,6 +563,24 @@ const CONSUMER_BODY_STYLES = [
   },
   {
     label:
+      "소비자 body 에 킷 클래스와 max-width, 좌우 안쪽 여백 · 자리를 차지하지 않는 스크롤바",
+    css: "html { scrollbar-width: none } body { box-sizing: revert-layer; margin: 0 auto; max-width: 1000px; padding: 0 20px }",
+    bodyClass: "nui-typography-16-400",
+    bodyTop: 0,
+    bodyBoxSizing: "border-box",
+    scrollbar: 0,
+  },
+  {
+    label:
+      "소비자 body 에 킷 클래스와 max-width, 좌우 안쪽 여백 · position: relative",
+    css: "body { box-sizing: revert-layer; margin: 0 auto; max-width: 1000px; padding: 0 20px; position: relative }",
+    bodyClass: "nui-typography-16-400",
+    bodyTop: 0,
+    bodyPosition: "relative",
+    bodyBoxSizing: "border-box",
+  },
+  {
+    label:
       "소비자 html 인라인에 margin: var(--m) 와 margin-left: 0 · body 에 position: relative",
     css: "body { position: relative }",
     htmlStyle: "--m: 20px; margin: var(--m); margin-left: 0",
@@ -590,19 +610,27 @@ const measureConsumerBody = async ({
   css,
   htmlStyle,
   bodyStyle,
+  bodyClass,
   bodyTop,
   bodyPosition,
   bodyBoxSizing,
   htmlPaddingRight,
   htmlDirection,
+  scrollbar = SCROLLBAR_WIDTH,
   scrollY = WIDTH_SCROLL_Y,
 }) => {
   const p = await openWidthPage(widthBrowser, 1440, `${SCROLLBAR_CSS} ${css}`);
   if (htmlStyle) await appendInlineStyle(p, "html", htmlStyle);
   if (bodyStyle) await appendInlineStyle(p, "body", bodyStyle);
+  if (bodyClass) {
+    await p.evaluate(
+      (className) => document.body.classList.add(className),
+      bodyClass,
+    );
+  }
   if (scrollY > 0) await scrollDown(p);
   return measureOpenAndClose(p, label, {
-    scrollbar: SCROLLBAR_WIDTH,
+    scrollbar,
     scrollY,
     bodyTop,
     bodyPosition,

@@ -41,6 +41,7 @@ const SHORTHANDS = {
   "margin-right": "margin",
   right: "inset",
   "max-width": null,
+  "box-sizing": null,
 } as const;
 
 type InlineStyleRecord = {
@@ -126,6 +127,21 @@ const addRightGap = (
     ),
   ];
 };
+
+/**
+ * 잠금 클래스 때문에 body 의 `box-sizing` 이 달라졌으면 잠그기 전 값을 둔다.
+ *
+ * 킷은 `nui-` 로 시작하는 클래스를 가진 요소에 `border-box` 를 건다. 잠금 클래스도 거기 들어, `content-box` 이던 body 가
+ * 안쪽 여백만큼 좁아진다. 스크롤바와 상관없다. CSS 에서 잠금 클래스를 빼면 킷 클래스를 직접 건 body 가 `border-box` 를
+ * 잃어 거꾸로 넓어진다.
+ */
+const keepBoxSizing = (
+  element: HTMLElement,
+  boxSizingBeforeLock: string,
+): InlineStyleRecord[] =>
+  getComputedStyle(element).boxSizing === boxSizingBeforeLock
+    ? []
+    : [overrideInlineStyle(element, "box-sizing", boxSizingBeforeLock)];
 
 /** 반올림 오차로 보는 폭(px) */
 const WIDTH_TOLERANCE = 0.5;
@@ -295,6 +311,9 @@ export default function usePopupHostA11y({
       const root = document.documentElement;
       const widthBeforeLock = root.getBoundingClientRect().width;
       const bodyBeforeLock = document.body.getBoundingClientRect();
+      const { boxSizing: boxSizingBeforeLock } = getComputedStyle(
+        document.body,
+      );
       const firstFlowChild = findFirstFlowChild(document.body);
       const childTopBeforeLock = firstFlowChild?.getBoundingClientRect().top;
       // 클래스보다 먼저 적는다. 나중에 적으면 소비자가 body 에 `transition: all` 을 둔 페이지에서 `top` 이
@@ -304,12 +323,15 @@ export default function usePopupHostA11y({
         `${scrollTopRef.current}px`,
       );
       document.body.classList.add(PREVENT_SCROLL_CLASS);
+      // 아래에서 폭을 재기 전에 맞춘다
+      inlineStylesRef.current = keepBoxSizing(
+        document.body,
+        boxSizingBeforeLock,
+      );
       const widenedBy = root.getBoundingClientRect().width - widthBeforeLock;
       if (widenedBy > 0) {
-        inlineStylesRef.current = reserveScrollbarGap(
-          widenedBy,
-          widthBeforeLock,
-          bodyBeforeLock,
+        inlineStylesRef.current.push(
+          ...reserveScrollbarGap(widenedBy, widthBeforeLock, bodyBeforeLock),
         );
       }
       // body 를 고정하면 body 의 위 여백과 첫 자식의 위 여백이 더는 겹치지 않아(margin collapsing) 내용이
