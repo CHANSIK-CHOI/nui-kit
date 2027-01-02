@@ -98,32 +98,60 @@ const restoreInlineStyle = ({
   style.setProperty(previousProperty, previousValue, previousPriority);
 };
 
-/** `margin-right` 나 `right` 를 지금 계산된 값에서 `gap` 만큼 늘린다 */
+/**
+ * 인라인에 있는데 값을 읽을 길이 없나. `margin: var(--m); margin-left: 0` 처럼 묶음에 `var()` 를 쓰고 낱개 하나를
+ * 덮으면 나머지 낱개도 묶음도 빈 문자열로 읽힌다. 덮어쓰면 되돌릴 수 없다
+ */
+const isInlineValueUnreadable = (
+  { style }: HTMLElement,
+  property: "margin-right" | "right",
+) =>
+  Array.from(style).includes(property) &&
+  style.getPropertyValue(property) === "" &&
+  style.getPropertyValue(SHORTHANDS[property]) === "";
+
+/** `margin-right` 나 `right` 를 지금 계산된 값에서 `gap` 만큼 늘린다. 되돌릴 수 없는 값이면 두고 폭만 줄이게 한다 */
 const addRightGap = (
   element: HTMLElement,
   property: "margin-right" | "right",
   gap: number,
-) => {
+): InlineStyleRecord[] => {
+  if (isInlineValueUnreadable(element, property)) return [];
   const current = getComputedStyle(element).getPropertyValue(property);
-  return overrideInlineStyle(
-    element,
-    property,
-    `${(Number.parseFloat(current) || 0) + gap}px`,
-  );
-};
-
-/** 최대 폭을 `limit` 로 둔다. 프로젝트가 더 좁게 둔 최대 폭은 그대로 듣는다 */
-const limitWidth = (element: HTMLElement, limit: string) => {
-  const { maxWidth } = getComputedStyle(element);
-  return overrideInlineStyle(
-    element,
-    "max-width",
-    maxWidth === "none" ? limit : `min(${maxWidth}, ${limit})`,
-  );
+  return [
+    overrideInlineStyle(
+      element,
+      property,
+      `${(Number.parseFloat(current) || 0) + gap}px`,
+    ),
+  ];
 };
 
 /** 반올림 오차로 보는 폭(px) */
 const WIDTH_TOLERANCE = 0.5;
+
+/**
+ * 상자가 잠그기 전보다 넓으면 넘친 만큼을 뺀 최대 폭을 둔다. 프로젝트가 더 좁게 둔 최대 폭은 그대로 듣는다.
+ *
+ * `%` 로 정한 폭은 넓어진 창에서 다시 계산되고 그 차이가 `gap` 과 다르다. 그래서 `gap` 을 빼지 않고 상자를 잰다.
+ * 계산된 `width` 에서 빼므로 `box-sizing` 이 무엇이든 맞다.
+ */
+const limitToWidthBeforeLock = (
+  element: HTMLElement,
+  widthBeforeLock: number,
+): InlineStyleRecord[] => {
+  const excessWidth = element.getBoundingClientRect().width - widthBeforeLock;
+  if (excessWidth <= WIDTH_TOLERANCE) return [];
+  const { maxWidth, width } = getComputedStyle(element);
+  const limit = `${Number.parseFloat(width) - excessWidth}px`;
+  return [
+    overrideInlineStyle(
+      element,
+      "max-width",
+      maxWidth === "none" ? limit : `min(${maxWidth}, ${limit})`,
+    ),
+  ];
+};
 
 /**
  * 스크롤바가 사라져 넓어진 만큼(`gap`) 뒤 페이지를 좁히고, 되돌릴 때 쓸 기록을 돌려준다.
@@ -132,6 +160,7 @@ const WIDTH_TOLERANCE = 0.5;
  */
 const reserveScrollbarGap = (
   gap: number,
+  rootWidthBeforeLock: number,
   bodyBeforeLock: DOMRect,
 ): InlineStyleRecord[] => {
   const { body, documentElement: root } = document;
@@ -139,16 +168,19 @@ const reserveScrollbarGap = (
 
   if (position !== "fixed" && position !== "absolute") {
     // `right` 가 폭을 줄이지 못하므로 body 를 담은 `html` 을 좁힌다. `right` 는 함께 적지 않는다. rtl 의
-    // `relative` 에서는 `right` 가 `left` 를 이겨 내용이 그만큼 옆으로 밀린다. `html` 이 `width: 100%` 면
+    // `relative` 에서는 `right` 가 `left` 를 이겨 내용이 그만큼 옆으로 밀린다. `html` 에 폭을 두었으면
     // 여백만으로는 상자가 줄지 않아 최대 폭도 둔다
     return [
-      addRightGap(root, "margin-right", gap),
-      limitWidth(root, `calc(100% - ${gap}px)`),
+      ...addRightGap(root, "margin-right", gap),
+      ...limitToWidthBeforeLock(root, rootWidthBeforeLock),
     ];
   }
 
   body.style.setProperty(SCROLL_LOCK_GAP_VAR, `${gap}px`);
-  if (position === "fixed") return [];
+  // 좌우를 띄워도 프로젝트가 `%` 로 정한 폭은 창 폭에서 계산된다
+  if (position === "fixed") {
+    return limitToWidthBeforeLock(body, bodyBeforeLock.width);
+  }
 
   // `absolute` 를 둔 프로젝트는 `right` 나 `width` 도 함께 두어 킷의 `right` 를 이기거나 쓸모없게 할 수 있다.
   // `html` 을 좁혀도 `absolute` 는 창 폭을 따르므로 body 에 직접 둔다
@@ -157,15 +189,10 @@ const reserveScrollbarGap = (
     body.getBoundingClientRect().right >
     bodyBeforeLock.right + WIDTH_TOLERANCE
   ) {
-    records.push(addRightGap(body, "right", gap));
+    records.push(...addRightGap(body, "right", gap));
   }
-  // 좌우를 정하지 않은 `absolute` 는 폭이 내용을 따르는데, 킷의 `inset` 이 좌우를 붙여 창 폭까지 늘린다.
-  // 그래서 `gap` 이 아니라 잠그기 전 폭에서 넘친 만큼을 뺀다
-  const excessWidth = body.getBoundingClientRect().width - bodyBeforeLock.width;
-  if (excessWidth > WIDTH_TOLERANCE) {
-    const currentWidth = Number.parseFloat(getComputedStyle(body).width);
-    records.push(limitWidth(body, `${currentWidth - excessWidth}px`));
-  }
+  // 좌우를 정하지 않은 `absolute` 는 폭이 내용을 따르는데, 킷의 `inset` 이 좌우를 붙여 창 폭까지 늘린다
+  records.push(...limitToWidthBeforeLock(body, bodyBeforeLock.width));
   return records;
 };
 
@@ -281,6 +308,7 @@ export default function usePopupHostA11y({
       if (widenedBy > 0) {
         inlineStylesRef.current = reserveScrollbarGap(
           widenedBy,
+          widthBeforeLock,
           bodyBeforeLock,
         );
       }

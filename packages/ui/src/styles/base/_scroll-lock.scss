@@ -13,8 +13,8 @@
 // 스크롤바가 사라져 넓어진 만큼은 --nui-scroll-lock-gap 에 기록하고 오른쪽을 그만큼 띄운다.
 // 스크롤바가 자리를 차지하지 않는 화면에서는 기록하지 않아 0 이다.
 // 소비자가 body 에 둔 `position` 이 아래 `fixed` 를 이기면 PopupHost 가 인라인으로 좁힌다. `relative` 같은 꼴이면
-// `html` 의 `margin-right` 를 그만큼 늘리고 `max-width` 를 함께 둔다. `absolute` 면 아래 `right` 로 띄우고,
-// 그래도 넓으면 body 에 `right` 와 `max-width` 를 둔다.
+// `html` 의 `margin-right` 를 그만큼 늘린다. `absolute` 면 아래 `right` 로 띄우고, 그래도 옮겨 가면 body 에 `right` 를 둔다.
+// 어느 꼴이든 그래도 잠그기 전보다 넓으면(폭을 `%` 로 둔 꼴 따위) 그 상자에 `max-width` 를 둔다.
 //
 // `width` 는 적지 않는다. 좌우만 붙여 두면 소비자가 body 에 둔 `margin` · `max-width` · `width` 가
 // 문서 흐름에 있을 때와 같이 계산된다. 폭을 정하면 가운데 맞춤과 여백이 무시돼 뒤 페이지가 옮겨 간다.
