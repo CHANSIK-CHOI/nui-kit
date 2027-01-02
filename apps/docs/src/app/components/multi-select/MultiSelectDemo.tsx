@@ -62,6 +62,7 @@ export function MultiSelectSizeDemo() {
           options={CITIES}
           value={medium}
           onChange={(next) => setMedium(next)}
+          aria-label="지역"
           placeholder="선택"
         />
       </Case>
@@ -71,6 +72,7 @@ export function MultiSelectSizeDemo() {
           options={CITIES}
           value={large}
           onChange={(next) => setLarge(next)}
+          aria-label="지역"
           placeholder="선택"
         />
       </Case>
@@ -93,6 +95,7 @@ export function MultiSelectMenuDemo() {
           options={CITIES}
           value={kept}
           onChange={(next) => setKept(next)}
+          aria-label="지역"
           placeholder="선택"
           closeMenuOnSelect={false}
         />
@@ -102,6 +105,7 @@ export function MultiSelectMenuDemo() {
           options={CITIES}
           value={shown}
           onChange={(next) => setShown(next)}
+          aria-label="지역"
           placeholder="선택"
           hideSelectedOptions={false}
         />
@@ -124,6 +128,7 @@ export function MultiSelectChipDemo() {
           options={CITIES}
           value={labeled}
           onChange={(next) => setLabeled(next)}
+          aria-label="지역"
           placeholder="선택"
           removeButtonLabel={(label) => `Remove ${label}`}
         />
@@ -132,6 +137,7 @@ export function MultiSelectChipDemo() {
         <MultiSelect
           options={CITIES}
           value={["seoul", "busan"]}
+          aria-label="지역"
           placeholder="선택"
           readOnly
         />

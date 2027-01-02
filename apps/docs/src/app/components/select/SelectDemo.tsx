@@ -86,6 +86,7 @@ export function SelectSizeDemo() {
             options={CITIES}
             value={medium}
             onChange={(next) => setMedium(next)}
+            aria-label="지역"
             placeholder="선택"
           />
           <div style={{ flexShrink: 0, width: 120 }}>
@@ -100,6 +101,7 @@ export function SelectSizeDemo() {
             options={CITIES}
             value={large}
             onChange={(next) => setLarge(next)}
+            aria-label="지역"
             placeholder="선택"
           />
           <div style={{ flexShrink: 0, width: 120 }}>
@@ -126,6 +128,7 @@ export function SelectSearchDemo() {
           options={CITIES}
           value={searchable}
           onChange={(next) => setSearchable(next)}
+          aria-label="지역"
           placeholder="예: 서울"
           isSearchable
         />
@@ -135,6 +138,7 @@ export function SelectSearchDemo() {
           options={CITIES}
           value={clearable}
           onChange={(next) => setClearable(next)}
+          aria-label="지역"
           placeholder="선택"
           isClearable
         />
@@ -159,6 +163,7 @@ options={[{ label: "세종", value: "sejong", isDisabled: true }]}`}
           options={GROUPED}
           value={grouped}
           onChange={(next) => setGrouped(next)}
+          aria-label="지역"
           placeholder="선택"
         />
       </Case>
@@ -167,11 +172,18 @@ options={[{ label: "세종", value: "sejong", isDisabled: true }]}`}
           options={WITH_DISABLED}
           value={partial}
           onChange={(next) => setPartial(next)}
+          aria-label="지역"
           placeholder="선택"
         />
       </Case>
       <Case label="isLoading" note="불러오는 동안">
-        <Select options={[]} value={null} placeholder="선택" isLoading />
+        <Select
+          options={[]}
+          value={null}
+          aria-label="지역"
+          placeholder="선택"
+          isLoading
+        />
       </Case>
     </CaseGrid>
   );
@@ -202,6 +214,7 @@ export function SelectPlacementDemo() {
           options={CITIES}
           value={auto}
           onChange={(next) => setAuto(next)}
+          aria-label="지역"
           placeholder="선택"
         />
       </Case>
@@ -213,6 +226,7 @@ export function SelectPlacementDemo() {
             options={CITIES}
             value={bottom}
             onChange={(next) => setBottom(next)}
+            aria-label="지역"
             placeholder="선택"
           />
         </div>
@@ -224,6 +238,7 @@ export function SelectPlacementDemo() {
             options={CITIES}
             value={top}
             onChange={(next) => setTop(next)}
+            aria-label="지역"
             placeholder="선택"
           />
         </div>
@@ -252,6 +267,7 @@ export function SelectPortalDemo() {
             options={CITIES}
             value={inPlace}
             onChange={(next) => setInPlace(next)}
+            aria-label="지역"
             placeholder="선택"
           />
         </div>
@@ -264,6 +280,7 @@ export function SelectPortalDemo() {
             options={CITIES}
             value={portaled}
             onChange={(next) => setPortaled(next)}
+            aria-label="지역"
             placeholder="선택"
           />
         </div>
@@ -275,6 +292,7 @@ export function SelectPortalDemo() {
             options={CITIES}
             value={inFlow}
             onChange={(next) => setInFlow(next)}
+            aria-label="지역"
             placeholder="선택"
           />
         </div>
@@ -291,6 +309,7 @@ export function SelectPortalDemo() {
             options={CITIES}
             value={portaledDoc}
             onChange={(next) => setPortaledDoc(next)}
+            aria-label="지역"
             placeholder="선택"
           />
         </div>
